@@ -89,6 +89,9 @@ static bool writeAll(const str& p, const char* d, size_t n) {
 }
 static uint64_t sum(const char* d, size_t n) { uint64_t h = 1469598103934665603ull; for (size_t i = 0; i < n; ++i) h = (h ^ (unsigned char)d[i]) * 1099511628211ull; return h; }
 
+// half files of a setup that was stopped
+static void dropHalf(const str& p) { DeleteFileW((p + L".aegisnew").c_str()); }
+
 struct Item { str path; const char* data; size_t size; };
 // payload made by build.py: "path\n size\n" + bytes, one after the other
 static std::vector<Item> payload() {
@@ -260,6 +263,7 @@ static bool install(const str& dir, str& bad) {
         g_percent = int(count++ * 100 / items.size());
         const str to = dir + L"\\" + it.path;
         const uint64_t now = sum(it.data, it.size);
+        dropHalf(to);
         std::string have;
         bool keep = false;
         const bool there = readAll(to, have);
@@ -316,6 +320,7 @@ static void uninstall(const str& dir, bool settings) {
     const Sums list = installed(dir);
     for (auto& o : list) {
         const str p = dir + L"\\" + o.first; std::string have;
+        dropHalf(p);
         if (!readAll(p, have)) continue;
         if (sum(have.data(), have.size()) == o.second || backup(dir, o.first)) DeleteFileW(p.c_str());
     }
@@ -359,6 +364,9 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
         STARTUPINFOW s{}; s.cb = sizeof s; PROCESS_INFORMATION p{};
         if (CopyFileW(self, to.c_str(), FALSE) && CreateProcessW(to.c_str(), &cmd[0], nullptr, nullptr, FALSE, 0, nullptr, tmp, &s, &p)) return 0;
     }
+
+    // copy left by the last uninstall
+    if (!un) { wchar_t t[1024]; GetTempPathW(1024, t); DeleteFileW((str(t) + L"aegis_uninstall.exe").c_str()); }
 
     if (g_silent && !isGame(dir)) return 2;
     str need;

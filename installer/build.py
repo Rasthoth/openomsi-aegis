@@ -3,7 +3,7 @@
 # takes the files git knows below Plugins and aegis_dispatch, plus the two programs built with their build.bat
 import os, subprocess, sys
 
-VERSION = '0.9.1'
+VERSION = '0.9.2'
 SOURCE = 'https://github.com/Rasthoth/openomsi-aegis'
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EXES = ['Plugins/aegis_cockpit.data/aegis_cockpit.exe', 'Plugins/aegis_fm.data/aegis_fm_bridge.exe']

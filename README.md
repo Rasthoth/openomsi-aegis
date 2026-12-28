@@ -8,6 +8,9 @@ Everything speaks **8 languages** (English, Türkçe, Deutsch, Polski, Čeština
 
 ![Cockpit, Crescent style](docs/cockpit_crescent.png)
 
+> [!WARNING]
+> **The driver assistants (ADAS) are still paranoid and aggressive.** They warn too early and too often, and the emergency brake always brakes with full power. They start in warning only mode for this reason. Press **F8** to switch them off, see [Known limits](#known-limits). A rewrite is planned.
+
 ## Contents
 
 - [What is inside](#what-is-inside)
@@ -283,7 +286,7 @@ You can see the overlay without the game:
 ## Known limits
 
 - This is an early version. It passed automatic tests and a first drive in the game. The dispatcher of this version has **not been tested in the game yet**. Please report what you find.
-- The driver assistants warn too early and too often. Press **F8** to switch them off, or **Alt+F8** and **Ctrl+F8** to make them calmer. They are being reworked.
+- **The driver assistants are paranoid and aggressive.** They warn too early and too often, sometimes about things that are no danger, and the emergency brake always brakes with full power. That is why they start with the calmest settings: warning only, vehicles only, last moment. The emergency brake stays off until you switch it on with **Alt+F8**. **F8** switches all assistants off. A rewrite is planned.
 - The texts in Polish, Czech, Hungarian, French and Russian have not been checked by native speakers yet.
 - The warning about keys does not see compiled plugins and other programs.
 - The emergency brake and the lane keeping are made for the game. They can brake too early or miss something.
@@ -314,7 +317,7 @@ You find these in the settings of the OpenOMSI launcher. The names in brackets a
 
 ## Tested version
 
-Tested with **OpenOMSI 0.3.59** on Windows 11. OpenOMSI is still in early development, so other versions may behave differently.
+Tested with **OpenOMSI 0.3.59** on Windows 11. Newer versions, such as 0.3.64, have **not been tested yet**. According to their documentation the functions these plugins use are still there, but the buses drive differently.
 
 ## License
 
@@ -323,7 +326,7 @@ Tested with **OpenOMSI 0.3.59** on Windows 11. OpenOMSI is still in early develo
 ## Credits
 
 - **Rasthoth**: idea, design, testing
-- **Gemini Neon**
+- **Gemini Neon**, also made the warning sounds
 - **Claude Opus 5.6**
 
 This is a fan project. It is not connected to the makers of OMSI 2 or OpenOMSI, nor to Webasto, Spotify, YouTube, Microsoft or the radio stations. All names belong to their owners.
