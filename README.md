@@ -1,0 +1,329 @@
+# AEGIS for OpenOMSI
+
+A set of plugins for **OpenOMSI**: a glass style cockpit overlay, driver assistants, an IBIS helper, a climate panel, web radio in the cabin, a dispatcher that talks to you on the radio, and a live web map.
+
+Everything speaks **8 languages** (English, Türkçe, Deutsch, Polski, Čeština, Magyar, Français, Русский). You switch the language in one menu, in the game, and all plugins follow at once.
+
+![Cockpit, Dome style](docs/cockpit_dome.png)
+
+![Cockpit, Crescent style](docs/cockpit_crescent.png)
+
+## Contents
+
+- [What is inside](#what-is-inside)
+- [What you need](#what-you-need)
+- [Installation](#installation)
+- [Update and uninstall](#update-and-uninstall)
+- [First drive](#first-drive)
+- [Keys](#keys)
+- [Languages](#languages)
+- [Radio stations](#radio-stations)
+- [Dispatcher and web map](#dispatcher-and-web-map)
+- [Ports and connections](#ports-and-connections)
+- [Problems and answers](#problems-and-answers)
+- [Building it yourself](#building-it-yourself)
+- [Known limits](#known-limits)
+- [Game settings](#game-settings)
+- [Tested version](#tested-version)
+- [License](#license)
+- [Credits](#credits)
+
+## What is inside
+
+| File | What it does |
+|---|---|
+| `aegis_settings.lua` | The settings menu (**Alt+L**): language, keys, state of the connections, address of the web map |
+| `aegis_cockpit.lua` + `aegis_cockpit.exe` | The cockpit overlay at the bottom of the screen: speed, limit, gear, rpm, torque, pedals, lamps, doors, stops, delay, clocks and a small map with your route. Two styles, Dome and Crescent |
+| `motor_hud.lua` | Reads the bus and the trip for all others. Also has its own classic bar, shown when the overlay is off or not running |
+| `aegis_adas.lua` | Driver assistants: collision warning and emergency brake, blind spot, lane keeping, green light advice, guide lines for articulated buses, wheel spin and comfort |
+| `aegis_ibis.lua` | Shows the driver number, the PIN and the line and route codes to type into the IBIS for your trip |
+| `aegis_ac.lua` | Climate panel with thermostat and a Webasto style engine preheater |
+| `aegis_fm.lua` + `aegis_fm_bridge.exe` | Web radio, Spotify and YouTube Music. The sound sits in the cabin: it gets muffled when you look from outside and leaks through open doors and windows |
+| `aegis_dispatch.lua` + `aegis_dispatch/` | The dispatcher: spoken radio messages about traffic, delays, connections and bus trouble, plus a live web map |
+| `aegis_keys.lua` | A card with all shortcuts (**Alt+H**), always with the keys you have set |
+
+The plugins work without each other. Missing parts are simply not shown. You do not have to set up buses or maps: the plugins read the files of the active bus and map by themselves, so new add-ons are picked up on their own.
+
+The plugins only **read** your OMSI 2 folder. They never write to vehicles or maps.
+
+## What you need
+
+| For | You need |
+|---|---|
+| Everything | Windows 10 or 11 (64 bit), OpenOMSI, and an installed OMSI 2 (OpenOMSI needs it too) |
+| Web radio | [ffmpeg](https://ffmpeg.org) and an internet connection |
+| Spotify / YouTube Music | The Spotify app, or YouTube Music installed as an app from the browser |
+| Dispatcher voice and web map | [Python](https://www.python.org) 3.9 or newer and an internet connection for the voices |
+| Building the cockpit yourself | [MSYS2](https://www.msys2.org) with the UCRT64 compiler. Not needed for playing |
+
+Python and ffmpeg are optional. Without them you only lose the dispatcher or the web radio.
+
+## Installation
+
+1. Close the game.
+2. Download `AEGIS-Setup-x.y.z.exe` from the [releases page](https://github.com/Rasthoth/openomsi-aegis/releases) and start it.
+3. The setup finds OpenOMSI by itself. Check the folder and click **Install**.
+4. Start the game and allow the plugins. OpenOMSI asks for permission because two plugins start a helper program: `aegis_cockpit.exe` draws the overlay, `aegis_fm_bridge.exe` plays the music. Allow both. The game remembers the exact files, so **it asks again after every update**. That is normal.
+
+The setup needs no administrator rights and speaks the same 8 languages as the plugins. It carries all files inside. Only if ffmpeg (web radio) or Python (dispatcher) is missing, it offers to download them with `winget`, the package manager of Windows. Untick the box if you do not want that. After such a download, restart the launcher of the game.
+
+**Windows may warn you about an unknown publisher**, because the setup is not signed. Click **More info → Run anyway** if you trust it, or build it yourself, see [Building it yourself](#building-it-yourself).
+
+### Installing by hand
+
+The repository only holds source code, no finished programs. Build the two programs first, see [Building it yourself](#building-it-yourself). Then copy the content of `Plugins` into the `Plugins` folder of OpenOMSI and the folder `aegis_dispatch` next to it. OpenOMSI is normally in `%LOCALAPPDATA%\Programs\openOMSI`. It should look like this:
+
+```text
+openOMSI\
+├── openomsi.exe
+├── Plugins\
+│   ├── aegis_settings.lua
+│   ├── aegis_cockpit.lua
+│   ├── aegis_cockpit.data\
+│   │   ├── aegis_cockpit.exe
+│   │   └── profiles.json
+│   ├── aegis_fm.lua
+│   ├── aegis_fm.data\
+│   │   ├── aegis_fm_bridge.exe
+│   │   └── stations.json
+│   └── ... all other .lua and .wav files
+└── aegis_dispatch\
+    ├── start_dispatch.bat
+    └── server.py ...
+```
+
+For the web radio you need ffmpeg:
+
+```powershell
+winget install Gyan.FFmpeg
+```
+
+For the dispatcher you need Python from [python.org](https://www.python.org), with **Add python.exe to PATH** ticked. `start_dispatch.bat` installs the packages it needs on its first start.
+
+## Update and uninstall
+
+**Update:** close the game and start the new setup. Your language, keys and settings are kept, and so is your own station list. If you changed another file of the plugins, the setup puts your version into the folder `aegis_backup` before it installs the new one.
+
+**Uninstall:** open **Settings → Apps** in Windows and remove **AEGIS for OpenOMSI**, or start the setup again and click **Uninstall**. Your settings stay unless you tick the box. Other plugins are not touched.
+
+## First drive
+
+1. If you want the dispatcher, double click `aegis_dispatch\start_dispatch.bat` and leave the window open. You can do this before or after starting the game.
+2. Start a map with a bus and a timetable trip. The overlay stays hidden until you sit in a bus and switch the ignition on.
+3. Press **Alt+L** and pick your language.
+4. Press **I** to see what to type into the IBIS.
+5. Press **Alt+H** whenever you forget a key.
+
+## Keys
+
+These are the default keys. You can change every one of them in the game, see below.
+
+| Key | What it does |
+|---|---|
+| **Alt+L** | Settings and language |
+| **Alt+H** | List of all shortcuts |
+| **F10** | Cockpit on / off |
+| **Ctrl+Alt+F10** | Style: Dome / Crescent |
+| **Shift+F10** | Look: standard / night / compact |
+| **Ctrl+F10** | Glass: smoked / clear |
+| **Ctrl+Shift+F10** | Start / stop a data recording (for bug reports) |
+| **I** | IBIS card on / off |
+| **End** | Mute / unmute the dispatch radio |
+| **F8** | All driver assistants on / off |
+| **Alt+F8** | Emergency brake: on / warning only / off |
+| **Shift+F8** | Emergency brake reacts to: all / pedestrians / vehicles |
+| **Ctrl+F8** | Warning distance: far / normal / near / last moment |
+| **U** | Climate panel |
+| **Ctrl+R** | Music panel |
+| **Ctrl+E** | Play / pause |
+| **Ctrl+C** | Source: radio / Spotify / YouTube Music |
+| **Ctrl+A**, **Ctrl+D** | Previous / next station or song |
+| **Ctrl+Z**, **Ctrl+X** | Volume down / up |
+
+The keys do nothing while you type in a text field.
+
+### Changing a key
+
+1. Press **Alt+L** and click **Change keys**. The menu is also in the pause menu, in case its own key does not work for you.
+2. Pick a group, then click the key you want to change.
+3. Press the new key. Hold Ctrl, Shift or Alt for a combination. **Esc** cancels.
+
+**No key** switches a shortcut off, **Default** brings the old key back and **Reset all keys** does that for all of them. Changes work at once, no restart needed. They are saved in `Plugins\aegis_settings.data\keys.txt`.
+
+The game hears the key too while you pick it. If you try a key that opens the doors, the doors open. Best do it while parked.
+
+Letters and signs are named by their place on a US keyboard, as the game does it. On a German keyboard, the key labelled Z shows up as Y.
+
+### Warning about keys that are used twice
+
+If the new key is already taken, the menu tells you by whom and lets you pick another one or use it anyway. Keys that clash are yellow in the list. New clashes, for example after installing another plugin, are also shown once as a message in the game.
+
+| Checked | How |
+|---|---|
+| Other AEGIS keys | Always |
+| Keys of the game and of the current bus | The game gives the list |
+| Fixed keys of OpenOMSI, such as Ctrl+S or Shift+N | From a built-in list, made for version 0.3.59 |
+| Other Lua plugins | `aegis_cockpit.exe` looks for key names in their files when it starts. It only reads them |
+
+It cannot see everything: compiled plugins (`.dll`, `.oop`), plugins that put their key names together while running, and other programs such as Discord or a screen recorder are not checked.
+
+## Languages
+
+Press **Alt+L** or use the AEGIS line in the pause menu. **Same as the game** follows the language of OpenOMSI. Any other choice stays fixed. The change is instant and also reaches the overlay, the web map and the voice of the dispatcher.
+
+The voice of the dispatcher can also be set by itself on the web page, for example a German dispatcher with English panels.
+
+**Fix a translation:** all texts are in `lang\strings.txt`, one line per text, in the order `en ¦ tr ¦ de ¦ pl ¦ cs ¦ hu ¦ fr ¦ ru`. Change it and run:
+
+```powershell
+python -X utf8 tools/build_lang.py
+```
+
+The tool writes the texts into all plugins and tells you if something is missing. The texts of the overlay are compiled in, so build the cockpit again if you changed one of those. The spoken sentences of the dispatcher are in `aegis_dispatch\aegis_audio.py` and `aegis_dispatch\radio_lang.py`.
+
+Corrections from native speakers are very welcome.
+
+## Radio stations
+
+There are 76 stations from 11 countries: Turkey, Germany, Austria, Switzerland, United Kingdom, USA, Poland, Czechia, Hungary, France and Russia. Open the music panel with **Ctrl+R** and pick a country, it does not depend on the language of the plugins.
+
+**Add your own station:** open `Plugins\aegis_fm.data\stations.json` and add a line to the list:
+
+```json
+{ "id": "my_station", "country": "DE", "name": "My station", "genre": "Pop", "url": "https://example.com/stream.mp3" }
+```
+
+`id` must be unique. `country` is the two letter code of the button in the panel. Close the game before you edit the file.
+
+The streams belong to the radio stations. They can move or go offline at any time, and some only work in their own country.
+
+## Dispatcher and web map
+
+Start `aegis_dispatch\start_dispatch.bat`. The window shows the address of the web map, normally <http://127.0.0.1:8090>. The settings menu in the game (**Alt+L**) shows it too.
+
+The web page has the live map, the trip with all stops, warnings, the message history and the voice settings.
+
+The voices come from Microsoft Edge text to speech. **The spoken sentences are sent to that online service**, and finished sentences are kept in `aegis_dispatch\cache`. Without internet you still see the messages as text.
+
+**On your phone or a second PC:** use `start_dispatch_lan.bat` instead. It opens the page for your whole network, without a password. Only do this at home, not in a public, school or dormitory network. The normal `start_dispatch.bat` is only reachable from your own PC.
+
+## Ports and connections
+
+You do not have to set anything. If a port is already in use, the program takes the next free one and tells the plugins.
+
+| Connection | First choice | If it is taken |
+|---|---|---|
+| Game → cockpit overlay | UDP 19870 | the next free one of 20 |
+| Game → dispatcher | UDP 19850 | the next free one of 20 |
+| Game → music bridge | UDP 19860 | the next free one, up to 19869 |
+| Web map | TCP 8090 | the next free one of 20 |
+
+All of them only listen on your own PC (`127.0.0.1`). The one exception is the web map when you start it with `start_dispatch_lan.bat`. The OpenOMSI and OMSI 2 folders are found automatically, also in other Steam libraries.
+
+## Problems and answers
+
+**No overlay in the game.** You must sit in a bus with the ignition on. Press **F10**. Check that you allowed the helper program, then look at the connections in **Alt+L**. The log is `Plugins\aegis_cockpit.data\overlay.log`.
+
+**The game asks for permission again.** The files changed, for example after an update. Allow it again.
+
+**The antivirus stops a file, or the game freezes at the start.** The two `.exe` files are not signed, and some tools do not like unknown programs. Acronis Active Protection has been seen freezing `openomsi.exe` itself. Add the OpenOMSI folder to the exceptions of your tool if you trust it. You can also build both yourself, see below.
+
+**The radio says "ffmpeg.exe not found".** Start the setup again and let it download ffmpeg, or run `winget install Gyan.FFmpeg`. Then restart the game and its launcher.
+
+**A station does not play.** The bus needs power, so switch the electrics on. If only one station is silent, its address probably changed.
+
+**The dispatcher does not talk.** `start_dispatch.bat` must be running, the game must run too, and **End** must not have muted it. The voices need internet.
+
+**"Python was not found".** Install Python again and tick **Add python.exe to PATH**.
+
+**The web page does not open.** Use the address in the dispatcher window. The port can be different from 8090 if that one was taken.
+
+## Building it yourself
+
+The repository has no finished programs, only their source code. Everything the setup installs can be built from it. Install [MSYS2](https://www.msys2.org) and then, in the UCRT64 shell:
+
+```bash
+pacman -S mingw-w64-ucrt-x86_64-gcc
+```
+
+Close the game and run:
+
+```powershell
+.\aegis_cockpit\build.bat
+```
+
+```powershell
+.\aegis_fm_bridge\build.bat
+```
+
+The first one builds the overlay, runs a self test and only then replaces `Plugins\aegis_cockpit.data\aegis_cockpit.exe`. The second one builds the music bridge and replaces `Plugins\aegis_fm.data\aegis_fm_bridge.exe`. If MSYS2 is not in `C:\msys64`, set the variable `MSYS2_ROOT` first.
+
+After that you can make the setup too. It needs Python and `g++` in the `PATH`, and puts the result into `installer\build`:
+
+```powershell
+python -X utf8 installer\build.py
+```
+
+You can see the overlay without the game:
+
+```powershell
+.\aegis_cockpit\tools\record.bat demo
+```
+
+| Folder | Content |
+|---|---|
+| `Plugins` | What goes into the game |
+| `aegis_dispatch` | Dispatcher server (Python) and web page |
+| `aegis_cockpit` | Source code of the overlay (C++20, Direct2D) |
+| `aegis_fm_bridge` | Source code of the music bridge (C++20) |
+| `installer` | Source code of the setup |
+| `lang` | All texts in 8 languages |
+| `tools` | Puts the texts and the shared key code (`keys.lua`) into the plugins |
+
+## Known limits
+
+- This is an early version. It passed automatic tests and a first drive in the game. The dispatcher of this version has **not been tested in the game yet**. Please report what you find.
+- The driver assistants warn too early and too often. Press **F8** to switch them off, or **Alt+F8** and **Ctrl+F8** to make them calmer. They are being reworked.
+- The texts in Polish, Czech, Hungarian, French and Russian have not been checked by native speakers yet.
+- The warning about keys does not see compiled plugins and other programs.
+- The emergency brake and the lane keeping are made for the game. They can brake too early or miss something.
+- Some buses do not offer every value. Fields without data stay empty.
+
+## Game settings
+
+**Needed:**
+
+| Setting | Value |
+|---|---|
+| Lua plugins | Not disabled (`disable_plugins=0`) |
+| Permission for `aegis_cockpit` and `aegis_fm` to start their helper program | Allowed |
+
+**Recommended, this is what the plugins were tested with:**
+
+| Setting | Value | Why |
+|---|---|---|
+| Graphics API | DirectX 12 (`graphics_api=dx12`) | Only this one was tested with the overlay |
+| Fullscreen | On (`fullscreen=1`) | The overlay lies on top of the game window. If you cannot see it, try windowed mode |
+| Navigator | On, bottom left (`navigator=1`, `navigator_corner=bottom-left`) | The classic bar starts right next to it |
+| Interface scale | 1 (`ui_scale=1`) | The panels were measured with it |
+| VSync | Off (`vsync=0`) | |
+| FPS limit | 144 (`max_fps=144`) | The overlay itself draws 30 to 60 pictures per second |
+| Realistic road physics | On (`realistic_road_physics=1`) | OpenOMSI 0.3.60 and newer do not have this setting any more |
+
+You find these in the settings of the OpenOMSI launcher. The names in brackets are the ones in `%USERPROFILE%\.openomsi\settings.cfg`.
+
+## Tested version
+
+Tested with **OpenOMSI 0.3.59** on Windows 11. OpenOMSI is still in early development, so other versions may behave differently.
+
+## License
+
+[GNU General Public License, version 3](LICENSE) or newer. You can use, change and share it freely. If you share a changed version, you must share its source code under the same license too.
+
+## Credits
+
+- **Rasthoth**: idea, design, testing
+- **Gemini Neon**
+- **Claude Opus 5.6**
+
+This is a fan project. It is not connected to the makers of OMSI 2 or OpenOMSI, nor to Webasto, Spotify, YouTube, Microsoft or the radio stations. All names belong to their owners.

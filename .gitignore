@@ -1,0 +1,25 @@
+# build output
+aegis_cockpit/build/
+aegis_fm_bridge/build/
+installer/build/
+*.exe
+__pycache__/
+*.pyc
+
+# made while playing
+aegis_dispatch/cache/
+aegis_dispatch/audio_prefs.json
+Plugins/aegis_dispatch.data/*
+!Plugins/aegis_dispatch.data/.gitkeep
+Plugins/aegis_*.data/*.log
+Plugins/aegis_*.data/*.txt
+Plugins/aegis_*.data/*.tmp
+Plugins/aegis_*.data/*.new
+Plugins/aegis_*.data/*.jsonl
+Plugins/aegis_*.data/state.json
+Plugins/aegis_*.data/other_keys.json
+Plugins/aegis_*.data/aegis_adas_prefs.json
+Plugins/aegis_*.data/map_cache/
+Plugins/aegis_fm.data/config.json
+Plugins/aegis_settings.data/
+Plugins/aegis_adas.data/

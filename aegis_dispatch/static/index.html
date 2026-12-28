@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AEGIS Leitstelle</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- top bar -->
+    <header class="topbar">
+      <div class="tb-left">
+        <div class="brand">
+          <span class="brand-mark">AEGIS</span>
+          <span class="brand-sep">//</span>
+          <span class="brand-sub" data-t="DISPATCH">DISPATCH</span>
+        </div>
+        <div id="conn-pill" class="pill pill-off" title="OpenOMSI connection state" data-t-title="OpenOMSI connection state">
+          <span class="dot"></span>
+          <span id="conn-text" data-t="WAITING">WAITING</span>
+        </div>
+        <div class="map-meta">
+          <span id="map-name" class="map-title" data-t="Waiting for the map...">Waiting for the map...</span>
+          <span id="map-stats" class="map-stats mono">--</span>
+        </div>
+      </div>
+
+      <div class="tb-layers" id="layer-bar" role="toolbar" aria-label="Map layers" data-t-aria="Map layers">
+        <button class="layer-btn active" data-layer="roads" title="Road network" data-t-title="Road network" data-t="Roads">Roads</button>
+        <button class="layer-btn active" data-layer="congestion" title="Live traffic density" data-t-title="Live traffic density" data-t="Traffic">Traffic</button>
+        <button class="layer-btn active" data-layer="traffic" title="AI vehicles around you" data-t-title="AI vehicles around you" data-t="AI vehicles">AI vehicles</button>
+        <button class="layer-btn active" data-layer="fleet" title="City bus fleet" data-t-title="City bus fleet" data-t="Fleet">Fleet</button>
+        <button class="layer-btn active" data-layer="stops" title="Stops and crowd rings" data-t-title="Stops and crowd rings" data-t="Stops">Stops</button>
+        <button class="layer-btn active" data-layer="trail" title="Your trail and event pins" data-t-title="Your trail and event pins" data-t="Trail &amp; events">Trail &amp; events</button>
+        <button class="layer-btn active" data-layer="lights" title="Traffic light layer" data-t-title="Traffic light layer" data-t="Lights">Lights</button>
+      </div>
+
+      <div class="tb-right">
+        <button class="audio-top-btn" id="btn-audio-drawer" title="Open / close the radio and sound panel" data-t-title="Open / close the radio and sound panel">
+          <span class="dot" id="audio-top-dot"></span>
+          <span id="audio-top-lbl" data-t="Dispatch radio">Dispatch radio</span>
+        </button>
+        <div class="duty-chip" id="top-duty" data-t="Free drive">Free drive</div>
+        <div class="clock-box mono" id="sim-clock">--:--:--</div>
+        <button class="icon-btn mobile-only" id="btn-toggle-panels" title="Show / hide panels" data-t-title="Show / hide panels">☰</button>
+      </div>
+    </header>
+
+    <!-- three columns -->
+    <div class="workspace">
+      <!-- left: sound, alerts, fleet -->
+      <aside class="panel panel-left" id="panel-left">
+        <section class="panel-block audio-block" id="audio-block">
+          <div class="block-hdr audio-hdr" id="audio-hdr" title="Collapse / expand" data-t-title="Collapse / expand">
+            <span data-t="RADIO &amp; SOUND">RADIO &amp; SOUND</span>
+            <div class="audio-hdr-right">
+              <span id="audio-tts-pill" class="audio-pill mono" data-t="READY">READY</span>
+              <span id="audio-end-pill" class="audio-pill audio-pill-dim mono" title="State of the mute key in the game" data-t-title="State of the mute key in the game" data-t="END: ON">END: ON</span>
+              <span id="audio-caret" class="audio-caret">▾</span>
+            </div>
+          </div>
+          <div class="audio-body" id="audio-body">
+            <div class="audio-row">
+              <label class="audio-lbl" for="audio-vol" data-t="VOLUME">VOLUME</label>
+              <input id="audio-vol" class="audio-slider" type="range" min="0" max="100" step="1" value="85" />
+              <span id="audio-vol-val" class="audio-vol-val mono">85%</span>
+              <button id="btn-audio-mute" class="audio-btn" type="button" title="Mute / unmute the radio" data-t-title="Mute / unmute the radio" data-t="Mute">Mute</button>
+            </div>
+            <div class="audio-row audio-row-wrap">
+              <div class="audio-lang-group" id="audio-lang-group" role="group" aria-label="Language of the voice" data-t-aria="Language of the voice">
+                <button class="audio-lang-btn" type="button" data-lang="en" title="English">EN</button>
+                <button class="audio-lang-btn" type="button" data-lang="tr" title="Türkçe">TR</button>
+                <button class="audio-lang-btn" type="button" data-lang="de" title="Deutsch">DE</button>
+                <button class="audio-lang-btn" type="button" data-lang="pl" title="Polski">PL</button>
+                <button class="audio-lang-btn" type="button" data-lang="cs" title="Čeština">CS</button>
+                <button class="audio-lang-btn" type="button" data-lang="hu" title="Magyar">HU</button>
+                <button class="audio-lang-btn" type="button" data-lang="fr" title="Français">FR</button>
+                <button class="audio-lang-btn" type="button" data-lang="ru" title="Русский">RU</button>
+              </div>
+              <select id="audio-voice" class="audio-select" aria-label="Dispatcher voice" data-t-aria="Dispatcher voice">
+              </select>
+            </div>
+            <div class="audio-row">
+              <span class="audio-lbl audio-lbl-fixed" title="How busy the shared radio of the AI buses is" data-t-title="How busy the shared radio of the AI buses is" data-t="CHANNEL">CHANNEL</span>
+              <div class="audio-seg-group" id="audio-shared-group" role="group" aria-label="Shared channel activity" data-t-aria="Shared channel activity">
+                <button class="audio-seg-btn" type="button" data-shared="off" title="Shared channel off" data-t-title="Shared channel off" data-t="Off">Off</button>
+                <button class="audio-seg-btn" type="button" data-shared="low" title="Rare (4–6 min)" data-t-title="Rare (4–6 min)" data-t="Rare">Rare</button>
+                <button class="audio-seg-btn active" type="button" data-shared="normal" title="Normal (2–4 min)" data-t-title="Normal (2–4 min)" data-t="Normal">Normal</button>
+                <button class="audio-seg-btn" type="button" data-shared="high" title="Busy (1–2 min)" data-t-title="Busy (1–2 min)" data-t="Busy">Busy</button>
+              </div>
+            </div>
+            <div class="audio-row">
+              <span class="audio-lbl audio-lbl-fixed" title="Manner of the dispatcher" data-t-title="Manner of the dispatcher" data-t="TONE">TONE</span>
+              <div class="audio-seg-group" id="audio-tone-group" role="group" aria-label="Manner of the dispatcher" data-t-aria="Manner of the dispatcher">
+                <button class="audio-seg-btn active" type="button" data-tone="witty" title="Dry humour (Turkish, German, English)" data-t-title="Dry humour (Turkish, German, English)" data-t="Witty">Witty</button>
+                <button class="audio-seg-btn" type="button" data-tone="pro" title="Serious official manner" data-t-title="Serious official manner" data-t="Official">Official</button>
+              </div>
+            </div>
+            <div class="audio-row">
+              <button id="btn-audio-test" class="audio-btn audio-btn-primary audio-btn-full" type="button" title="Play a sample call in the chosen language and voice" data-t-title="Play a sample call in the chosen language and voice" data-t="Test the radio">Test the radio</button>
+              <button id="btn-audio-test-shared" class="audio-btn audio-btn-shared audio-btn-full" type="button" title="Play a two turn talk between an AI driver and the dispatcher" data-t-title="Play a two turn talk between an AI driver and the dispatcher" data-t="Test the shared channel">Test the shared channel</button>
+            </div>
+            <div id="audio-last-line" class="audio-last-line mono" title="Last spoken call" data-t-title="Last spoken call" data-t="Dispatch radio ready">Dispatch radio ready</div>
+            <div class="audio-feed-wrap">
+              <div class="audio-feed-hdr">
+                <span data-t="RADIO FEED">RADIO FEED</span>
+                <span id="audio-feed-cnt" class="mono">0/15</span>
+              </div>
+              <div id="audio-feed-list" class="audio-feed-list">
+                <div class="audio-feed-empty" data-t="Listening to the channel...">Listening to the channel...</div>
+              </div>
+            </div>
+            <div class="audio-inv mono" title="Sounds found in the OMSI folders (read only)" data-t-title="Sounds found in the OMSI folders (read only)">
+              <span><span data-t="Horns">Horns</span><b id="inv-horns">0</b></span>
+              <span><span data-t="City">City</span><b id="inv-city">0</b></span>
+              <span><span data-t="Passengers">Passengers</span><b id="inv-pax">0</b></span>
+              <span><span data-t="Dispatch radio">Dispatch radio</span><b id="inv-fx">0</b></span>
+              <span><span data-t="Custom">Custom</span><b id="inv-custom">0</b></span>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel-block alerts-block">
+          <div class="block-hdr">
+            <span data-t="DISPATCH ALERTS">DISPATCH ALERTS</span>
+            <span id="alert-count" class="count-badge">0</span>
+          </div>
+          <div id="alerts-list" class="alerts-list">
+            <div class="empty-msg" data-t="No bunching or critical delay">No bunching or critical delay</div>
+          </div>
+        </section>
+
+        <section class="panel-block fleet-block">
+          <div class="block-hdr">
+            <span data-t="CITY BUS FLEET">CITY BUS FLEET</span>
+            <span id="fleet-count" class="count-badge mono">0</span>
+          </div>
+          <div class="fleet-controls">
+            <select id="fleet-line-filter" aria-label="Line filter" data-t-aria="Line filter">
+              <option value="" data-t="All lines">All lines</option>
+            </select>
+            <select id="fleet-sort" aria-label="Sorting" data-t-aria="Sorting">
+              <option value="delay" data-t="By delay">By delay</option>
+              <option value="line" data-t="By line">By line</option>
+              <option value="speed" data-t="By speed">By speed</option>
+            </select>
+          </div>
+          <input id="fleet-search" class="fleet-search" type="text" placeholder="Search line, number or destination..." data-t-ph="Search line, number or destination..." />
+          <div id="fleet-list" class="fleet-list">
+            <div class="empty-msg" data-t="Waiting for the fleet...">Waiting for the fleet...</div>
+          </div>
+        </section>
+      </aside>
+
+      <!-- middle: map -->
+      <main class="map-stage">
+        <canvas id="radar-canvas"></canvas>
+
+        <!-- map buttons -->
+        <div class="map-controls">
+          <button id="btn-follow" class="map-btn active" title="Follow your bus" data-t-title="Follow your bus" data-t="Follow me">Follow me</button>
+          <button id="btn-fit" class="map-btn" title="Fit the map or the fleet on the screen" data-t-title="Fit the map or the fleet on the screen" data-t="Fit the map">Fit the map</button>
+          <div class="zoom-group">
+            <button id="btn-zoom-in" class="map-btn" title="Zoom in" data-t-title="Zoom in">+</button>
+            <button id="btn-zoom-out" class="map-btn" title="Zoom out" data-t-title="Zoom out">−</button>
+          </div>
+        </div>
+
+        <!-- traffic light ahead -->
+        <div id="map-tl-pill" class="map-tl-pill hidden">
+          <span id="tl-lamp" class="tl-lamp"></span>
+          <span id="tl-text" class="mono">--</span>
+        </div>
+
+        <!-- scale and coordinates -->
+        <div class="map-footer">
+          <div class="scale-box">
+            <div id="scale-bar" class="scale-bar"></div>
+            <span id="scale-label" class="mono">100 m</span>
+          </div>
+          <div id="cursor-coords" class="coords-box mono">X: --  Y: --</div>
+        </div>
+
+        <!-- details popup -->
+        <div id="inspector" class="inspector hidden">
+          <div class="insp-hdr">
+            <div>
+              <span id="insp-tag" class="insp-tag" data-t="VEHICLE">VEHICLE</span>
+              <strong id="insp-title">--</strong>
+            </div>
+            <div class="insp-actions">
+              <button id="insp-follow" class="mini-btn" title="Follow this object" data-t-title="Follow this object" data-t="Follow">Follow</button>
+              <button id="insp-close" class="mini-btn" title="Close" data-t-title="Close">✕</button>
+            </div>
+          </div>
+          <div id="insp-body" class="insp-body mono"></div>
+        </div>
+      </main>
+
+      <!-- right: our bus, charts, events -->
+      <aside class="panel panel-right" id="panel-right">
+        <section class="panel-block ego-block">
+          <div class="block-hdr">
+            <span id="ego-bus-name" data-t="YOUR BUS">YOUR BUS</span>
+            <span id="ego-bus-num" class="count-badge mono">--</span>
+          </div>
+
+          <div class="ego-top-grid">
+            <div class="ego-speed-col">
+              <div class="speed-row">
+                <span id="ego-speed" class="speed-val mono">0.0</span>
+                <span class="speed-unit">km/h</span>
+                <span id="ego-spdlim" class="spdlim-badge mono hidden">50</span>
+              </div>
+              <div class="delay-row">
+                <span class="lbl" data-t="Delay:">Delay:</span>
+                <span id="ego-delay" class="delay-pill mono">--</span>
+                <span id="ego-asr" class="tag-pill tag-warn hidden">ASR</span>
+                <span id="ego-doors" class="tag-pill tag-info hidden" data-t="DOOR">DOOR</span>
+              </div>
+              <div class="pedal-bars">
+                <div class="pbar-row">
+                  <span class="pbar-lbl mono" data-t="GAS">GAS</span>
+                  <div class="pbar-track"><div id="bar-thr" class="pbar-fill fill-thr"></div></div>
+                  <span id="val-thr" class="pbar-val mono">0%</span>
+                </div>
+                <div class="pbar-row">
+                  <span class="pbar-lbl mono" data-t="BRK">BRK</span>
+                  <div class="pbar-track"><div id="bar-brk" class="pbar-fill fill-brk"></div></div>
+                  <span id="val-brk" class="pbar-val mono">0%</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="gmeter-col">
+              <canvas id="gmeter-canvas" width="104" height="104"></canvas>
+              <div id="gmeter-readout" class="gmeter-txt mono">0.00G</div>
+            </div>
+          </div>
+
+          <div class="metrics-grid mono">
+            <div class="metric-cell">
+              <span class="m-lbl" data-t="JOINT">JOINT</span>
+              <span id="m-artic" class="m-val">Solo</span>
+            </div>
+            <div class="metric-cell">
+              <span class="m-lbl" data-t="WEIGHT">WEIGHT</span>
+              <span id="m-mass" class="m-val">--</span>
+            </div>
+            <div class="metric-cell">
+              <span class="m-lbl" data-t="STEERING">STEERING</span>
+              <span id="m-steer" class="m-val">0.0°</span>
+            </div>
+            <div class="metric-cell">
+              <span class="m-lbl" data-t="PASSENGERS / CRASHES">PASSENGERS / CRASHES</span>
+              <span id="m-pax" class="m-val">--</span>
+            </div>
+          </div>
+
+          <div class="next-stop-box">
+            <div class="ns-row">
+              <span class="m-lbl" data-t="NEXT STOP">NEXT STOP</span>
+              <span id="m-next-dist" class="mono ns-dist">--</span>
+            </div>
+            <div id="m-next-stop" class="ns-name" data-t="No active trip">No active trip</div>
+          </div>
+
+          <div class="chart-wrap">
+            <div class="chart-hdr">
+              <span data-t="SPEED &amp; DELAY (3 MIN)">SPEED &amp; DELAY (3 MIN)</span>
+              <span class="chart-legend"><i class="lg-spd"></i><span data-t="Speed">Speed</span> <i class="lg-del"></i><span data-t="Delay">Delay</span></span>
+            </div>
+            <canvas id="history-canvas" width="316" height="74"></canvas>
+          </div>
+        </section>
+
+        <!-- tabs: events / stop times -->
+        <section class="panel-block tabs-block">
+          <div class="tab-bar">
+            <button class="tab-btn active" data-tab="events"><span data-t="EVENTS">EVENTS</span> <span id="ev-count" class="tab-cnt mono">0</span></button>
+            <button class="tab-btn" data-tab="dwell"><span data-t="STOP TIMES">STOP TIMES</span> <span id="dw-avg" class="tab-cnt mono">--</span></button>
+          </div>
+
+          <div id="tab-events" class="tab-pane active">
+            <div id="events-list" class="events-list">
+              <div class="empty-msg" data-t="No events yet">No events yet</div>
+            </div>
+          </div>
+
+          <div id="tab-dwell" class="tab-pane">
+            <table class="dwell-table mono">
+              <thead>
+                <tr>
+                  <th data-t="Time">Time</th>
+                  <th data-t="Stop">Stop</th>
+                  <th data-t="Stop time">Stop time</th>
+                  <th data-t="Delay">Delay</th>
+                </tr>
+              </thead>
+              <tbody id="dwell-tbody">
+                <tr><td colspan="4" class="empty-msg" data-t="Waiting for a departure...">Waiting for a departure...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  <script src="/lang.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

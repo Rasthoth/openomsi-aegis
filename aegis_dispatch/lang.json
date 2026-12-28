@@ -1,0 +1,447 @@
+{
+"codes": [
+"en",
+"tr",
+"de",
+"pl",
+"cs",
+"hu",
+"fr",
+"ru"
+],
+"names": {
+"en": "English",
+"tr": "Türkçe",
+"de": "Deutsch",
+"pl": "Polski",
+"cs": "Čeština",
+"hu": "Magyar",
+"fr": "Français",
+"ru": "Русский"
+},
+"texts": {
+"VEHICLE DAMAGE": {
+"tr": "ARAÇ HASAR TELSİZİ",
+"de": "Fahrzeugschaden",
+"pl": "Uszkodzenie pojazdu",
+"cs": "Poškození vozu",
+"hu": "Járműsérülés",
+"fr": "Bus endommagé",
+"ru": "Повреждение автобуса"
+},
+"Strong impact recorded ({kj} kJ) · Check the bus": {
+"tr": "Yüksek darbe kaydedildi ({kj} kJ) · Araç durumunu kontrol et",
+"de": "Starker Aufprall ({kj} kJ) · Fahrzeug prüfen",
+"pl": "Silne uderzenie ({kj} kJ) · Sprawdź pojazd",
+"cs": "Silný náraz ({kj} kJ) · Zkontrolujte vůz",
+"hu": "Erős ütközés ({kj} kJ) · Ellenőrizd a buszt",
+"fr": "Choc violent ({kj} kJ) · Vérifiez le bus",
+"ru": "Сильный удар ({kj} kJ) · Проверьте автобус"
+},
+"RED LIGHT VIOLATION": {
+"tr": "KIRMIZI IŞIK İHLALİ",
+"de": "Rotlichtverstoß",
+"pl": "Przejazd na czerwonym",
+"cs": "Jízda na červenou",
+"hu": "Áthajtás a piroson",
+"fr": "Feu rouge grillé",
+"ru": "Проезд на красный"
+},
+"Red light violation recorded · Watch the signals": {
+"tr": "Kırmızı ışık ihlali kaydedildi · Kavşak sinyallerine dikkat et",
+"de": "Rotlichtverstoß erfasst · Auf die Signale achten",
+"pl": "Zapisano przejazd na czerwonym · Uważaj na sygnalizację",
+"cs": "Zaznamenána jízda na červenou · Sledujte semafory",
+"hu": "Piroson áthajtás rögzítve · Figyeld a lámpákat",
+"fr": "Feu rouge grillé enregistré · Attention aux feux",
+"ru": "Зафиксирован проезд на красный · Следите за светофорами"
+},
+"{stop} · {n} passengers waiting (crowded)": {
+"tr": "{stop} · {n} yolcu bekliyor (Yoğun)",
+"de": "{stop} · {n} Fahrgäste warten (voll)",
+"pl": "{stop} · czeka {n} pasażerów (tłok)",
+"cs": "{stop} · čeká {n} cestujících (plno)",
+"hu": "{stop} · {n} utas vár (zsúfolt)",
+"fr": "{stop} · {n} voyageurs attendent (affluence)",
+"ru": "{stop} · ждут {n} пасс. (много людей)"
+},
+"{stop} · {n} passengers waiting": {
+"tr": "{stop} · {n} yolcu bekliyor",
+"de": "{stop} · {n} Fahrgäste warten",
+"pl": "{stop} · czeka {n} pasażerów",
+"cs": "{stop} · čeká {n} cestujících",
+"hu": "{stop} · {n} utas vár",
+"fr": "{stop} · {n} voyageurs attendent",
+"ru": "{stop} · ждут {n} пасс."
+},
+"{stop} · Nobody waiting (0 passengers)": {
+"tr": "{stop} · Durakta bekleyen yok (0 yolcu)",
+"de": "{stop} · Niemand wartet (0 Fahrgäste)",
+"pl": "{stop} · Nikt nie czeka (0 pasażerów)",
+"cs": "{stop} · Nikdo nečeká (0 cestujících)",
+"hu": "{stop} · Senki sem vár (0 utas)",
+"fr": "{stop} · Personne n'attend (0 voyageur)",
+"ru": "{stop} · Никто не ждёт (0 пасс.)"
+},
+"{stop} · ~{m} m to go": {
+"tr": "{stop} · ~{m} m kaldı",
+"de": "{stop} · noch ~{m} m",
+"pl": "{stop} · jeszcze ~{m} m",
+"cs": "{stop} · ještě ~{m} m",
+"hu": "{stop} · még ~{m} m",
+"fr": "{stop} · encore ~{m} m",
+"ru": "{stop} · ещё ~{m} m"
+},
+"NEXT STOP BRIEFING": {
+"tr": "DURAK ÖN BRİFİNGİ",
+"de": "Nächster Halt",
+"pl": "Następny przystanek",
+"cs": "Příští zastávka",
+"hu": "Következő megálló",
+"fr": "Prochain arrêt",
+"ru": "Следующая остановка"
+},
+"HEAVY TRAFFIC": {
+"tr": "TRAFİK YOĞUNLUĞU",
+"de": "Dichter Verkehr",
+"pl": "Duży ruch",
+"cs": "Hustý provoz",
+"hu": "Sűrű forgalom",
+"fr": "Trafic dense",
+"ru": "Плотное движение"
+},
+"Traffic jam ahead · ~{m} m, average {v} km/h ({n} vehicles)": {
+"tr": "İleride trafik sıkışık · ~{m} m önde ort. {v} km/h ({n} araç)",
+"de": "Stau voraus · ~{m} m, im Schnitt {v} km/h ({n} Fahrzeuge)",
+"pl": "Korek przed tobą · ~{m} m, średnio {v} km/h ({n} pojazdów)",
+"cs": "Kolona vpředu · ~{m} m, průměr {v} km/h ({n} vozidel)",
+"hu": "Dugó előtted · ~{m} m, átlag {v} km/h ({n} jármű)",
+"fr": "Bouchon devant · ~{m} m, moyenne {v} km/h ({n} véhicules)",
+"ru": "Впереди затор · ~{m} m, в среднем {v} km/h (машин: {n})"
+},
+"Stop #{x}": {
+"tr": "Durak #{x}",
+"de": "Halt #{x}",
+"pl": "Przystanek #{x}",
+"cs": "Zastávka #{x}",
+"hu": "Megálló #{x}",
+"fr": "Arrêt #{x}",
+"ru": "Остановка #{x}"
+},
+"CONNECTION": {
+"tr": "AKTARMA KORUMASI",
+"de": "Anschluss",
+"pl": "Przesiadka",
+"cs": "Přípoj",
+"hu": "Csatlakozás",
+"fr": "Correspondance",
+"ru": "Пересадка"
+},
+"Line {line} has arrived at {stop} · A short wait is advised": {
+"tr": "Aktarma: {stop} durağına Hat {line} giriş yaptı · kısa bekleme önerilir",
+"de": "Linie {line} ist am Halt {stop} · Kurz warten empfohlen",
+"pl": "Linia {line} dotarła na przystanek {stop} · Zaczekaj chwilę",
+"cs": "Linka {line} přijela na {stop} · Doporučeno krátce počkat",
+"hu": "A(z) {line} vonal megérkezett: {stop} · Várj egy kicsit",
+"fr": "Ligne {line} arrivée à {stop} · Courte attente conseillée",
+"ru": "Линия {line} прибыла: {stop} · Лучше немного подождать"
+},
+"Line {line} will be at {stop} in ~{s} s": {
+"tr": "Aktarma: Hat {line} ~{s} sn içinde {stop} durağında olacak",
+"de": "Linie {line} ist in ~{s} s am Halt {stop}",
+"pl": "Linia {line} będzie na przystanku {stop} za ~{s} s",
+"cs": "Linka {line} bude na {stop} za ~{s} s",
+"hu": "A(z) {line} vonal ~{s} mp múlva itt lesz: {stop}",
+"fr": "Ligne {line} à {stop} dans ~{s} s",
+"ru": "Линия {line} будет на {stop} через ~{s} с"
+},
+"LINE {line} BUNCHING": {
+"tr": "HAT {line} YIĞILMA",
+"de": "Linie {line}: Pulkbildung",
+"pl": "Linia {line}: stado autobusów",
+"cs": "Linka {line}: shluk vozů",
+"hu": "{line} vonal: torlódás",
+"fr": "Ligne {line} : bus groupés",
+"ru": "Линия {line}: автобусы сбились"
+},
+"Bus ahead at {m} m ({d}) · Slow down a little": {
+"tr": "Öndeki araç {m} m ileride ({d}) — tempoyu düşür",
+"de": "Wagen voraus in {m} m ({d}) · Etwas langsamer",
+"pl": "Autobus przed tobą {m} m ({d}) · Zwolnij trochę",
+"cs": "Vůz před vámi {m} m ({d}) · Trochu zpomalte",
+"hu": "Busz előtted {m} m-re ({d}) · Lassíts kicsit",
+"fr": "Bus devant à {m} m ({d}) · Ralentissez un peu",
+"ru": "Автобус впереди в {m} m ({d}) · Чуть медленнее"
+},
+"LINE {line} PACE COACH": {
+"tr": "HAT {line} TEMPO KOÇU",
+"de": "Linie {line}: Tempo",
+"pl": "Linia {line}: tempo",
+"cs": "Linka {line}: tempo",
+"hu": "{line} vonal: tempó",
+"fr": "Ligne {line} : rythme",
+"ru": "Линия {line}: темп"
+},
+"Bus behind came up to {m} m ({d}) · Keep your pace": {
+"tr": "Arkandaki araç {m} m yaklaştı ({d}) — tempoyu koru",
+"de": "Wagen hinten auf {m} m ({d}) · Tempo halten",
+"pl": "Autobus za tobą {m} m ({d}) · Utrzymaj tempo",
+"cs": "Vůz za vámi {m} m ({d}) · Držte tempo",
+"hu": "Busz mögötted {m} m-re ({d}) · Tartsd a tempót",
+"fr": "Bus derrière à {m} m ({d}) · Gardez le rythme",
+"ru": "Автобус сзади в {m} m ({d}) · Держите темп"
+},
+"CRITICAL DELAY": {
+"tr": "KRİTİK RÖTAR",
+"de": "Große Verspätung",
+"pl": "Duże opóźnienie",
+"cs": "Velké zpoždění",
+"hu": "Nagy késés",
+"fr": "Gros retard",
+"ru": "Большое опоздание"
+},
+"Line {line} {d} late · Keep the stops short": {
+"tr": "Hat {line} {d} gecikmede · Durak süresini kısa tut",
+"de": "Linie {line} {d} zu spät · Haltezeit kurz halten",
+"pl": "Linia {line} {d} opóźnienia · Skracaj postoje",
+"cs": "Linka {line} {d} zpoždění · Zkraťte stání",
+"hu": "{line} vonal {d} késés · Rövid megállások",
+"fr": "Ligne {line} {d} de retard · Arrêts courts",
+"ru": "Линия {line} опоздание {d} · Стойте меньше"
+},
+"DELAY NOTICE": {
+"tr": "RÖTAR BİLDİRİMİ",
+"de": "Verspätung",
+"pl": "Opóźnienie",
+"cs": "Zpoždění",
+"hu": "Késés",
+"fr": "Retard",
+"ru": "Опоздание"
+},
+"Line {line} is now {d} late": {
+"tr": "Hat {line} {d} gecikmeye ulaştı",
+"de": "Linie {line} ist jetzt {d} zu spät",
+"pl": "Linia {line} ma już {d} opóźnienia",
+"cs": "Linka {line} má už {d} zpoždění",
+"hu": "A(z) {line} vonal már {d} késésben",
+"fr": "Ligne {line} a maintenant {d} de retard",
+"ru": "Линия {line} опаздывает уже на {d}"
+},
+"YOU ARE EARLY": {
+"tr": "ERKEN GİDİYORSUN",
+"de": "Zu früh unterwegs",
+"pl": "Jedziesz za wcześnie",
+"cs": "Jedete napřed",
+"hu": "Korán vagy",
+"fr": "Vous êtes en avance",
+"ru": "Вы едете раньше"
+},
+"{d} ahead of the timetable · Wait at the next stop": {
+"tr": "Tarifeden {d} öndesin · Sıradaki durakta zaman eşitlemesi yap",
+"de": "{d} vor dem Fahrplan · Am nächsten Halt abwarten",
+"pl": "{d} przed rozkładem · Zaczekaj na następnym przystanku",
+"cs": "{d} před jízdním řádem · Počkejte na příští zastávce",
+"hu": "{d} a menetrend előtt · Várj a következő megállóban",
+"fr": "{d} d'avance · Attendez au prochain arrêt",
+"ru": "{d} раньше графика · Подождите на следующей остановке"
+},
+"SLIPPERY ROAD": {
+"tr": "ZEMİN KAYGAN",
+"de": "Glatte Fahrbahn",
+"pl": "Śliska droga",
+"cs": "Kluzká vozovka",
+"hu": "Csúszós út",
+"fr": "Route glissante",
+"ru": "Скользкая дорога"
+},
+"Slippery road here · Repeated loss of grip (ASR)": {
+"tr": "Bölgede zemin kaygan · üst üste çekiş kaybı (ASR) algılandı",
+"de": "Hier ist es glatt · Mehrfach Traktionsverlust (ASR)",
+"pl": "Ślisko w okolicy · Powtarzający się poślizg (ASR)",
+"cs": "Kluzko v okolí · Opakovaný prokluz (ASR)",
+"hu": "Csúszós szakasz · Ismételt kipörgés (ASR)",
+"fr": "Zone glissante · Pertes d'adhérence répétées (ASR)",
+"ru": "Здесь скользко · Повторная потеря сцепления (ASR)"
+},
+"LOW BRAKE AIR": {
+"tr": "FREN HAVASI DÜŞÜK",
+"de": "Bremsluft niedrig",
+"pl": "Mało powietrza w hamulcach",
+"cs": "Nízký tlak vzduchu",
+"hu": "Alacsony féklevegő",
+"fr": "Pression d'air basse",
+"ru": "Мало воздуха в тормозах"
+},
+"Brake air pressure {bar} bar · Wait for the compressor": {
+"tr": "Fren hava basıncı {bar} bar · Kompresör dolumunu bekle",
+"de": "Bremsluftdruck {bar} bar · Auf den Kompressor warten",
+"pl": "Ciśnienie powietrza {bar} bar · Zaczekaj na sprężarkę",
+"cs": "Tlak vzduchu {bar} bar · Počkejte na kompresor",
+"hu": "Féklevegő {bar} bar · Várd meg a kompresszort",
+"fr": "Pression d'air {bar} bar · Attendez le compresseur",
+"ru": "Давление воздуха {bar} bar · Дождитесь компрессора"
+},
+"ENGINE TOO HOT": {
+"tr": "MOTOR HARARETİ",
+"de": "Motor zu heiß",
+"pl": "Przegrzany silnik",
+"cs": "Přehřátý motor",
+"hu": "Túlmelegedett motor",
+"fr": "Moteur trop chaud",
+"ru": "Перегрев двигателя"
+},
+"Engine temperature {t} °C · Reduce the load, check the cooling": {
+"tr": "Motor sıcaklığı {t} °C · Yükü azalt, soğutmayı kontrol et",
+"de": "Motortemperatur {t} °C · Last senken, Kühlung prüfen",
+"pl": "Temperatura silnika {t} °C · Zmniejsz obciążenie, sprawdź chłodzenie",
+"cs": "Teplota motoru {t} °C · Uberte zátěž, zkontrolujte chlazení",
+"hu": "Motorhőfok {t} °C · Csökkentsd a terhelést, nézd meg a hűtést",
+"fr": "Température moteur {t} °C · Réduisez l'effort, vérifiez le refroidissement",
+"ru": "Температура двигателя {t} °C · Снизьте нагрузку, проверьте охлаждение"
+},
+"Speed {v} km/h (limit {lim} km/h) · Slow down": {
+"tr": "Hız {v} km/h (Limit {lim} km/h) · Hızı düşür",
+"de": "Tempo {v} km/h (Limit {lim} km/h) · Langsamer fahren",
+"pl": "Prędkość {v} km/h (limit {lim} km/h) · Zwolnij",
+"cs": "Rychlost {v} km/h (limit {lim} km/h) · Zpomalte",
+"hu": "Sebesség {v} km/h (limit {lim} km/h) · Lassíts",
+"fr": "Vitesse {v} km/h (limite {lim} km/h) · Ralentissez",
+"ru": "Скорость {v} km/h (лимит {lim} km/h) · Сбавьте скорость"
+},
+"Speed {v} km/h · Slow down": {
+"tr": "Hız {v} km/h · Hızı düşür",
+"de": "Tempo {v} km/h · Langsamer fahren",
+"pl": "Prędkość {v} km/h · Zwolnij",
+"cs": "Rychlost {v} km/h · Zpomalte",
+"hu": "Sebesség {v} km/h · Lassíts",
+"fr": "Vitesse {v} km/h · Ralentissez",
+"ru": "Скорость {v} km/h · Сбавьте скорость"
+},
+"SPEEDING": {
+"tr": "AŞIRI HIZ UYARISI",
+"de": "Zu schnell",
+"pl": "Przekroczona prędkość",
+"cs": "Překročená rychlost",
+"hu": "Gyorshajtás",
+"fr": "Excès de vitesse",
+"ru": "Превышение скорости"
+},
+"cache": {
+"tr": "önbellek",
+"de": "Cache",
+"pl": "pamięć podręczna",
+"cs": "mezipaměť",
+"hu": "gyorsítótár",
+"fr": "cache",
+"ru": "кэш"
+},
+"Map loaded: {name} ({roads} roads, {stops} stops, {lights} lights · {src})": {
+"tr": "Harita yüklendi: {name} ({roads} yol, {stops} durak, {lights} ışık · {src})",
+"de": "Karte geladen: {name} ({roads} Straßen, {stops} Halte, {lights} Ampeln · {src})",
+"pl": "Mapa wczytana: {name} (drogi: {roads}, przystanki: {stops}, światła: {lights} · {src})",
+"cs": "Mapa načtena: {name} (silnice: {roads}, zastávky: {stops}, semafory: {lights} · {src})",
+"hu": "Térkép betöltve: {name} ({roads} út, {stops} megálló, {lights} lámpa · {src})",
+"fr": "Carte chargée : {name} ({roads} routes, {stops} arrêts, {lights} feux · {src})",
+"ru": "Карта загружена: {name} (дорог: {roads}, остановок: {stops}, светофоров: {lights} · {src})"
+},
+"Line {line} ({bus}) +{min} min late": {
+"tr": "Hat {line} ({bus}) +{min} dk rötar",
+"de": "Linie {line} ({bus}) +{min} Min. Verspätung",
+"pl": "Linia {line} ({bus}) +{min} min opóźnienia",
+"cs": "Linka {line} ({bus}) +{min} min zpoždění",
+"hu": "{line} vonal ({bus}) +{min} perc késés",
+"fr": "Ligne {line} ({bus}) +{min} min de retard",
+"ru": "Линия {line} ({bus}) опоздание +{min} мин"
+},
+"Critical delay: line {line} ({bus}) +{min} min": {
+"tr": "Kritik rötar: Hat {line} ({bus}) +{min} dk",
+"de": "Große Verspätung: Linie {line} ({bus}) +{min} Min.",
+"pl": "Duże opóźnienie: linia {line} ({bus}) +{min} min",
+"cs": "Velké zpoždění: linka {line} ({bus}) +{min} min",
+"hu": "Nagy késés: {line} vonal ({bus}) +{min} perc",
+"fr": "Gros retard : ligne {line} ({bus}) +{min} min",
+"ru": "Большое опоздание: линия {line} ({bus}) +{min} мин"
+},
+"Bunching (line {line}): {a} ↔ {b} ({m} m)": {
+"tr": "Yığılma (Hat {line}): {a} ↔ {b} ({m} m)",
+"de": "Pulk (Linie {line}): {a} ↔ {b} ({m} m)",
+"pl": "Stado (linia {line}): {a} ↔ {b} ({m} m)",
+"cs": "Shluk (linka {line}): {a} ↔ {b} ({m} m)",
+"hu": "Torlódás ({line} vonal): {a} ↔ {b} ({m} m)",
+"fr": "Bus groupés (ligne {line}) : {a} ↔ {b} ({m} m)",
+"ru": "Сбились (линия {line}): {a} ↔ {b} ({m} m)"
+},
+"Crowded stop: {stop} ({n} passengers)": {
+"tr": "Yoğun durak: {stop} ({n} yolcu)",
+"de": "Voller Halt: {stop} ({n} Fahrgäste)",
+"pl": "Tłok na przystanku: {stop} ({n} pasażerów)",
+"cs": "Plná zastávka: {stop} ({n} cestujících)",
+"hu": "Zsúfolt megálló: {stop} ({n} utas)",
+"fr": "Arrêt bondé : {stop} ({n} voyageurs)",
+"ru": "Много людей: {stop} ({n} пасс.)"
+},
+"Waiting for the map...": {
+"tr": "Harita bekleniyor...",
+"de": "Warte auf die Karte...",
+"pl": "Oczekiwanie na mapę...",
+"cs": "Čeká se na mapu...",
+"hu": "Várakozás a térképre...",
+"fr": "En attente de la carte...",
+"ru": "Ожидание карты..."
+},
+"SHARED CHANNEL": {
+"tr": "ORTAK FREKANS",
+"de": "GEMEINSAMER KANAL",
+"pl": "WSPÓLNY KANAŁ",
+"cs": "SPOLEČNÝ KANÁL",
+"hu": "KÖZÖS CSATORNA",
+"fr": "CANAL COMMUN",
+"ru": "ОБЩИЙ КАНАЛ"
+},
+"Speech is switched off": {
+"tr": "Ses motoru kapalı",
+"de": "Sprachausgabe ist aus",
+"pl": "Mowa jest wyłączona",
+"cs": "Řeč je vypnutá",
+"hu": "A beszéd ki van kapcsolva",
+"fr": "La voix est désactivée",
+"ru": "Речь выключена"
+},
+"The radio is muted": {
+"tr": "Telsiz sessize alınmış",
+"de": "Der Funk ist stumm",
+"pl": "Radio jest wyciszone",
+"cs": "Vysílačka je ztlumená",
+"hu": "A rádió némítva van",
+"fr": "La radio est en sourdine",
+"ru": "Рация без звука"
+},
+"Muted in the game with the mute key": {
+"tr": "Oyunda susturma tuşu ile susturulmuş",
+"de": "Im Spiel mit der Stummtaste stumm geschaltet",
+"pl": "Wyciszone w grze klawiszem wyciszania",
+"cs": "Ztlumeno ve hře klávesou ztlumení",
+"hu": "A játékban a némítás billentyűvel némítva",
+"fr": "Coupé en jeu avec la touche muet",
+"ru": "Звук выключен клавишей в игре"
+},
+"The sound output is not ready": {
+"tr": "Ses çıkışı hazır değil",
+"de": "Die Tonausgabe ist nicht bereit",
+"pl": "Wyjście dźwięku nie jest gotowe",
+"cs": "Zvukový výstup není připraven",
+"hu": "A hangkimenet nem áll készen",
+"fr": "La sortie son n'est pas prête",
+"ru": "Аудиовыход не готов"
+},
+"RADIO TEST": {
+"tr": "TELSİZ TEST",
+"de": "FUNKTEST",
+"pl": "TEST RADIA",
+"cs": "TEST VYSÍLAČKY",
+"hu": "RÁDIÓTESZT",
+"fr": "TEST RADIO",
+"ru": "ТЕСТ РАЦИИ"
+}
+}
+}
