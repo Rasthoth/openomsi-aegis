@@ -13,6 +13,7 @@ Everything speaks **8 languages** (English, Türkçe, Deutsch, Polski, Čeština
 
 ## Contents
 
+- [Why this exists](#why-this-exists)
 - [What is inside](#what-is-inside)
 - [What you need](#what-you-need)
 - [Installation](#installation)
@@ -30,6 +31,14 @@ Everything speaks **8 languages** (English, Türkçe, Deutsch, Polski, Čeština
 - [Tested version](#tested-version)
 - [License](#license)
 - [Credits](#credits)
+
+## Why this exists
+
+I made these plugins only for myself at first, in Turkish, to enjoy driving more. Later I added more languages, because I wanted the community to have them too. That is why this repository is open.
+
+- **Before the languages were added**, I tested everything in the game, the dispatcher included, and drove with that version and its older HUD for about a week.
+- **The version with 8 languages is newer.** It passed automatic tests and a first drive, but the dispatcher has not been driven with it yet.
+- **It is still in development.** Expect rough edges, and please open an issue when you find one.
 
 ## What is inside
 
@@ -285,7 +294,7 @@ You can see the overlay without the game:
 
 ## Known limits
 
-- This is an early version. It passed automatic tests and a first drive in the game. The dispatcher of this version has **not been tested in the game yet**. Please report what you find.
+- This is an early version and still in development. The Turkish version before it was used for about a week, the dispatcher included. The version with 8 languages passed automatic tests and a first drive, but its dispatcher has **not been tested in the game yet**. Please report what you find.
 - **The driver assistants are paranoid and aggressive.** They warn too early and too often, sometimes about things that are no danger, and the emergency brake always brakes with full power. That is why they start with the calmest settings: warning only, vehicles only, last moment. The emergency brake stays off until you switch it on with **Alt+F8**. **F8** switches all assistants off. A rewrite is planned.
 - The texts in Polish, Czech, Hungarian, French and Russian have not been checked by native speakers yet.
 - The warning about keys does not see compiled plugins and other programs.
