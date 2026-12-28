@@ -10,7 +10,9 @@
 #include <shobjidl.h>
 #include <tlhelp32.h>
 #include <cstdint>
+#include <atomic>
 #include <cstdio>
+#include <functional>
 #include <map>
 #include <string>
 #include <vector>
@@ -18,7 +20,7 @@
 using str = std::wstring;
 
 // ---- texts: english, turkish, german, polish, czech, hungarian, french, russian ----
-enum Txt { INSTALL_TO, INSTALL, UPDATE, OTHER_FOLDER, UNINSTALL, DOWNLOAD, NOT_FOUND, BAD_FOLDER, RUNNING, DONE, DONE_INFO, FAILED, REMOVE_Q, REMOVE_INFO, DEL_SETTINGS, REMOVED, KEPT, SOURCE };
+enum Txt { INSTALL_TO, INSTALL, UPDATE, OTHER_FOLDER, UNINSTALL, DOWNLOAD, NOT_FOUND, BAD_FOLDER, RUNNING, DONE, DONE_INFO, FAILED, REMOVE_Q, REMOVE_INFO, DEL_SETTINGS, REMOVED, KEPT, SOURCE, WORKING, FROZEN };
 static const wchar_t* const TEXTS[][8] = {
     {L"Folder of the game:\n%s", L"Oyunun klasörü:\n%s", L"Ordner des Spiels:\n%s", L"Folder gry:\n%s", L"Složka hry:\n%s", L"A játék mappája:\n%s", L"Dossier du jeu :\n%s", L"Папка игры:\n%s"},
     {L"Install", L"Kur", L"Installieren", L"Zainstaluj", L"Nainstalovat", L"Telepítés", L"Installer", L"Установить"},
@@ -38,6 +40,8 @@ static const wchar_t* const TEXTS[][8] = {
     {L"AEGIS was removed.", L"AEGIS kaldırıldı.", L"AEGIS wurde entfernt.", L"AEGIS usunięto.", L"AEGIS byl odebrán.", L"Az AEGIS eltávolítva.", L"AEGIS a été retiré.", L"AEGIS удалён."},
     {L"Files you had changed were kept here:\n%s", L"Değiştirdiğin dosyalar burada saklandı:\n%s", L"Von dir geänderte Dateien liegen jetzt hier:\n%s", L"Zmienione przez ciebie pliki zachowano tutaj:\n%s", L"Vámi změněné soubory jsou uloženy zde:\n%s", L"Az általad módosított fájlok itt vannak:\n%s", L"Les fichiers que vous aviez modifiés sont ici :\n%s", L"Изменённые вами файлы сохранены здесь:\n%s"},
     {L"Free software under the GPL-3.0. Source code: %s", L"GPL-3.0 lisanslı özgür yazılım. Kaynak kodu: %s", L"Freie Software unter der GPL-3.0. Quellcode: %s", L"Wolne oprogramowanie na licencji GPL-3.0. Kod źródłowy: %s", L"Svobodný software pod GPL-3.0. Zdrojový kód: %s", L"Szabad szoftver, GPL-3.0. Forráskód: %s", L"Logiciel libre sous GPL-3.0. Code source : %s", L"Свободное ПО, GPL-3.0. Исходный код: %s"},
+    {L"Working...", L"Çalışıyor...", L"Bitte warten...", L"Proszę czekać...", L"Čekejte prosím...", L"Kérlek, várj...", L"Veuillez patienter...", L"Подождите..."},
+    {L"This takes a few seconds. If this window freezes, your antivirus has stopped the setup and wants your decision.", L"Birkaç saniye sürer. Bu pencere donarsa antivirüsün setup'ı durdurmuş ve senin kararını bekliyor demektir.", L"Das dauert ein paar Sekunden. Wenn dieses Fenster einfriert, hat dein Virenschutz das Setup angehalten und wartet auf deine Entscheidung.", L"To potrwa kilka sekund. Jeśli to okno się zawiesi, antywirus zatrzymał instalator i czeka na twoją decyzję.", L"Trvá to několik sekund. Pokud toto okno zamrzne, antivirus instalaci zastavil a čeká na vaše rozhodnutí.", L"Ez néhány másodperc. Ha ez az ablak lefagy, a vírusirtó megállította a telepítőt, és a döntésedre vár.", L"Cela prend quelques secondes. Si cette fenêtre se fige, votre antivirus a arrêté l'installation et attend votre décision.", L"Это займёт несколько секунд. Если окно зависло, антивирус остановил установку и ждёт вашего решения."},
 };
 static int g_lang = 0;
 static bool g_silent = false;
@@ -126,6 +130,7 @@ static bool backup(const str& dir, const str& rel) {
         SYSTEMTIME t; GetLocalTime(&t); wchar_t b[64];
         swprintf(b, 64, L"\\aegis_backup\\%04d-%02d-%02d %02d-%02d-%02d", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond);
         g_backup = dir + b;
+        for (int i = 2; exists(g_backup); ++i) g_backup = dir + b + L" (" + std::to_wstring(i) + L")";
     }
     const str to = g_backup + L"\\" + rel;
     makeDirs(parent(to));
@@ -195,6 +200,34 @@ static int ask(const str& head, const str& text, const std::vector<std::pair<int
     return r;
 }
 
+// does the work in the background and shows a bar meanwhile
+static std::atomic<int> g_percent{0};
+struct Job { std::function<void()> fn; std::atomic<bool> done{false}; };
+static DWORD WINAPI jobThread(LPVOID p) { auto* j = (Job*)p; j->fn(); j->done = true; return 0; }
+static HRESULT CALLBACK jobWindow(HWND h, UINT m, WPARAM, LPARAM, LONG_PTR ref) {
+    auto* j = (Job*)ref;
+    if (m == TDN_CREATED) {
+        SendMessageW(h, TDM_ENABLE_BUTTON, IDCLOSE, FALSE);
+        HANDLE t = CreateThread(nullptr, 0, jobThread, j, 0, nullptr);
+        if (t) CloseHandle(t); else jobThread(j);
+    }
+    if (m == TDN_TIMER) {
+        SendMessageW(h, TDM_SET_PROGRESS_BAR_POS, g_percent, 0);
+        if (j->done) { SendMessageW(h, TDM_ENABLE_BUTTON, IDCLOSE, TRUE); SendMessageW(h, TDM_CLICK_BUTTON, IDCLOSE, 0); }
+    }
+    return m == TDN_BUTTON_CLICKED && !j->done ? S_FALSE : S_OK;
+}
+static void work(std::function<void()> fn) {
+    Job j; j.fn = fn;
+    if (!g_silent) {
+        const str a = T(WORKING), b = T(FROZEN);
+        TASKDIALOGCONFIG c{}; c.cbSize = sizeof c; c.dwFlags = TDF_SHOW_PROGRESS_BAR | TDF_CALLBACK_TIMER; c.dwCommonButtons = TDCBF_CLOSE_BUTTON;
+        c.pszWindowTitle = APP; c.pszMainInstruction = a.c_str(); c.pszContent = b.c_str(); c.pfCallback = jobWindow; c.lpCallbackData = (LONG_PTR)&j;
+        TaskDialogIndirect(&c, nullptr, nullptr, nullptr);
+    }
+    if (!j.done) fn();      // silent, or no window possible
+}
+
 // ---- programs the radio and the dispatcher need ----
 static bool onPath(const wchar_t* exe) { wchar_t b[1024]; return SearchPathW(nullptr, exe, nullptr, 1024, b, nullptr) > 0; }
 // windows has a fake python.exe that only opens the store, so ask it for its version
@@ -222,12 +255,16 @@ static bool install(const str& dir, str& bad) {
     if (items.empty()) { bad = L"PAYLOAD"; return false; }
     const Sums old = installed(dir);
     std::string list;
+    size_t count = 0;
     for (auto& it : items) {
+        g_percent = int(count++ * 100 / items.size());
         const str to = dir + L"\\" + it.path;
         const uint64_t now = sum(it.data, it.size);
         std::string have;
         bool keep = false;
-        if (readAll(to, have) && sum(have.data(), have.size()) != now) {
+        const bool there = readAll(to, have);
+        if (there && have.size() == it.size && !memcmp(have.data(), it.data, it.size)) keep = true;     // already the same, nothing to write
+        else if (there) {
             auto k = old.find(it.path);
             const bool changed = k == old.end() || k->second != sum(have.data(), have.size());
             // own radio stations stay in use, everything else is replaced and kept as a copy
@@ -353,9 +390,11 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
         int r = 0; TaskDialog(nullptr, nullptr, APP, T(RUNNING).c_str(), nullptr, TDCBF_RETRY_BUTTON | TDCBF_CANCEL_BUTTON, TD_WARNING_ICON, &r);
         if (r != IDRETRY) return 3;
     }
-    if (un) { uninstall(dir, settings); say(T(REMOVED), g_backup.empty() ? L"" : T(KEPT, g_backup)); return 0; }
+    if (un) { work([&] { uninstall(dir, settings); }); say(T(REMOVED), g_backup.empty() ? L"" : T(KEPT, g_backup)); return 0; }
     str bad;
-    if (!install(dir, bad)) { say(T(FAILED, bad), L"", true); return 4; }
+    bool ok = false;
+    work([&] { ok = install(dir, bad); });
+    if (!ok) { say(T(FAILED, bad), L"", true); return 4; }
     if (fetch && !g_silent) { if (ff) download(L"Gyan.FFmpeg"); if (py) download(L"Python.Python.3.13"); }
     say(T(DONE), T(DONE_INFO) + (g_backup.empty() ? L"" : L"\n\n" + T(KEPT, g_backup)));
     return 0;

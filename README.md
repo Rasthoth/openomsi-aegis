@@ -226,7 +226,7 @@ All of them only listen on your own PC (`127.0.0.1`). The one exception is the w
 
 **The game asks for permission again.** The files changed, for example after an update. Allow it again.
 
-**The antivirus stops a file, or the game freezes at the start.** The two `.exe` files are not signed, and some tools do not like unknown programs. Acronis Active Protection has been seen freezing `openomsi.exe` itself. Add the OpenOMSI folder to the exceptions of your tool if you trust it. You can also build both yourself, see below.
+**The antivirus stops a file, or the game freezes at the start.** The two `.exe` files are not signed, and some tools do not like unknown programs. Acronis Active Protection has been seen freezing `openomsi.exe` itself. It can also freeze the setup while it copies files. The setup then stays open and does nothing, and goes on when you allow it. Add the OpenOMSI folder to the exceptions of your tool if you trust it. You can also build both yourself, see below.
 
 **The radio says "ffmpeg.exe not found".** Start the setup again and let it download ffmpeg, or run `winget install Gyan.FFmpeg`. Then restart the game and its launcher.
 
