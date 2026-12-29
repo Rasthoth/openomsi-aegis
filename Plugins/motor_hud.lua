@@ -1266,7 +1266,16 @@ local function build_trip_cache()
       cache.trip_done = (d.trip_done == true)
       cache.at_stop = (d.at_stop == true)
       if d.line ~= nil and tostring(d.line) ~= "" then
-        cache.line = utf8_truncate(tostring(d.line), 7)
+        -- d.line is only the timetable name on some maps, the trip itself knows the line
+        local key = tostring(d.line) .. "|" .. tostring(d.tour) .. "|" .. tostring(d.trip_name)
+        if key ~= cache.line_key then
+          cache.line_key, cache.line_own = key, nil
+          local tour = safe_call(duty_mod.tour)
+          for _, tr in ipairs(type(tour) == "table" and type(tour.trips) == "table" and tour.trips or {}) do
+            if tr.name == d.trip_name and type(tr.line) == "string" and tr.line ~= "" then cache.line_own = tr.line break end
+          end
+        end
+        cache.line = utf8_truncate(cache.line_own or tostring(d.line), 7)
       end
 
       local delay_val = finite(d.delay)

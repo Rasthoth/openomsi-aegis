@@ -1172,6 +1172,27 @@ local function build_line_info(line_raw)
   return { raw = dl, low = low, num_clean = nc, letters = let, pat = pat }
 end
 
+-- some maps name the timetable and not the line ("Rostorf TA31 Mo-Do"), then the trip name may start with it ("141_UNI-VRM")
+local function pick_line_info(meta, trips)
+  local duty = build_line_info(meta.line)
+  local trip = build_line_info(str_match(meta.trip_name or "", "^%w+"))
+  local trip_known = false
+  for i = 1, #trips do
+    local tr = trips[i]
+    if duty.low ~= "" and (duty.low == tr.lf_low or duty.low == tr.ln_clean) then return duty end
+    if trip.low ~= "" and (trip.low == tr.lf_low or trip.low == tr.ln_clean) then trip_known = true end
+  end
+  if trip_known then return trip end
+  -- more than one word and no number like 104N or V72: the 31 of "TA31" is no line
+  if str_find(duty.low, "%s") and not str_find(duty.low, "%f[%w]%a?%d") then
+    if str_match(trip.low, "^%a*%d+%a*$") then return trip end
+    local none = build_line_info("")
+    none.raw = duty.raw
+    return none
+  end
+  return duty
+end
+
 -- start a new job
 local function start_match_job(meta, stops)
   ST.searching = true
@@ -1201,7 +1222,7 @@ end
 local function finalize_match_job(job)
   local hof = ST.hof_cache
   local meta = job.meta
-  local line_str = meta and meta.line or ""
+  local line_str = job.line_info.raw
   local origin   = meta and meta.origin or ""
   local terminus = meta and meta.terminus or ""
   local last_stp = (#job.stops > 0) and job.stops[#job.stops] or terminus
@@ -1529,6 +1550,7 @@ local function step_match_job()
     job.orig_rec = get_norm(origin)
     job.term_rec = get_norm(terminus)
     job.last_rec = get_norm(last_stp)
+    job.line_info = pick_line_info(job.meta, ST.hof_cache.trips)
     job.stage    = "prefilter"
     job.cursor   = 1
     return

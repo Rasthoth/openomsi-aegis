@@ -312,6 +312,22 @@ local function safe_info(key)
   return nil
 end
 
+-- line of the active trip, info "line" is only the timetable name on some maps ("Rostorf TA31 Mo-Do")
+local function trip_line()
+  local line, name = safe_info("line"), safe_info("trip_name")
+  if name == nil or name == "" then return line end
+  local key = tostring(line) .. "|" .. tostring(safe_info("tour")) .. "|" .. tostring(name)
+  if key ~= ST.line_key then
+    ST.line_key, ST.line_own = key, nil
+    local ok, tour = false, nil
+    if type(omsi.duty) == "table" and type(omsi.duty.tour) == "function" then ok, tour = pcall(omsi.duty.tour) end
+    for _, tr in ipairs(ok and type(tour) == "table" and type(tour.trips) == "table" and tour.trips or {}) do
+      if tr.name == name and type(tr.line) == "string" and tr.line ~= "" then ST.line_own = tr.line break end
+    end
+  end
+  return ST.line_own or line
+end
+
 -- game clock
 local function game_time_now()
   if omsi and type(omsi.time) == "function" then
@@ -719,7 +735,7 @@ local function send_meta()
     bus_name     = bus_name,
     bus_num      = bus_num,
     trailers     = trailers,
-    line         = safe_info("line"),
+    line         = trip_line(),
     tour         = safe_info("tour"),
     trip_name    = safe_info("trip_name"),
     terminus     = safe_info("terminus") or safe_info("destination"),
@@ -955,7 +971,7 @@ local function tick_ego()
     repair    = repair_min,
     tl        = ST.light_cache,
     spd_lim   = spd_lim,
-    line      = safe_info("line"),
+    line      = trip_line(),
     tour      = safe_info("tour"),
     terminus  = safe_info("terminus") or safe_info("destination"),
     next_stop = safe_info("next_stop"),
