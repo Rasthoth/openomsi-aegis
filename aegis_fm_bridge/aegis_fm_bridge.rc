@@ -1,0 +1,3 @@
+#define AEGIS_FILE "aegis_fm_bridge.exe"
+#define AEGIS_ABOUT "AEGIS FM Bridge for OpenOMSI"
+#include "../aegis_cockpit/src/version_info.rc"

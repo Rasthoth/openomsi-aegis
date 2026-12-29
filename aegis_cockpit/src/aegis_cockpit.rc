@@ -1,0 +1,3 @@
+#define AEGIS_FILE "aegis_cockpit.exe"
+#define AEGIS_ABOUT "AEGIS Cockpit for OpenOMSI"
+#include "version_info.rc"

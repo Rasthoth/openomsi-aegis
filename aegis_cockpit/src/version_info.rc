@@ -1,0 +1,21 @@
+// file properties of our programs, the .rc files set AEGIS_FILE and AEGIS_ABOUT first
+#include <winver.h>
+#include "version.h"
+1 VERSIONINFO
+FILEVERSION AEGIS_VERSION_NUM
+PRODUCTVERSION AEGIS_VERSION_NUM
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+ BLOCK "StringFileInfo" BEGIN BLOCK "040904B0" BEGIN
+  VALUE "CompanyName", "Rasthoth"
+  VALUE "FileDescription", AEGIS_ABOUT
+  VALUE "FileVersion", AEGIS_VERSION
+  VALUE "InternalName", AEGIS_FILE
+  VALUE "OriginalFilename", AEGIS_FILE
+  VALUE "ProductName", "AEGIS for OpenOMSI"
+  VALUE "ProductVersion", AEGIS_VERSION
+  VALUE "LegalCopyright", "GPL-3.0-or-later"
+ END END
+ BLOCK "VarFileInfo" BEGIN VALUE "Translation", 0x409, 1200 END
+END

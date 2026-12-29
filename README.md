@@ -11,6 +11,11 @@ Everything speaks **8 languages** (English, Türkçe, Deutsch, Polski, Čeština
 > [!WARNING]
 > **The driver assistants (ADAS) were rewritten and are still being tested in the game.** They warn with a sound and brake by themselves. In three recorded drives, **86 to 89 % of the brakes and 67 to 71 % of the warning sounds were right**. Press **Alt+F8** for warning only or **F8** to switch them off, see [Known limits](#known-limits).
 
+> [!IMPORTANT]
+> **VIRUSTOTAL AND SOME ANTIVIRUS PROGRAMS, MICROSOFT DEFENDER INCLUDED, MAY SHOW A WARNING FOR THE SETUP AND THE TWO EXE FILES INSIDE IT. AS FAR AS WE KNOW THESE ARE FALSE ALARMS: THE FILES ARE NEW, NOT SIGNED, AND GET REPORTED BY AN AUTOMATIC GUESS. THE FULL SOURCE CODE OF ALL THREE IS IN THIS REPOSITORY. LOOK AT IT, OR BUILD THEM YOURSELF.**
+>
+> Source code: [cockpit](aegis_cockpit/src), [music bridge](aegis_fm_bridge/aegis_fm_bridge.cpp), [setup](installer/setup.cpp). How to build: [Building it yourself](#building-it-yourself). The repository itself has no exe files, they are only in the [releases](https://github.com/Rasthoth/openomsi-aegis/releases).
+
 ## Contents
 
 - [Why this exists](#why-this-exists)
