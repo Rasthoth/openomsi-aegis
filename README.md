@@ -9,7 +9,7 @@ Everything speaks **8 languages** (English, Türkçe, Deutsch, Polski, Čeština
 ![Cockpit, Crescent style](docs/cockpit_crescent.png)
 
 > [!WARNING]
-> **The driver assistants (ADAS) were rewritten and are still being tested in the game.** They warn with a sound and brake by themselves. Press **Alt+F8** for warning only or **F8** to switch them off, see [Known limits](#known-limits).
+> **The driver assistants (ADAS) were rewritten and are still being tested in the game.** They warn with a sound and brake by themselves. In three recorded drives, **86 to 89 % of the brakes and 67 to 71 % of the warning sounds were right**. Press **Alt+F8** for warning only or **F8** to switch them off, see [Known limits](#known-limits).
 
 ## Contents
 
@@ -299,7 +299,15 @@ You can see the overlay without the game:
 ## Known limits
 
 - This is an early version and still in development. The Turkish version before it was used for about a week. The version with 8 languages passed automatic tests and several shorter drives, but no long one yet. Please report what you find.
-- **The driver assistants are new.** They start with the emergency brake on, both brains together and medium distance. They were tested with recorded and simulated drives and three real test drives. The last fixes, for parked cars that are not there and for braking too late, were only checked with the recordings, **not in a new drive yet**. They can still warn about a post beside a bend that you would have missed anyway.
+- **The driver assistants are new.** They start with the emergency brake on, both brains together and medium distance. They were tested with simulated drives and three real test drives. The last fixes, for parked cars that are not there and for braking too late, were only checked with the recordings, **not in a new drive yet**. They can still warn about a post beside a bend that you would have missed anyway.
+- **How often the assistants are right:** all three drives (about 50 minutes) were replayed with version 0.9.3. Right means: without the brake, the bus would have hit something or passed it with less than 1 m.
+
+  | | Single brain | Dual brain |
+  |---|---|---|
+  | Brakes | 57 of 66 (86 %) | 56 of 63 (89 %) |
+  | Warning sounds | 65 of 97 (67 %) | 65 of 91 (71 %) |
+
+  If only real contact counts, it is 71 and 74 % of the brakes. Pedestrians were only checked in short recorded moments, and the mixed mode was not measured by itself. The same drives were used to tune the assistants, so the numbers can differ on other maps.
 - **Parked cars are worked out, not known.** The game does not tell plugins which parking places are taken, so the assistants follow the rule of the game. They can miss a parked car or see one that is not there.
 - If the emergency brake is wrong, let go of the throttle and press it again: it stays off for 4 seconds.
 - The texts in Polish, Czech, Hungarian, French and Russian have not been checked by native speakers yet.
