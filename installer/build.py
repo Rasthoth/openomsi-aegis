@@ -1,13 +1,13 @@
 # makes the setup: python -X utf8 installer/build.py
 # SPDX-License-Identifier: GPL-3.0-or-later
 # takes the files git knows below Plugins and aegis_dispatch, plus the two programs built with their build.bat
-import os, subprocess, sys
+import os, re, subprocess, sys
 
-VERSION = '0.9.2'
 SOURCE = 'https://github.com/Rasthoth/openomsi-aegis'
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EXES = ['Plugins/aegis_cockpit.data/aegis_cockpit.exe', 'Plugins/aegis_fm.data/aegis_fm_bridge.exe']
 os.chdir(ROOT)
+VERSION = re.search(r'"([\d.]+)"', open('aegis_cockpit/src/version.h').read()).group(1)
 
 files = subprocess.run(['git', 'ls-files', 'Plugins', 'aegis_dispatch'], capture_output=True, text=True, check=True).stdout.split()
 files = sorted(f for f in files if not f.endswith('.gitkeep'))

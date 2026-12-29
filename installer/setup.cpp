@@ -328,7 +328,7 @@ static void uninstall(const str& dir, bool settings) {
         // only made by us while playing
         removeTree(dir + L"\\aegis_dispatch\\cache"); removeTree(dir + L"\\aegis_dispatch\\__pycache__"); removeTree(dir + L"\\Plugins\\aegis_cockpit.data\\map_cache");
         if (settings) {
-            for (const wchar_t* n : {L"adas", L"cockpit", L"dispatch", L"fm", L"settings"}) removeTree(dir + L"\\Plugins\\aegis_" + n + L".data");
+            for (const wchar_t* n : {L"adas", L"adas1", L"adas2", L"cockpit", L"dispatch", L"fm", L"settings"}) removeTree(dir + L"\\Plugins\\aegis_" + n + L".data");
             DeleteFileW((dir + L"\\aegis_dispatch\\audio_prefs.json").c_str());
         }
     }

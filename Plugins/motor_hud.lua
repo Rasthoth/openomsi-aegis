@@ -1120,7 +1120,7 @@ local function compute_hvac(sv)
   local ac_on = false
   local auto_on = false
   local aux_heat_on = false
-  local fan_label = nil
+  local fan_label, fan_n = nil, nil
   local fan_active = false
 
   local unit_off = sv["Klimageraet_off"]

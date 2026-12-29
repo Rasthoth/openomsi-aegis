@@ -22,13 +22,13 @@ local I18N = { cur = "en", list = { "en", "tr", "de", "pl", "cs", "hu", "fr", "r
   dec = { en = ".", tr = ",", de = ",", pl = ",", cs = ",", hu = ",", fr = ",", ru = "," },
   game = { ENG = "en", TUR = "tr", DEU = "de", GER = "de", POL = "pl", CZE = "cs", CES = "cs", HUN = "hu", FRA = "fr", FRE = "fr", RUS = "ru" },
   t = {
-    tr = { ["Cockpit"] = "Kokpit", ["Glass: clear"] = "Cam: Şeffaf", ["Glass: smoked"] = "Cam: Füme", ["Look: standard"] = "Görünüm: Standart", ["Look: night"] = "Görünüm: Gece", ["Look: compact"] = "Görünüm: Kompakt", ["Style: %s"] = "Stil: %s", ["Data recording started"] = "Veri kaydı başladı", ["Data recording finished"] = "Veri kaydı tamamlandı", ["Dome"] = "Kubbe", ["Crescent"] = "Yarım Ay", ["Cockpit on / off"] = "Kokpiti aç / kapat", ["Glass: smoked → clear"] = "Cam: Füme → Şeffaf", ["Look: standard → night → compact"] = "Görünüm: Standart → Gece → Kompakt", ["Style: Dome → Crescent"] = "Stil: Kubbe → Yarım Ay", ["Start / stop data recording"] = "Veri kaydını başlat / bitir" },
-    de = { ["Glass: clear"] = "Glas: klar", ["Glass: smoked"] = "Glas: getönt", ["Look: standard"] = "Ansicht: Standard", ["Look: night"] = "Ansicht: Nacht", ["Look: compact"] = "Ansicht: Kompakt", ["Style: %s"] = "Stil: %s", ["Data recording started"] = "Datenaufzeichnung gestartet", ["Data recording finished"] = "Datenaufzeichnung beendet", ["Dome"] = "Kuppel", ["Crescent"] = "Halbmond", ["Cockpit on / off"] = "Cockpit ein / aus", ["Glass: smoked → clear"] = "Glas: getönt → klar", ["Look: standard → night → compact"] = "Ansicht: Standard → Nacht → Kompakt", ["Style: Dome → Crescent"] = "Stil: Kuppel → Halbmond", ["Start / stop data recording"] = "Datenaufzeichnung Start / Stopp" },
-    pl = { ["Cockpit"] = "Kokpit", ["Glass: clear"] = "Szkło: przezroczyste", ["Glass: smoked"] = "Szkło: przyciemnione", ["Look: standard"] = "Widok: standardowy", ["Look: night"] = "Widok: nocny", ["Look: compact"] = "Widok: kompaktowy", ["Style: %s"] = "Styl: %s", ["Data recording started"] = "Zapis danych rozpoczęty", ["Data recording finished"] = "Zapis danych zakończony", ["Dome"] = "Kopuła", ["Crescent"] = "Półksiężyc", ["Cockpit on / off"] = "Kokpit wł. / wył.", ["Glass: smoked → clear"] = "Szkło: przyciemnione → przezroczyste", ["Look: standard → night → compact"] = "Widok: standardowy → nocny → kompaktowy", ["Style: Dome → Crescent"] = "Styl: Kopuła → Półksiężyc", ["Start / stop data recording"] = "Zapis danych start / stop" },
-    cs = { ["Cockpit"] = "Kokpit", ["Glass: clear"] = "Sklo: čiré", ["Glass: smoked"] = "Sklo: kouřové", ["Look: standard"] = "Vzhled: standardní", ["Look: night"] = "Vzhled: noční", ["Look: compact"] = "Vzhled: kompaktní", ["Style: %s"] = "Styl: %s", ["Data recording started"] = "Záznam dat spuštěn", ["Data recording finished"] = "Záznam dat ukončen", ["Dome"] = "Kopule", ["Crescent"] = "Půlměsíc", ["Cockpit on / off"] = "Kokpit zap. / vyp.", ["Glass: smoked → clear"] = "Sklo: kouřové → čiré", ["Look: standard → night → compact"] = "Vzhled: standardní → noční → kompaktní", ["Style: Dome → Crescent"] = "Styl: Kopule → Půlměsíc", ["Start / stop data recording"] = "Záznam dat start / stop" },
-    hu = { ["Cockpit"] = "Műszerfal", ["Glass: clear"] = "Üveg: átlátszó", ["Glass: smoked"] = "Üveg: füstös", ["Look: standard"] = "Nézet: normál", ["Look: night"] = "Nézet: éjszakai", ["Look: compact"] = "Nézet: kompakt", ["Style: %s"] = "Stílus: %s", ["Data recording started"] = "Adatrögzítés elindult", ["Data recording finished"] = "Adatrögzítés kész", ["Dome"] = "Kupola", ["Crescent"] = "Félhold", ["Cockpit on / off"] = "Műszerfal be / ki", ["Glass: smoked → clear"] = "Üveg: füstös → átlátszó", ["Look: standard → night → compact"] = "Nézet: normál → éjszakai → kompakt", ["Style: Dome → Crescent"] = "Stílus: Kupola → Félhold", ["Start / stop data recording"] = "Adatrögzítés indítás / leállítás" },
-    fr = { ["Glass: clear"] = "Verre : clair", ["Glass: smoked"] = "Verre : fumé", ["Look: standard"] = "Affichage : standard", ["Look: night"] = "Affichage : nuit", ["Look: compact"] = "Affichage : compact", ["Style: %s"] = "Style : %s", ["Data recording started"] = "Enregistrement démarré", ["Data recording finished"] = "Enregistrement terminé", ["Dome"] = "Dôme", ["Crescent"] = "Croissant", ["Cockpit on / off"] = "Cockpit marche / arrêt", ["Glass: smoked → clear"] = "Verre : fumé → clair", ["Look: standard → night → compact"] = "Affichage : standard → nuit → compact", ["Style: Dome → Crescent"] = "Style : Dôme → Croissant", ["Start / stop data recording"] = "Enregistrement marche / arrêt" },
-    ru = { ["Cockpit"] = "Кокпит", ["Glass: clear"] = "Стекло: прозрачное", ["Glass: smoked"] = "Стекло: тёмное", ["Look: standard"] = "Вид: стандартный", ["Look: night"] = "Вид: ночной", ["Look: compact"] = "Вид: компактный", ["Style: %s"] = "Стиль: %s", ["Data recording started"] = "Запись данных начата", ["Data recording finished"] = "Запись данных завершена", ["Dome"] = "Купол", ["Crescent"] = "Полумесяц", ["Cockpit on / off"] = "Кокпит вкл. / выкл.", ["Glass: smoked → clear"] = "Стекло: тёмное → прозрачное", ["Look: standard → night → compact"] = "Вид: стандартный → ночной → компактный", ["Style: Dome → Crescent"] = "Стиль: Купол → Полумесяц", ["Start / stop data recording"] = "Запись данных старт / стоп" },
+    tr = { ["New version on GitHub: %s"] = "GitHub'da yeni sürüm var: %s", ["Cockpit"] = "Kokpit", ["Glass: clear"] = "Cam: Şeffaf", ["Glass: smoked"] = "Cam: Füme", ["Look: standard"] = "Görünüm: Standart", ["Look: night"] = "Görünüm: Gece", ["Look: compact"] = "Görünüm: Kompakt", ["Style: %s"] = "Stil: %s", ["Data recording started"] = "Veri kaydı başladı", ["Data recording finished"] = "Veri kaydı tamamlandı", ["Dome"] = "Kubbe", ["Crescent"] = "Yarım Ay", ["Cockpit on / off"] = "Kokpiti aç / kapat", ["Glass: smoked → clear"] = "Cam: Füme → Şeffaf", ["Look: standard → night → compact"] = "Görünüm: Standart → Gece → Kompakt", ["Style: Dome → Crescent"] = "Stil: Kubbe → Yarım Ay", ["Start / stop data recording"] = "Veri kaydını başlat / bitir" },
+    de = { ["New version on GitHub: %s"] = "Neue Version auf GitHub: %s", ["Glass: clear"] = "Glas: klar", ["Glass: smoked"] = "Glas: getönt", ["Look: standard"] = "Ansicht: Standard", ["Look: night"] = "Ansicht: Nacht", ["Look: compact"] = "Ansicht: Kompakt", ["Style: %s"] = "Stil: %s", ["Data recording started"] = "Datenaufzeichnung gestartet", ["Data recording finished"] = "Datenaufzeichnung beendet", ["Dome"] = "Kuppel", ["Crescent"] = "Halbmond", ["Cockpit on / off"] = "Cockpit ein / aus", ["Glass: smoked → clear"] = "Glas: getönt → klar", ["Look: standard → night → compact"] = "Ansicht: Standard → Nacht → Kompakt", ["Style: Dome → Crescent"] = "Stil: Kuppel → Halbmond", ["Start / stop data recording"] = "Datenaufzeichnung Start / Stopp" },
+    pl = { ["New version on GitHub: %s"] = "Nowa wersja na GitHubie: %s", ["Cockpit"] = "Kokpit", ["Glass: clear"] = "Szkło: przezroczyste", ["Glass: smoked"] = "Szkło: przyciemnione", ["Look: standard"] = "Widok: standardowy", ["Look: night"] = "Widok: nocny", ["Look: compact"] = "Widok: kompaktowy", ["Style: %s"] = "Styl: %s", ["Data recording started"] = "Zapis danych rozpoczęty", ["Data recording finished"] = "Zapis danych zakończony", ["Dome"] = "Kopuła", ["Crescent"] = "Półksiężyc", ["Cockpit on / off"] = "Kokpit wł. / wył.", ["Glass: smoked → clear"] = "Szkło: przyciemnione → przezroczyste", ["Look: standard → night → compact"] = "Widok: standardowy → nocny → kompaktowy", ["Style: Dome → Crescent"] = "Styl: Kopuła → Półksiężyc", ["Start / stop data recording"] = "Zapis danych start / stop" },
+    cs = { ["New version on GitHub: %s"] = "Nová verze na GitHubu: %s", ["Cockpit"] = "Kokpit", ["Glass: clear"] = "Sklo: čiré", ["Glass: smoked"] = "Sklo: kouřové", ["Look: standard"] = "Vzhled: standardní", ["Look: night"] = "Vzhled: noční", ["Look: compact"] = "Vzhled: kompaktní", ["Style: %s"] = "Styl: %s", ["Data recording started"] = "Záznam dat spuštěn", ["Data recording finished"] = "Záznam dat ukončen", ["Dome"] = "Kopule", ["Crescent"] = "Půlměsíc", ["Cockpit on / off"] = "Kokpit zap. / vyp.", ["Glass: smoked → clear"] = "Sklo: kouřové → čiré", ["Look: standard → night → compact"] = "Vzhled: standardní → noční → kompaktní", ["Style: Dome → Crescent"] = "Styl: Kopule → Půlměsíc", ["Start / stop data recording"] = "Záznam dat start / stop" },
+    hu = { ["New version on GitHub: %s"] = "Új verzió a GitHubon: %s", ["Cockpit"] = "Műszerfal", ["Glass: clear"] = "Üveg: átlátszó", ["Glass: smoked"] = "Üveg: füstös", ["Look: standard"] = "Nézet: normál", ["Look: night"] = "Nézet: éjszakai", ["Look: compact"] = "Nézet: kompakt", ["Style: %s"] = "Stílus: %s", ["Data recording started"] = "Adatrögzítés elindult", ["Data recording finished"] = "Adatrögzítés kész", ["Dome"] = "Kupola", ["Crescent"] = "Félhold", ["Cockpit on / off"] = "Műszerfal be / ki", ["Glass: smoked → clear"] = "Üveg: füstös → átlátszó", ["Look: standard → night → compact"] = "Nézet: normál → éjszakai → kompakt", ["Style: Dome → Crescent"] = "Stílus: Kupola → Félhold", ["Start / stop data recording"] = "Adatrögzítés indítás / leállítás" },
+    fr = { ["New version on GitHub: %s"] = "Nouvelle version sur GitHub : %s", ["Glass: clear"] = "Verre : clair", ["Glass: smoked"] = "Verre : fumé", ["Look: standard"] = "Affichage : standard", ["Look: night"] = "Affichage : nuit", ["Look: compact"] = "Affichage : compact", ["Style: %s"] = "Style : %s", ["Data recording started"] = "Enregistrement démarré", ["Data recording finished"] = "Enregistrement terminé", ["Dome"] = "Dôme", ["Crescent"] = "Croissant", ["Cockpit on / off"] = "Cockpit marche / arrêt", ["Glass: smoked → clear"] = "Verre : fumé → clair", ["Look: standard → night → compact"] = "Affichage : standard → nuit → compact", ["Style: Dome → Crescent"] = "Style : Dôme → Croissant", ["Start / stop data recording"] = "Enregistrement marche / arrêt" },
+    ru = { ["New version on GitHub: %s"] = "Новая версия на GitHub: %s", ["Cockpit"] = "Кокпит", ["Glass: clear"] = "Стекло: прозрачное", ["Glass: smoked"] = "Стекло: тёмное", ["Look: standard"] = "Вид: стандартный", ["Look: night"] = "Вид: ночной", ["Look: compact"] = "Вид: компактный", ["Style: %s"] = "Стиль: %s", ["Data recording started"] = "Запись данных начата", ["Data recording finished"] = "Запись данных завершена", ["Dome"] = "Купол", ["Crescent"] = "Полумесяц", ["Cockpit on / off"] = "Кокпит вкл. / выкл.", ["Glass: smoked → clear"] = "Стекло: тёмное → прозрачное", ["Look: standard → night → compact"] = "Вид: стандартный → ночной → компактный", ["Style: Dome → Crescent"] = "Стиль: Купол → Полумесяц", ["Start / stop data recording"] = "Запись данных старт / стоп" },
   } }
 -- text in the current language, extra values go into it like string.format
 local function T(key, ...)
@@ -158,12 +158,14 @@ local CFG = {
   PROBE        = "phase1_probe.log",
   PROBE_OLD    = "phase1_probe.old.log",
   PROFILES     = "profiles.json",
-  PROFILE_TO   = { "motor_hud", "aegis_adas" },
+  PROFILE_TO   = { "motor_hud", "aegis_adas", "aegis_adas1", "aegis_adas2" },
   PROFILE_S    = 5.0,       -- repeat interval, so a reloaded plugin gets it too
-  HIDE_TO      = { "motor_hud", "aegis_adas", "aegis_ibis", "aegis_dispatch" },
+  HIDE_TO      = { "motor_hud", "aegis_adas", "aegis_ibis", "aegis_dispatch", "aegis_adas2" },
   WORLD_S      = 5.0,       -- sent on change and also every this many seconds
   MAX_STOPS    = 150,       -- stops that fit in one 8 KB packet
   STATE        = "state.json",
+  UPDATE       = "update.json",      -- newer version on github, written by the exe once per start
+  PAGE         = "github.com/Rasthoth/openomsi-aegis",
   OTHER_KEYS   = "other_keys.json",  -- shortcuts of other plugins, written by the exe at its start
   STATE_DEAD   = 3,         -- state.json stuck for this many reads = process frozen
   KEY_TOGGLE   = "F10",
@@ -407,6 +409,21 @@ local function check_ready()
   end
   ST.silent = silent
   if ST.running and type(s) == "table" then ST.scan = s.profile end
+end
+
+-- one message per start if github has a newer version. nothing is downloaded, the player decides
+local function check_update()
+  if ST.update_done or not ST.ready then return end
+  ST.update_tries = (ST.update_tries or 0) + 1
+  if ST.update_tries > 60 then ST.update_done = true return end
+  local text = call("files.read", CFG.UPDATE)
+  local u = type(text) == "string" and call("json.decode", text) or nil
+  if type(u) ~= "table" then return end          -- no answer yet
+  ST.update_done = true
+  put("UPDATE", str_fmt("have=%s new=%s http=%s", tostring(u.have), tostring(u.new), tostring(u.http)))
+  if type(u.new) ~= "string" or u.new == "" then return end
+  local what = type(u.text) == "string" and u.text ~= "" and u.text .. " · " or ""
+  call("ui.toast", what .. CFG.PAGE, { title = T("New version on GitHub: %s", "AEGIS " .. u.new), seconds = 20 })
 end
 
 -- F10 does the same in both cases: cockpit if there is one, else the old ui
@@ -718,6 +735,7 @@ local on_tick = guard("tick", function()
   if ST.tick % 5 == 0 and not ST.stopped then
     proc_poll()
     check_ready()
+    check_update()
     tell_plugins()
   end
 end)
@@ -825,8 +843,8 @@ local function init()
     on_probe()
     on_world()
     on_trip()
-    flush()
   end)
+  call("every", 10.0, flush)            -- not every second, a slow disk stops the game
   call("log", "[aegis_cockpit] cockpit loaded")
   flush()
 end

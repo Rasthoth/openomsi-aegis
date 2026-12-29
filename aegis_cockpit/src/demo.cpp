@@ -100,7 +100,7 @@ void Demo::step(double T, unsigned long long now, Telemetry& tel, LinkState& lin
         if (in(t, 37.5, 49)) { f.dreq[1] = 1; if (nd > 2 && t > 39.5) f.dreq[2] = 2; }
         tel.fast = f; ++tel.fastRev;
         tel.alert = {f.over ? 1 : 0, 0, 0, f.dist < 120 && v_ > 1, eng_ > 103, air_ < 6.5 && elec, 0, cab_ < 14 ? -2 : 0, 0, f.stop};
-        auto& A = tel.adas;
+        auto& A = tel.adas; A.brain = 3; A.dist = 2;
         A.on = elec; A.mode = t < 50 ? 1 : 2; A.target = 1; A.dist = 2; A.asr = in(t, 24.4, 26.2);
         A.bl = in(q, 1, 3) ? 1 : in(q, 3, 6) ? 2 : 0;
         A.br = in(q, 7, 10) ? 2 : 0; A.tr = A.br;     // next to the rear part
@@ -237,7 +237,7 @@ void Ride::step(double T, unsigned long long now, Telemetry& tel, LinkState& lin
         for (auto& t : r.turns) if (t.end > s_ && t.s - s_ < 45) { const bool on = std::fmod(T, 0.68) < 0.34; (t.angle < 0 ? f.bl : f.br) = on; break; }
         tel.fast = f; ++tel.fastRev;
         tel.alert = {}; tel.alert.appr = gap < 120 && v_ > 1;
-        tel.adas = {}; tel.adas.on = true;
+        tel.adas = {}; tel.adas.on = true; tel.adas.brain = 3; tel.adas.dist = 2;
         tel.ibis = {}; tel.ibis.veh = tel.ibis.login = tel.ibis.duty = true; tel.ibis.vis = "hidden"; tel.ibis.trip = r.key;
         tel.ibis.from = w_.route->stops.empty() ? "" : w_.route->stops.front().name; tel.ibis.to = w_.route->stops.empty() ? "" : w_.route->stops.back().name;
     }

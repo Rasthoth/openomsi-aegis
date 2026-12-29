@@ -13,7 +13,7 @@ from pathlib import Path
 
 from net_setup import steam_omsi_dirs
 
-CACHE_SCHEMA_VERSION = 2
+CACHE_SCHEMA_VERSION = 4
 
 ROAD_SLI_HINTS = (
     "str_", "street", "strasse", "road", "asphalt", "landstr", "autobahn",
@@ -28,7 +28,8 @@ IGNORE_SLI_HINTS = (
     "terrain", "hang", "boeschung", "guardrail", "leitplanke", "markierung",
 )
 TL_SCO_HINTS = ("ampel", "traffic_light", "trafficlight", "lsa_", "_lsa")
-BUSSTOP_SCO_HINTS = ("bus_stop.sco", "busstop.sco", "haltestelle_cube")
+BUSSTOP_SCO_HINTS = ("\\bus_stop.sco", "haltestelle_cube")   # only if the object file is missing
+MAX_JUNCTION_PATHS = 600
 
 
 def discover_omsi_roots():
@@ -133,6 +134,70 @@ def sample_omsi_arc(x0, y0, hdg_deg, length, radius, max_step=14.0):
         py = y0 + radius * (math.sin(hs) - sin_h0)
         pts.append([round(px, 1), round(py, 1)])
     return pts
+
+
+def _read_spline(lines, i):
+    """what the objects along a spline need, i = line of the [spline] tag"""
+    v = [_safe_float(x, 0.0) for x in lines[i + 6:i + 12]]
+    # after radius: 2 gradients, height change (spline_h only), 2 cant, 2 skew, distance from the start of the chain
+    j = i + (17 if lines[i].strip().lower() == "[spline_h]" else 16)
+    rest = []
+    for s in lines[j:j + 3]:
+        try:
+            rest.append(float(s))
+        except ValueError:
+            break
+    start = rest[2] if len(rest) == 3 else (rest[0] if rest else 0.0)
+    return {
+        "id": _safe_int(lines[i + 3], 0), "prev": _safe_int(lines[i + 4], 0), "next": _safe_int(lines[i + 5], 0),
+        "x": v[0], "y": v[2], "hdg": v[3], "len": max(0.0, v[4]), "rad": v[5], "start": start,
+    }
+
+
+def _place_on_spline(splines, by_id, index, side, dist, interval=0.0, reach=0.0):
+    """(x, y) in the tile of an object that hangs on a spline, None if the game does not show it either
+    dist counts from the start of the chain and may reach into the next splines
+    of a row (interval, reach) the first one on this spline counts"""
+    if not 0 <= index < len(splines):
+        return None
+    sp = splines[index]
+    s = dist - sp["start"]
+    if s < -0.01 and interval > 0.0:
+        n = math.ceil((-0.01 - s) / interval)
+        if n * interval <= reach + 0.01:
+            s += n * interval
+    if s < -1.0:
+        return None
+    back = False   # the next spline can be drawn against the chain
+    seen = set()
+    while s > sp["len"] + 0.01 and sp["id"] not in seen:
+        nxt = by_id.get(sp["prev"] if back else sp["next"])
+        if nxt is None:
+            break
+        seen.add(sp["id"])
+        s -= sp["len"]
+        if nxt["prev"] == sp["id"]:
+            back = False
+        elif nxt["next"] == sp["id"]:
+            back = True
+        sp = nxt
+    if s > sp["len"] + 1.0:
+        return None
+    s = min(max(s, 0.0), sp["len"])
+    if back:
+        s = sp["len"] - s
+        side = -side
+    h0 = math.radians(sp["hdg"])
+    r = sp["rad"]
+    if abs(r) < 1e-4 or abs(r) > 1e6:
+        h = h0
+        x = sp["x"] + s * math.sin(h0)
+        y = sp["y"] + s * math.cos(h0)
+    else:
+        h = h0 + s / r
+        x = sp["x"] + r * (math.cos(h0) - math.cos(h))
+        y = sp["y"] + r * (math.sin(h) - math.sin(h0))
+    return x + side * math.cos(h), y - side * math.sin(h)
 
 
 def resolve_asset(rel_path: str, roots):
@@ -256,11 +321,13 @@ class AssetClassifier:
             return self.sco_cache[key]
 
         has_tl = any(h in key for h in TL_SCO_HINTS)
-        is_busstop = any(h in key for h in BUSSTOP_SCO_HINTS)
+        is_busstop = False
         road_paths = []  # (lx, ly, lhdg, radius, length)
 
         p = resolve_asset(rel_path, self.roots)
-        if p is not None:
+        if p is None:
+            is_busstop = any(h in "\\" + key.replace("/", "\\") for h in BUSSTOP_SCO_HINTS)
+        else:
             try:
                 lines = _read_lines(p)
                 n = len(lines)
@@ -291,8 +358,8 @@ class AssetClassifier:
                 pass
 
         # not too many paths per junction
-        if len(road_paths) > 24:
-            road_paths = road_paths[:24]
+        if len(road_paths) > MAX_JUNCTION_PATHS:
+            road_paths = road_paths[:MAX_JUNCTION_PATHS]
 
         res = {
             "has_tl": has_tl,
@@ -390,7 +457,11 @@ def _slugify(name: str):
 # short key of the calibration
 def _cal_signature(cal, tile_size):
     if isinstance(cal, dict) and cal.get("sx") is not None and cal.get("sy") is not None:
-        return f"cal:{cal.get('tx')},{cal.get('ty')},{round(float(cal.get('wx', 0)), 1)},{round(float(cal.get('wy', 0)), 1)},{round(float(cal['sx']), 2)},{round(float(cal['sy']), 2)}"
+        # world position of tile 0,0: the same on every tile, so the cache fits wherever the bus stands
+        sx, sy = float(cal["sx"]), float(cal["sy"])
+        ox = float(cal.get("wx", 0)) - float(cal.get("tx", 0)) * sx
+        oy = float(cal.get("wy", 0)) - float(cal.get("ty", 0)) * sy
+        return f"org:{round(ox)},{round(oy)},{round(sx, 1)},{round(sy, 1)}"
     return f"ts:{round(float(tile_size or 300.0), 2)}"
 
 
@@ -487,7 +558,6 @@ def parse_map_vector(map_name: str, map_path: str, map_friendly: str, tile_size:
         )
 
     stop_lines, lines_meta = _parse_ttdata(map_dir)
-    tt_stop_ids = set(stop_lines.keys())
 
     classifier = AssetClassifier(roots)
     roads = []
@@ -519,11 +589,21 @@ def parse_map_vector(map_name: str, map_path: str, map_friendly: str, tile_size:
             continue
         parsed_tiles += 1
         n = len(tlines)
+        splines = []   # all of them, objects name them by their place in the file
+        hanging = []   # stops and lights that hang on a spline or on another object
+        where = {}     # object id -> (x, y), or how it hangs on a spline or object
+        # tiles before version 12 have one angle instead of three
+        old = 0
+        for k in range(min(n - 1, 40)):
+            if tlines[k].strip().lower() == "[version]":
+                old = 2 if 0 < _safe_int(tlines[k + 1], 14) < 12 else 0
+                break
         i = 0
         while i < n:
             tag = tlines[i].strip().lower()
             if tag in ("[spline]", "[spline_h]") and i + 11 < n:
                 # [spline] / [spline_h]: +2 path, +3 id, +4 prev, +5 next, +6 x, +7 height, +8 y, +9 heading, +10 length, +11 radius
+                splines.append(_read_spline(tlines, i))
                 sli_rel = tlines[i + 2].strip()
                 kind, width = classifier.classify_sli(sli_rel)
                 if kind != "ignore":
@@ -554,8 +634,10 @@ def parse_map_vector(map_name: str, map_path: str, map_friendly: str, tile_size:
                 lx = _safe_float(tlines[i + 4], 0.0)
                 ly = _safe_float(tlines[i + 5], 0.0)
                 hdg = _safe_float(tlines[i + 7], 0.0)
-                lbl_cnt = _safe_int(tlines[i + 10], 0)
-                lbl0 = tlines[i + 11].strip() if (lbl_cnt >= 1 and i + 11 < n) else ""
+                j = i + 10 - old
+                lbl_cnt = _safe_int(tlines[j], 0)
+                lbl0 = tlines[j + 1].strip() if (lbl_cnt >= 1 and j + 1 < n) else ""
+                where[oid] = (lx, ly)
 
                 info = classifier.classify_sco(sco_rel)
                 wx, wy = tile_to_world(tx, ty, lx, ly)
@@ -563,8 +645,8 @@ def parse_map_vector(map_name: str, map_path: str, map_friendly: str, tile_size:
                 if info["has_tl"]:
                     raw_lights.append((wx, wy, Path(sco_rel).stem))
 
-                if info["is_busstop"] or oid in tt_stop_ids:
-                    sname = lbl0.replace("@", " ").strip() if lbl0 else f"Durak #{oid}"
+                if info["is_busstop"]:
+                    sname = lbl0.replace("@", " ").strip() or f"#{oid}"
                     if oid > 0 and oid not in stops_map:
                         stops_map[oid] = {
                             "id": oid,
@@ -588,10 +670,66 @@ def parse_map_vector(map_name: str, map_path: str, map_friendly: str, tile_size:
                             expand_bounds(pts)
                             roads.append({"p": pts, "w": 6.5, "i": 0})
 
-                i += 11 + max(0, min(lbl_cnt, 32))
+                i = j + 1 + max(0, min(lbl_cnt, 32))
+                continue
+
+            elif tag in ("[splineattachement]", "[splineattachement_repeater]") and i + 15 < n:
+                # +2 path, +3 id, +4 spline number, +5 side, +6 height, +7 distance, +8 rotation (3), +11 interval,
+                # +12 range, +13 tilt, +14 label count, +15.. labels; a repeater has two more lines before the path
+                k = i + 2 if tag.endswith("repeater]") else i
+                sco_rel = tlines[k + 2].strip()
+                oid = _safe_int(tlines[k + 3], 0)
+                info = classifier.classify_sco(sco_rel)
+                j = k + 11 - old
+                where[oid] = (
+                    "spline", _safe_int(tlines[k + 4], -1), _safe_float(tlines[k + 5], 0.0), _safe_float(tlines[k + 7], 0.0),
+                    _safe_float(tlines[j], 0.0), _safe_float(tlines[j + 1], 0.0),
+                )
+                if info["has_tl"] or info["is_busstop"]:
+                    j += 2 if old else 3
+                    has_lbl = j + 1 < n and _safe_int(tlines[j], 0) >= 1
+                    hanging.append((info, oid, sco_rel, where[oid], tlines[j + 1].strip() if has_lbl else ""))
+                i = k + 11
+                continue
+
+            elif tag == "[attachobj]" and i + 10 < n:
+                # +2 path, +3 id, +4 id of the object it hangs on, +5 instance, +6 point, +7 rotation (3), +10 label count
+                sco_rel = tlines[i + 2].strip()
+                oid = _safe_int(tlines[i + 3], 0)
+                info = classifier.classify_sco(sco_rel)
+                where[oid] = ("object", _safe_int(tlines[i + 4], 0))
+                if info["has_tl"] or info["is_busstop"]:
+                    j = i + 10 - old
+                    has_lbl = j + 1 < n and _safe_int(tlines[j], 0) >= 1
+                    hanging.append((info, oid, sco_rel, where[oid], tlines[j + 1].strip() if has_lbl else ""))
+                i += 8
                 continue
 
             i += 1
+
+        by_id = {sp["id"]: sp for sp in splines}
+        for info, oid, sco_rel, pos, lbl0 in hanging:
+            # up to the object that stands on its own
+            for _ in range(8):
+                if pos is None or pos[0] != "object":
+                    break
+                pos = where.get(pos[1])
+            if pos is not None and pos[0] == "spline":
+                pos = _place_on_spline(splines, by_id, *pos[1:])
+            if pos is None or pos[0] == "object":
+                continue
+            wx, wy = tile_to_world(tx, ty, *pos)
+            if info["has_tl"]:
+                raw_lights.append((wx, wy, Path(sco_rel).stem))
+            if info["is_busstop"] and oid > 0 and oid not in stops_map:
+                stops_map[oid] = {
+                    "id": oid,
+                    "n": lbl0.replace("@", " ").strip() or f"#{oid}",
+                    "x": round(wx, 1),
+                    "y": round(wy, 1),
+                    "lines": sorted(stop_lines.get(oid, ())),
+                }
+                expand_bounds([[wx, wy]])
 
     lights = _cluster_traffic_lights(raw_lights, radius=24.0)
     stops = list(stops_map.values())

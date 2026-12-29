@@ -65,7 +65,7 @@ int Telemetry::apply(const Json& j, unsigned long long nowMs) {
         Adas a;
         a.on = j.b("on"); a.asr = j.b("asr"); a.ar = j.b("ar");
         a.lvl = j.i("lvl"); a.kind = j.i("kind"); a.act = j.i("act");
-        a.mode = j.i("mode", 1); a.target = j.i("target", 1); a.dist = j.i("dist", 1);
+        a.mode = j.i("mode", 1); a.target = j.i("target", 1); a.dist = j.i("dist", 1); a.brain = j.i("brain");
         a.bl = j.i("bl"); a.br = j.i("br"); a.tl = j.i("tl"); a.tr = j.i("tr"); a.ldw = j.i("ldw"); a.comf = j.i("comf"); a.art = j.i("art", -1);
         a.ttc = j.n("ttc", NAN); a.g = j.n("g", NAN);
         adas = a;

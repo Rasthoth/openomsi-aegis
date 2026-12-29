@@ -18,6 +18,7 @@ Plugins/aegis_*.data/*.new
 Plugins/aegis_*.data/*.jsonl
 Plugins/aegis_*.data/state.json
 Plugins/aegis_*.data/other_keys.json
+Plugins/aegis_*.data/update.json
 Plugins/aegis_*.data/aegis_adas_prefs.json
 Plugins/aegis_*.data/map_cache/
 Plugins/aegis_fm.data/config.json

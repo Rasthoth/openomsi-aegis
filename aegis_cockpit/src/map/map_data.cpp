@@ -57,12 +57,21 @@ bool MapData::lane(uint32_t t, const Elem& e, uint32_t k, Lane& o, double step) 
 }
 
 // ---- chrono ----
+// folders can sit in folders. same order as the game: what is inside comes first, names sorted in capitals
+static void chronoDirs(const std::wstring& dir, std::vector<std::wstring>& o, int depth = 0) {
+    auto up = [](std::wstring s) { for (auto& c : s) c = towupper(c); return s; };
+    auto l = list(dir);
+    std::sort(l.begin(), l.end(), [&](const Entry& a, const Entry& b) { return up(a.name) < up(b.name); });
+    if (depth < 8) for (auto& e : l) if (e.dir) chronoDirs(dir + L"\\" + e.name, o, depth + 1);
+    for (auto& e : l) if (!e.dir && !_wcsicmp(e.name.c_str(), L"Chrono.cfg")) o.push_back(dir);
+}
 ChronoSet activeChrono(const std::wstring& dir, int date) {
     ChronoSet o;
-    for (auto& e : list(dir + L"\\Chrono")) {
+    std::vector<std::wstring> all;
+    chronoDirs(dir + L"\\Chrono", all);
+    for (auto& d : all) {
         Text t;
-        const std::wstring d = dir + L"\\Chrono\\" + e.name;
-        if (!e.dir || !t.load(d + L"\\Chrono.cfg")) continue;
+        if (!t.load(d + L"\\Chrono.cfg")) continue;
         ++o.total;
         if (date <= 0) continue;
         std::vector<std::pair<int, int>> span;                 // one file can have several date ranges

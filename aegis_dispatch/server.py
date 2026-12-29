@@ -6,6 +6,7 @@ ports are picked by net_setup.py: first 8090 and 19850, the next free ones if th
 standard library only, never controls the bus"""
 
 import argparse
+import itertools
 import json
 import math
 import mimetypes
@@ -47,6 +48,7 @@ CROWD_WARN_PAX = 12
 # radio alerts, no spam
 RADIO_MIN_GAP_S = 6.0
 RADIO_DEFAULT_TTL_S = 6.5
+TRANSFER_PAUSE_S = 20.0         # between two connection messages, big stations have many lines
 RADIO_LEVEL_PRIO = {"CRIT": 3, "WARN": 2, "INFO": 1}
 
 _ERR_LOG_LOCK = threading.Lock()
@@ -213,6 +215,7 @@ class RadioAlertEngine:
         self.pending = []                  # (prio, ts, alert)
         self.cooldowns = {}                # (category, key) -> end time
         self.last_emit_ts = 0.0
+        self.last_transfer_ts = -1e9
         self.initialized_dir = None
         self.bus_cap = None                # {bus_file, total, seated, standing}
         self.tts_active = False            # python speaks, lua stays quiet
@@ -225,6 +228,14 @@ class RadioAlertEngine:
         self.speeding_sec = 0.0
         self.sched_latched = {"late_3": False, "late_5": False, "early_90": False}
         self.last_crash_seen = None
+        self.trip = None                   # (line, tour, terminus) and the first stop of it
+        self.trip_first = None
+        self.trip_running = False          # True after the first stop
+        self.air_was_ok = False            # tank was full once with this bus
+
+    def new_bus(self):
+        self.air_was_ok = False
+        self.air_low_sec = 0.0
 
     # folder where lua reads alerts.json
     def set_data_dir(self, path_str):
@@ -330,6 +341,8 @@ class RadioAlertEngine:
 
         self.cooldowns[ckey] = now + cd
         self.last_emit_ts = now
+        if raw["category"] == "transfer":
+            self.last_transfer_ts = now
         alert = {
             "id": self.next_id,
             "ts": round(now, 2),
@@ -385,6 +398,8 @@ class RadioAlertEngine:
         ego = hub.ego
         if not ego or ego.get("x") is None or ego.get("y") is None:
             return None
+        if not hub.meta:
+            return None  # language not known yet
 
         ex = float(ego["x"])
         ey = float(ego["y"])
@@ -401,6 +416,13 @@ class RadioAlertEngine:
         next_dist = ego.get("next_dist")
         at_stop = bool(ego.get("at_stop"))
 
+        # no "you are early" while we wait for the departure
+        trip = (ego_line, ego.get("tour"), ego_term)
+        if trip != self.trip:
+            self.trip, self.trip_first, self.trip_running = trip, next_id or next_stop, False
+        elif (next_id or next_stop) != self.trip_first:
+            self.trip_running = True
+
         # position and waiting people of a stop
         static_stops = (hub.map_data or {}).get("stops") or []
         static_by_id = {s["id"]: s for s in static_stops if "id" in s}
@@ -411,12 +433,8 @@ class RadioAlertEngine:
                 return float(st["x"]), float(st["y"]), st.get("w")
             ss = static_by_id.get(sid) if sid is not None else None
             if ss:
-                # live stop close by
-                sx, sy = float(ss["x"]), float(ss["y"])
-                for ls in hub.stops_live.values():
-                    if ls.get("x") is not None and math.hypot(ls["x"] - sx, ls["y"] - sy) <= 35.0:
-                        return sx, sy, ls.get("w")
-                return sx, sy, None
+                # not in the live list: we do not know who waits there, the stop across the road is another one
+                return float(ss["x"]), float(ss["y"]), None
             if sname:
                 low = sname.lower()
                 for ls in hub.stops_live.values():
@@ -550,7 +568,8 @@ class RadioAlertEngine:
             if best_s:
                 target_stops.append(best_s)
 
-        if target_stops and hub.fleet:
+        if (target_stops and hub.fleet and now - self.last_transfer_ts >= TRANSFER_PAUSE_S
+                and not any(it["category"] == "transfer" for _, _, it in self.pending)):
             tsid, tsname, tsx, tsy = target_stops[0]
             for b in hub.fleet:
                 bln = str(b.get("ln") or "").strip()
@@ -564,8 +583,8 @@ class RadioAlertEngine:
                     continue
                 is_at = bool(b.get("at")) and (d_to_stop <= 50.0 or (tsid is not None and b.get("stp") == tsid))
                 if is_at:
-                    self.enqueue(
-                        now, "INFO", "transfer", f"{tsid or tsname}:{bln}:{b.get('id')}",
+                    if self.enqueue(
+                        now, "INFO", "transfer", bln,
                         tr("CONNECTION"),
                         tr("Line {line} has arrived at {stop} · A short wait is advised", line=bln, stop=tsname),
                         cooldown_s=150.0, ttl=6.5, x=tsx, y=tsy,
@@ -576,8 +595,8 @@ class RadioAlertEngine:
                             "target_line": bln,
                             "line": ego_line or None,
                         },
-                    )
-                    break
+                    ):
+                        break
                 elif (tsid is not None and b.get("stp") == tsid) or d_to_stop <= 260.0:
                     bv = max(float(b.get("v") or 0.0), 18.0)
                     bv_mps = bv / 3.6
@@ -590,8 +609,8 @@ class RadioAlertEngine:
                             brg = (math.degrees(math.atan2(tsx - bx, tsy - by)) + 360.0) % 360.0
                             toward = angle_diff_deg(float(bh), brg) <= 65.0
                         if toward:
-                            self.enqueue(
-                                now, "INFO", "transfer", f"{tsid or tsname}:{bln}:{b.get('id')}",
+                            if self.enqueue(
+                                now, "INFO", "transfer", bln,
                                 tr("CONNECTION"),
                                 tr("Line {line} will be at {stop} in ~{s} s", line=bln, stop=tsname, s=eta),
                                 cooldown_s=150.0, ttl=6.5, x=tsx, y=tsy,
@@ -603,8 +622,8 @@ class RadioAlertEngine:
                                     "eta_s": eta,
                                     "line": ego_line or None,
                                 },
-                            )
-                            break
+                            ):
+                                break
 
         # ---- 4. bunching: same line < 250 m ahead or < 220 m behind ----
         if ego_line and spd >= 4.0 and hub.fleet:
@@ -700,7 +719,7 @@ class RadioAlertEngine:
                 self.sched_latched["late_3"] = False
 
             # -1:30 early
-            if edel <= -90.0 and not self.sched_latched["early_90"]:
+            if edel <= -90.0 and self.trip_running and not self.sched_latched["early_90"]:
                 self.sched_latched["early_90"] = True
                 self.enqueue(
                     now, "WARN", "schedule", "early_90",
@@ -741,7 +760,10 @@ class RadioAlertEngine:
         air_bar = ego.get("air_bar")
         if air_bar is not None:
             air_bar = float(air_bar)
-            if (spd > 5.0 and air_bar < 6.4) or (air_bar > 0.2 and air_bar < 5.6):
+            if air_bar >= 6.4:
+                self.air_was_ok = True
+            # a cold bus has to fill the tank first, that is no emergency while it stands
+            if (spd > 5.0 and air_bar < 6.4) or (self.air_was_ok and 0.2 < air_bar < 5.6):
                 self.air_low_sec += 1.0
                 if self.air_low_sec >= 3.0:
                     self.enqueue(
@@ -902,12 +924,12 @@ class SharedRadioEngine:
             return best_n
         for ss in ((hub.map_data or {}).get("stops") or []):
             sx, sy = ss.get("x"), ss.get("y")
-            if sx is None or sy is None or not ss.get("name"):
+            if sx is None or sy is None or not ss.get("n"):
                 continue
             d = math.hypot(sx - x, sy - y)
             if d < best_d:
                 best_d = d
-                best_n = clean_stop_name(ss["name"])
+                best_n = clean_stop_name(ss["n"])
         return best_n
 
     # slow traffic ahead of a bus
@@ -1438,6 +1460,8 @@ class DispatchHub:
         self.last_hist_ts = 0.0
         self.dwell_log = deque(maxlen=40)
         self.events = deque(maxlen=120)
+        self.event_ids = itertools.count(1)
+        self.last_crash_ts = -1e9
 
         # traffic grid: (gx, gy) -> (ts, speed)
         self.cong_cells = {}
@@ -1497,7 +1521,7 @@ class DispatchHub:
         now = time.time()
         clk = (self.ego or {}).get("clock") or time.strftime("%H:%M:%S")
         ev = {
-            "id": int(now * 1000) % 100000000,
+            "id": next(self.event_ids),
             "ts": round(now, 2),
             "clock": clk,
             "kind": kind,
@@ -1517,10 +1541,8 @@ class DispatchHub:
         mpath = meta.get("map_path") or ""
         cal = meta.get("cal")
         tsize = meta.get("tile_size") or 300.0
-        cal_sig = (
-            f"{cal.get('tx')},{cal.get('ty')},{cal.get('sx')},{cal.get('sy')}"
-            if isinstance(cal, dict) else str(tsize)
-        )
+        # not the tile numbers, they change every 300 m
+        cal_sig = "cal" if isinstance(cal, dict) else str(tsize)
         mkey = f"{mname}|{mpath}|{cal_sig}"
         if not mname and not mpath:
             return
@@ -1529,8 +1551,10 @@ class DispatchHub:
         if self.map_loading and self.map_key and self.map_key.startswith(f"{mname}|{mpath}|"):
             return
 
-        prev_map = (self.meta or {}).get("map_name")
-        if prev_map and mname and prev_map != mname:
+        if self.map_key and not self.map_key.startswith(f"{mname}|{mpath}|"):
+            self.map_data = None            # the page must not show the old roads while we read
+            self.map_lights_index = []
+            self.map_version += 1
             self.breadcrumbs.clear()
             self.history.clear()
             self.stops_live.clear()
@@ -1558,8 +1582,11 @@ class DispatchHub:
                     "stats": {"tiles": 0, "roads": 0, "rails": 0, "stops": 0, "lights": 0, "ms": 0},
                 }
             with self.lock:
+                if self.map_key != mkey:
+                    return                  # another map was loaded meanwhile
                 self.map_data = parsed
                 self.map_version += 1
+                version = self.map_version
                 self.map_loading = False
                 self.map_lights_index = [
                     (lt["id"], lt["x"], lt["y"]) for lt in parsed.get("lights", [])
@@ -1573,7 +1600,7 @@ class DispatchHub:
                        name=parsed.get("map_friendly", mname), roads=st.get("roads", 0),
                        stops=st.get("stops", 0), lights=st.get("lights", 0), src=src),
                 )
-            self.broadcast_sse("map_ready", json.dumps({"version": self.map_version, "map_name": mname}))
+            self.broadcast_sse("map_ready", json.dumps({"version": version, "map_name": mname}))
 
         threading.Thread(target=_worker, name="MapVectorScanner", daemon=True).start()
 
@@ -1651,6 +1678,8 @@ class DispatchHub:
                 new_bus = pkt.get("bus_file")
                 if old_bus and new_bus and old_bus != new_bus:
                     self.breadcrumbs.clear()
+                if new_bus and (old_bus, (self.meta or {}).get("bus_num")) != (new_bus, pkt.get("bus_num")):
+                    self.radio.new_bus()
                 self.meta = pkt
                 if pkt.get("data_dir"):
                     self.radio.set_data_dir(pkt["data_dir"])
@@ -1744,20 +1773,25 @@ class DispatchHub:
                 sev = "crit" if kind in ("crash", "crash_stat", "red_light") else (
                     "warn" if kind in ("hard_brake", "high_lat_g") else "info"
                 )
-                self._push_event(
-                    kind,
-                    sev,
-                    pkt.get("msg") or kind,
-                    x=pkt.get("x"),
-                    y=pkt.get("y"),
-                    extra={
-                        "val": pkt.get("val"),
-                        "spd": pkt.get("spd"),
-                        "stop": pkt.get("stop"),
-                        "dwell": pkt.get("dwell"),
-                        "del": pkt.get("del"),
-                    },
-                )
+                # the game reports a crash and its counter goes up: that is one crash
+                again = kind == "crash_stat" and now - self.last_crash_ts < 2.0
+                if kind == "crash":
+                    self.last_crash_ts = now
+                if not again:
+                    self._push_event(
+                        kind,
+                        sev,
+                        pkt.get("msg") or kind,
+                        x=pkt.get("x"),
+                        y=pkt.get("y"),
+                        extra={
+                            "val": pkt.get("val"),
+                            "spd": pkt.get("spd"),
+                            "stop": pkt.get("stop"),
+                            "dwell": pkt.get("dwell"),
+                            "del": pkt.get("del"),
+                        },
+                    )
                 if kind in ("crash", "crash_stat"):
                     self.radio.on_crash_event(now, pkt.get("val"), pkt.get("x"), pkt.get("y"))
                     emitted = self.radio.flush_due(now)
@@ -2317,6 +2351,11 @@ class DispatchHTTPServer(ThreadingHTTPServer):
         net_setup.exclusive(self.socket)
         super().server_bind()
 
+    def handle_error(self, request, client_address):
+        # a closed tab or a sleeping phone is no error, everything else is still printed
+        if not isinstance(sys.exc_info()[1], ConnectionError):
+            super().handle_error(request, client_address)
+
 
 def server_file_loop():
     """tell the plugin and the cockpit every 2 s that we are alive"""
@@ -2338,7 +2377,8 @@ def main():
         return 0
 
     os.makedirs(CACHE_DIR, exist_ok=True)
-    set_lang(net_setup.saved_language())
+    # "auto" in the menu: stay on the language of the last time until the game tells us
+    set_lang(net_setup.saved_language() or HUB.audio.prefs.get("menu_language"))
     try:
         sock, PORTS["udp"] = net_setup.bind_udp(UDP_HOST, args.udp_port)
         httpd, PORTS["http"] = net_setup.bind_http(
@@ -2349,7 +2389,8 @@ def main():
     url = f"http://127.0.0.1:{PORTS['http']}"
     SERVER_FILE.info = {"udp": PORTS["udp"], "http": PORTS["http"], "url": url}
     HUB.audio.start()
-    HUB.audio.follow_language(get_lang())
+    if net_setup.saved_language():
+        HUB.audio.follow_language(get_lang())
 
     for name, loop, loop_args in (
         ("UDPListener", udp_listener_loop, (sock,)),

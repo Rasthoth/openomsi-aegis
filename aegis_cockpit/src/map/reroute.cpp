@@ -192,4 +192,52 @@ std::shared_ptr<Route> RoadGraph::wander(const Route& avoid, double x, double y,
     }
     return left ? rejoin(*m_, avoid, std::move(E), avoid.recs.size()) : nullptr;
 }
+
+// follow the lanes forward, at a fork every way that fits the blinker
+std::vector<std::vector<Pt>> RoadGraph::ahead(double x, double y, double h, double len, int blink, double& off) const {
+    std::vector<std::vector<Pt>> out;
+    auto from = starts(x, y, h);
+    off = 1e9;
+    for (auto& s : from) off = std::min(off, s.off);
+    if (off > 3) return out;
+    MapData::Lane l;
+    struct Way { std::vector<Pt> p; uint32_t n; double run; bool turned; };
+    std::vector<Way> open;
+    auto add = [&](Way& w, uint32_t q, double skip) {          // lane q to the end of the way
+        if (!m_->lane(n_[q].tile, m_->elems[n_[q].elem], n_[q].path, l, 2)) return;
+        if (n_[q].rev) std::reverse(l.p.begin(), l.p.end());
+        double s = 0;
+        for (size_t i = 0; i < l.p.size(); ++i) {
+            if (i) s += gap(l.p[i - 1], l.p[i]);
+            if (s < skip || (!w.p.empty() && gap(w.p.back(), l.p[i]) < 0.2)) continue;
+            w.p.push_back(l.p[i]);
+        }
+        w.run += n_[q].len - std::max(0.0, skip);
+        w.n = q;
+    };
+    auto bend = [&](uint32_t q) { return std::remainder(n_[q].hb - n_[q].ha, 2 * PI); };
+    auto fits = [&](double b) { return blink < 0 ? b < -0.35 : blink > 0 ? b > 0.35 : std::fabs(b) < 0.5; };
+    std::vector<Start> first;
+    for (auto& s : from) if (s.off < off + 0.4) first.push_back(s);
+    if (first.size() > 1 && std::any_of(first.begin(), first.end(), [&](auto& s) { return m_->paths[m_->assets[m_->elems[n_[s.n].elem].asset].first + n_[s.n].path].turn > 0 && fits(bend(s.n)); }))
+        std::erase_if(first, [&](auto& s) { return !fits(bend(s.n)); });
+    for (auto& s : first) { Way w{{}, 0, 0, false}; add(w, s.n, s.along - 6); if (!w.p.empty()) open.push_back(std::move(w)); }
+    std::vector<std::pair<uint32_t, float>> o;
+    for (int guard = 0; !open.empty() && guard < 200 && out.size() < 4; ++guard) {
+        Way w = std::move(open.back());
+        open.pop_back();
+        link(w.n, o = {});
+        if (w.run > len + 6 || o.empty()) { out.push_back(std::move(w.p)); continue; }
+        std::vector<uint32_t> go;
+        for (auto& q : o) if (std::find(go.begin(), go.end(), q.first) == go.end()) go.push_back(q.first);
+        if (go.size() > 1 && !w.turned) {                      // the blinker counts for the first fork only
+            std::vector<uint32_t> k;
+            for (uint32_t q : go) if (fits(bend(q))) k.push_back(q);
+            if (!k.empty()) go = k;
+            w.turned = blink != 0 && !k.empty();
+        }
+        for (size_t i = 0; i < go.size() && i < 3; ++i) { Way c = w; add(c, go[i], 0); open.push_back(std::move(c)); }
+    }
+    return out;
+}
 }

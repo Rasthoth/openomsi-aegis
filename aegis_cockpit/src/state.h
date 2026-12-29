@@ -9,8 +9,10 @@
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #include <windows.h>
+#include <condition_variable>
 #include <mutex>
 #include <string>
+#include <thread>
 #include "radio_band.h"
 
 // last state from lua (network thread writes, drawing reads)
@@ -67,5 +69,16 @@ struct Log {
     std::wstring path;
     void open(const std::wstring& dir);
     void line(const char* fmt, ...) __attribute__((format(printf, 2, 3)));
+    void background(bool on);                      // a thread writes the files, a slow disk must not stop the picture
+    void state(const std::wstring& file, std::string text);
+private:
+    void put(const std::string& s);
+    void run();
+    std::mutex mx_, file_;
+    std::condition_variable cv_;
+    std::thread th_;
+    std::string text_, state_;
+    std::wstring stateFile_;
+    bool bg_ = false;
 };
 extern Log g_log;

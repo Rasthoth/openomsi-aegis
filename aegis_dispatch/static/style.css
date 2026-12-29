@@ -214,6 +214,7 @@ html, body {
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: 3px;
+  white-space: nowrap;
 }
 
 .icon-btn {
@@ -1428,6 +1429,26 @@ html, body {
   .map-stats, .duty-chip {
     display: none;
   }
+  /* layer buttons go to their own row, the clock and the menu button stay on screen */
+  .topbar {
+    height: auto;
+    flex-wrap: wrap;
+    padding: 6px 10px;
+    row-gap: 6px;
+  }
+  .tb-left {
+    flex: 1 1 0;
+    overflow: hidden;
+  }
+  .tb-right {
+    flex: none;
+    gap: 6px;
+  }
+  .tb-layers {
+    order: 3;
+    flex: 1 0 100%;
+    min-width: 0;
+  }
   .panel-left, .panel-right {
     position: absolute;
     top: 0;
@@ -1454,5 +1475,12 @@ html, body {
     max-width: none;
     border-left: none;
     border-top: 1px solid var(--border-hi);
+  }
+}
+
+/* small phones: the map name and the state matter more than the logo */
+@media (max-width: 560px) {
+  .brand-sep, .brand-sub, #audio-top-lbl {
+    display: none;
   }
 }

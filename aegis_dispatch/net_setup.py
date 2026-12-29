@@ -74,8 +74,8 @@ def plugin_dirs():
     return found
 
 
-def saved_language(default="en"):
-    """language picked in the settings menu of the game"""
+def saved_language(default=None):
+    """language picked in the settings menu of the game, default if it says "auto" """
     for p in plugin_dirs():
         try:
             code = (p / "aegis_settings.data" / "lang.txt").read_text(encoding="utf-8").strip()

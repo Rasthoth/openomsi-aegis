@@ -143,6 +143,18 @@ Near¦Yakın¦Nah¦Blisko¦Blízko¦Közeli¦Proche¦Близко
 Last moment¦Son an¦Letzter Moment¦W ostatniej chwili¦Poslední chvíle¦Utolsó pillanat¦Dernier moment¦В последний момент
 %s · vehicle %d m, pedestrian %d m¦%s · araç %d m, yaya %d m¦%s · Fahrzeug %d m, Fußgänger %d m¦%s · pojazd %d m, pieszy %d m¦%s · vozidlo %d m, chodec %d m¦%s · jármű %d m, gyalogos %d m¦%s · véhicule %d m, piéton %d m¦%s · машина %d m, пешеход %d m
 Warning distance¦Uyarı mesafesi¦Warnabstand¦Odległość ostrzegania¦Vzdálenost varování¦Jelzési távolság¦Distance d'alerte¦Дистанция сигнала
+Medium¦Orta¦Mittel¦Średnia¦Střední¦Közepes¦Moyenne¦Средняя
+Single brain¦Tek beyin¦Ein Gehirn¦Jeden mózg¦Jeden mozek¦Egy agy¦Un cerveau¦Один мозг
+Dual brain¦Çift beyin¦Zwei Gehirne¦Dwa mózgi¦Dva mozky¦Két agy¦Deux cerveaux¦Два мозга
+Mixed¦Karma¦Gemischt¦Mieszany¦Smíšený¦Vegyes¦Mixte¦Смешанный
+Obstacle¦Engel¦Hindernis¦Przeszkoda¦Překážka¦Akadály¦Obstacle¦Препятствие
+Parked car¦Park etmiş araç¦Geparktes Auto¦Zaparkowane auto¦Zaparkované auto¦Parkoló autó¦Voiture garée¦Припаркованная машина
+Who decides¦Kararı veren¦Wer entscheidet¦Kto decyduje¦Kdo rozhoduje¦Ki dönt¦Qui décide¦Кто решает
+Single brain · only what it sees now¦Tek beyin · yalnızca o an gördüğü¦Ein Gehirn · nur was es gerade sieht¦Jeden mózg · tylko to, co teraz widzi¦Jeden mozek · jen co právě vidí¦Egy agy · csak amit most lát¦Un cerveau · seulement ce qu'il voit¦Один мозг · только то, что видит сейчас
+Dual brain · also knows the lanes¦Çift beyin · şeritleri de bilir¦Zwei Gehirne · kennt auch die Spuren¦Dwa mózgi · zna też pasy ruchu¦Dva mozky · zná i jízdní pruhy¦Két agy · a sávokat is ismeri¦Deux cerveaux · connaît aussi les voies¦Два мозга · знает и полосы
+Mixed · two of three votes decide¦Karma · üç oydan ikisi karar verir¦Gemischt · zwei von drei Stimmen entscheiden¦Mieszany · decydują dwa głosy z trzech¦Smíšený · rozhodují dva hlasy ze tří¦Vegyes · háromból két szavazat dönt¦Mixte · deux votes sur trois décident¦Смешанный · решают два голоса из трёх
+Who decides: single brain → dual brain → mixed¦Kararı veren: Tek beyin → Çift beyin → Karma¦Wer entscheidet: ein Gehirn → zwei Gehirne → gemischt¦Kto decyduje: jeden mózg → dwa mózgi → mieszany¦Kdo rozhoduje: jeden mozek → dva mozky → smíšený¦Ki dönt: egy agy → két agy → vegyes¦Qui décide : un cerveau → deux cerveaux → mixte¦Кто решает: один мозг → два мозга → смешанный
+Warning distance: far → medium → near¦Uyarı mesafesi: Uzak → Orta → Yakın¦Warnabstand: weit → mittel → nah¦Odległość ostrzegania: daleko → średnio → blisko¦Vzdálenost varování: daleko → středně → blízko¦Jelzési távolság: távoli → közepes → közeli¦Distance d'alerte : loin → moyenne → proche¦Дистанция сигнала: далеко → средняя → близко
 # --- aegis_ibis
 Bus¦Otobüs¦Bus¦Autobus¦Autobus¦Busz¦Bus¦Автобус
 %s (entered: %.0f)¦%s (girilen: %.0f)¦%s (Eingabe: %.0f)¦%s (wpisano: %.0f)¦%s (zadáno: %.0f)¦%s (beírva: %.0f)¦%s (saisi : %.0f)¦%s (введено: %.0f)
@@ -230,6 +242,7 @@ Close with %s¦%s ile kapat¦Schließen mit %s¦Zamknij: %s¦Zavřít: %s¦Bezá
 Can be dragged¦Sürüklenebilir¦Verschiebbar¦Można przesuwać¦Lze přesunout¦Húzható¦Déplaçable¦Можно перетащить
 Cockpit and dispatch radio¦Kokpit ve telsiz¦Cockpit und Funk¦Kokpit i radiotelefon¦Kokpit a vysílačka¦Műszerfal és rádió¦Cockpit et radio¦Кокпит и рация
 Language and settings menu¦Dil ve ayar menüsü¦Sprache und Einstellungen¦Język i ustawienia¦Jazyk a nastavení¦Nyelv és beállítások¦Langue et réglages¦Язык и настройки
+New version on GitHub: %s¦GitHub'da yeni sürüm var: %s¦Neue Version auf GitHub: %s¦Nowa wersja na GitHubie: %s¦Nová verze na GitHubu: %s¦Új verzió a GitHubon: %s¦Nouvelle version sur GitHub : %s¦Новая версия на GitHub: %s
 Cockpit on / off¦Kokpiti aç / kapat¦Cockpit ein / aus¦Kokpit wł. / wył.¦Kokpit zap. / vyp.¦Műszerfal be / ki¦Cockpit marche / arrêt¦Кокпит вкл. / выкл.
 IBIS trip briefing on / off¦IBIS sefer brifingini aç / kapat¦IBIS-Fahrtinfo ein / aus¦Informacja IBIS wł. / wył.¦Informace IBIS zap. / vyp.¦IBIS járatinfó be / ki¦Infos course IBIS marche / arrêt¦Инфо IBIS вкл. / выкл.
 Glass: smoked → clear¦Cam: Füme → Şeffaf¦Glas: getönt → klar¦Szkło: przyciemnione → przezroczyste¦Sklo: kouřové → čiré¦Üveg: füstös → átlátszó¦Verre : fumé → clair¦Стекло: тёмное → прозрачное

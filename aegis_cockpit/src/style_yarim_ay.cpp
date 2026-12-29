@@ -284,7 +284,7 @@ void YarimAy::nav(Gfx& g, const CockpitFrame& f, const Scene& s) {
         g.emit = 0.75f * k;
         g.text(f.warn == 4 ? say("Bus stopped") : f.warn == 3 ? say("Emergency brake") : say("Brake now"), {f.warn == 4 ? 20.f : 27.f, 600, true}, CX, 84, mix(pal::red, pal::white, 0.32f), CENTER);
         g.emit = 0;
-        const std::string who = f.warnKind == 2 ? say("Pedestrian") : say("Vehicle ahead");
+        const std::string who = warnThing(f.warnKind);
         g.text(f.warn == 4 ? say("Press the brake") : f.ttc > 0.05f ? who + "  \u00b7  " + dec(f.ttc) + " " + say("s") : who, {12.5f, 500, true}, CX, 107, pal::white, CENTER);
     }
     g.alpha = base_ * in;
@@ -355,9 +355,12 @@ void YarimAy::nav(Gfx& g, const CockpitFrame& f, const Scene& s) {
         g.text(say("to the stop"), kCap, XN, 132.5f, soft_, CENTER);
     }
     if (f.adas.on) {
-        const char* md[2][3] = {{say("Emergency brake on"), say("Braking: pedestrians"), say("Braking: vehicles")}, {say("Warning only"), say("Warning: pedestrians"), say("Warning: vehicles")}};
+        // brake assist mode (Alt+F8), who decides (Shift+F8) and distance (Ctrl+F8)
         const int m = std::clamp(f.adas.mode, 1, 3);
-        g.text(m == 3 ? say("Emergency brake off") : md[m - 1][std::clamp(f.adas.target, 1, 3) - 1], kCap, XN, V2, op(soft_, m == 3 ? 0.7f : 1), CENTER);
+        const std::string line = assistLine(f.adas);
+        Font lf = kCap;
+        lf.size *= std::min(1.f, 142 / std::max(1.f, g.width(line, lf)));     // long languages stay in their column
+        g.text(line, lf, XN, V2, op(soft_, m == 3 ? 0.7f : 1), CENTER);
     }
     else if (f.adasOff) g.text(say("Assistants off"), kCap, XN, V2, op(soft_, 0.7f), CENTER);
     warning(g, f);
@@ -370,7 +373,7 @@ void YarimAy::warning(Gfx& g, const CockpitFrame& f) {           // one line rig
     std::string v;
     Col c = pal::amber;
     float a = 0;
-    if (q.fcw > 0.02f && q.brake < 0.3f) { v = std::string(f.warnKind == 2 ? say("Pedestrian") : say("Vehicle ahead")) + " \u00b7 " + dec(f.ttc) + " " + say("s"); a = q.fcw; }
+    if (q.fcw > 0.02f && q.brake < 0.3f) { v = std::string(warnThing(f.warnKind)) + " \u00b7 " + dec(f.ttc) + " " + say("s"); a = q.fcw; }
     else if (f.alert.ww) { v = say("Wrong way"); c = pal::red; a = 1; }
     else if (q.risk[s] > 0.02f) { v = std::string(q.risk[0] > 0.5f && q.risk[1] > 0.5f ? say("Both sides blocked") : s ? say("Right blind spot") : say("Left blind spot")) + (t ? std::string(" \u00b7 ") + say("rear") : ""); c = pal::red; a = q.risk[s]; }
     else if (q.lane[l] > 0.02f) { v = l ? say("Lane departure right") : say("Lane departure left"); a = q.lane[l]; }

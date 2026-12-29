@@ -9,7 +9,7 @@ Everything speaks **8 languages** (English, Türkçe, Deutsch, Polski, Čeština
 ![Cockpit, Crescent style](docs/cockpit_crescent.png)
 
 > [!WARNING]
-> **The driver assistants (ADAS) are still paranoid and aggressive.** They warn too early and too often, and the emergency brake always brakes with full power. They start in warning only mode for this reason. Press **F8** to switch them off, see [Known limits](#known-limits). A rewrite is planned.
+> **The driver assistants (ADAS) were rewritten and are still being tested in the game.** They warn with a sound and brake by themselves. Press **Alt+F8** for warning only or **F8** to switch them off, see [Known limits](#known-limits).
 
 ## Contents
 
@@ -37,7 +37,7 @@ Everything speaks **8 languages** (English, Türkçe, Deutsch, Polski, Čeština
 I made these plugins only for myself at first, in Turkish, to enjoy driving more. Later I added more languages, because I wanted the community to have them too. That is why this repository is open.
 
 - **Before the languages were added**, I tested everything in the game, the dispatcher included, and drove with that version and its older HUD for about a week.
-- **The version with 8 languages is newer.** It passed automatic tests and a first drive, but the dispatcher has not been driven with it yet.
+- **The version with 8 languages is newer.** It passed automatic tests and several shorter drives, with the dispatcher too. A long drive is still to come.
 - **It is still in development.** Expect rough edges, and please open an issue when you find one.
 
 ## What is inside
@@ -47,7 +47,7 @@ I made these plugins only for myself at first, in Turkish, to enjoy driving more
 | `aegis_settings.lua` | The settings menu (**Alt+L**): language, keys, state of the connections, address of the web map |
 | `aegis_cockpit.lua` + `aegis_cockpit.exe` | The cockpit overlay at the bottom of the screen: speed, limit, gear, rpm, torque, pedals, lamps, doors, stops, delay, clocks and a small map with your route. Two styles, Dome and Crescent |
 | `motor_hud.lua` | Reads the bus and the trip for all others. Also has its own classic bar, shown when the overlay is off or not running |
-| `aegis_adas.lua` | Driver assistants: collision warning and emergency brake, blind spot, lane keeping, green light advice, guide lines for articulated buses, wheel spin and comfort |
+| `aegis_adas.lua` + `aegis_adas1.lua` + `aegis_adas2.lua` | Driver assistants: collision warning and emergency brake for vehicles, pedestrians and solid things of the map such as posts and walls. Two brains decide, one that only looks at what is there now and one that also knows the lanes, or both together with a referee. Also blind spot warning (with the rear part of articulated buses), lane departure warning, green light advice, wheel spin and harsh driving notes, and guide lines on the road while you turn slowly or drive back |
 | `aegis_ibis.lua` | Shows the driver number, the PIN and the line and route codes to type into the IBIS for your trip |
 | `aegis_ac.lua` | Climate panel with thermostat and a Webasto style engine preheater |
 | `aegis_fm.lua` + `aegis_fm_bridge.exe` | Web radio, Spotify and YouTube Music. The sound sits in the cabin: it gets muffled when you look from outside and leaks through open doors and windows |
@@ -114,7 +114,9 @@ For the dispatcher you need Python from [python.org](https://www.python.org), wi
 
 ## Update and uninstall
 
-**Update:** close the game and start the new setup. Your language, keys and settings are kept, and so is your own station list. If you changed another file of the plugins, the setup puts your version into the folder `aegis_backup` before it installs the new one.
+**New versions:** when you start a map, the cockpit asks GitHub once if there is a newer version. If there is one, the game shows a message with its number and what changed. Nothing is downloaded or installed by itself. To switch this off, put an empty file named `no_update_check.txt` into `Plugins\aegis_cockpit.data`.
+
+**Update:** close the game, download the new setup from the [releases page](https://github.com/Rasthoth/openomsi-aegis/releases) and start it. Your language, keys and settings are kept, and so is your own station list. If you changed another file of the plugins, the setup puts your version into the folder `aegis_backup` before it installs the new one.
 
 **Uninstall:** open **Settings → Apps** in Windows and remove **AEGIS for OpenOMSI**, or start the setup again and click **Uninstall**. Your settings stay unless you tick the box. Other plugins are not touched.
 
@@ -142,9 +144,9 @@ These are the default keys. You can change every one of them in the game, see be
 | **I** | IBIS card on / off |
 | **End** | Mute / unmute the dispatch radio |
 | **F8** | All driver assistants on / off |
-| **Alt+F8** | Emergency brake: on / warning only / off |
-| **Shift+F8** | Emergency brake reacts to: all / pedestrians / vehicles |
-| **Ctrl+F8** | Warning distance: far / normal / near / last moment |
+| **Alt+F8** | Emergency brake: on / warning only / off (blind spot, lane and the other helpers stay on, **F8** switches off everything) |
+| **Shift+F8** | Who decides: single brain / dual brain / mixed (two of three votes) |
+| **Ctrl+F8** | Warning distance: far / medium / near |
 | **U** | Climate panel |
 | **Ctrl+R** | Music panel |
 | **Ctrl+E** | Play / pause |
@@ -230,7 +232,9 @@ You do not have to set anything. If a port is already in use, the program takes 
 | Game → music bridge | UDP 19860 | the next free one, up to 19869 |
 | Web map | TCP 8090 | the next free one of 20 |
 
-All of them only listen on your own PC (`127.0.0.1`). The one exception is the web map when you start it with `start_dispatch_lan.bat`. The OpenOMSI and OMSI 2 folders are found automatically, also in other Steam libraries.
+The cockpit also opens one connection to `api.github.com` per start, to look for a new version. It sends no data about you or your game, but GitHub sees your IP address, as with every web page. How to switch it off is under [Update and uninstall](#update-and-uninstall).
+
+All ports in the table only listen on your own PC (`127.0.0.1`). The one exception is the web map when you start it with `start_dispatch_lan.bat`. The OpenOMSI and OMSI 2 folders are found automatically, also in other Steam libraries.
 
 ## Problems and answers
 
@@ -294,11 +298,13 @@ You can see the overlay without the game:
 
 ## Known limits
 
-- This is an early version and still in development. The Turkish version before it was used for about a week, the dispatcher included. The version with 8 languages passed automatic tests and a first drive, but its dispatcher has **not been tested in the game yet**. Please report what you find.
-- **The driver assistants are paranoid and aggressive.** They warn too early and too often, sometimes about things that are no danger, and the emergency brake always brakes with full power. That is why they start with the calmest settings: warning only, vehicles only, last moment. The emergency brake stays off until you switch it on with **Alt+F8**. **F8** switches all assistants off. A rewrite is planned.
+- This is an early version and still in development. The Turkish version before it was used for about a week. The version with 8 languages passed automatic tests and several shorter drives, but no long one yet. Please report what you find.
+- **The driver assistants are new.** They start with the emergency brake on, both brains together and medium distance. They were tested with recorded and simulated drives and three real test drives. The last fixes, for parked cars that are not there and for braking too late, were only checked with the recordings, **not in a new drive yet**. They can still warn about a post beside a bend that you would have missed anyway.
+- **Parked cars are worked out, not known.** The game does not tell plugins which parking places are taken, so the assistants follow the rule of the game. They can miss a parked car or see one that is not there.
+- If the emergency brake is wrong, let go of the throttle and press it again: it stays off for 4 seconds.
 - The texts in Polish, Czech, Hungarian, French and Russian have not been checked by native speakers yet.
 - The warning about keys does not see compiled plugins and other programs.
-- The emergency brake and the lane keeping are made for the game. They can brake too early or miss something.
+- The emergency brake is made for the game. It can brake too early or miss something.
 - Some buses do not offer every value. Fields without data stay empty.
 
 ## Game settings
@@ -326,7 +332,7 @@ You find these in the settings of the OpenOMSI launcher. The names in brackets a
 
 ## Tested version
 
-Tested with **OpenOMSI 0.3.59** on Windows 11. Newer versions, such as 0.3.64, have **not been tested yet**. According to their documentation the functions these plugins use are still there, but the buses drive differently.
+Tested with **OpenOMSI 0.3.64** on Windows 11, before that with 0.3.59. Later versions have **not been tested yet**.
 
 ## License
 

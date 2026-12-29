@@ -681,6 +681,7 @@ end
 
 -- new bus: everything back to default
 local function reset_for_new_vehicle()
+  if ST.ac_enabled and omsi and type(omsi.log) == "function" then pcall(omsi.log, "[aegis_ac] new bus, everything back to default") end
   close_panel(true)
   WB.reset()
   ST.ac_enabled        = false
@@ -744,6 +745,7 @@ local function step_hvac_physics(dt)
   local eng_temp = v.engine_temperature or v.engine_temperatur
 
   ST.cur_cabin   = cur_temp
+  ST.bus_cabin   = cur_temp -- what the bus really has, for the log
   ST.cur_outside = out_temp
   ST.cur_engine  = eng_temp
 
@@ -959,7 +961,18 @@ local function format_live_rate()
 end
 
 local function fmt_power() return de(str_fmt("%.2fx", ST.power_mult)) end
-local function fmt_target() return de(str_fmt("%.1f°C", ST.target_temp)) end
+-- a number only while the climate is on, else it looks like it is working
+local function fmt_target()
+  if not ST.ac_enabled then return T("Off") end
+  return de(str_fmt("%.1f°C", ST.target_temp))
+end
+
+-- picking a temperature or mode also switches the climate on
+local function climate_on()
+  if ST.ac_enabled then return end
+  ST.ac_enabled        = true
+  ST.last_written_temp = ST.cur_cabin
+end
 
 -- add alpha to a color
 local function alpha(rgb, a)
@@ -1258,11 +1271,15 @@ local function handle_click(a, b)
     end
   elseif elem_id == "btn_mode_auto" then
     ST.mode = "AUTO"
+    climate_on()
   elseif elem_id == "btn_mode_heat" then
     ST.mode = "HEAT"
+    climate_on()
   elseif elem_id == "btn_mode_cool" then
     ST.mode = "COOL"
+    climate_on()
   elseif elem_id == "btn_t_dn" then
+    climate_on()
     ST.target_temp   = snap_step(ST.target_temp - CFG.STEP_TARGET, CFG.STEP_TARGET, CFG.MIN_TARGET, CFG.MAX_TARGET)
     ST.slider_hold_t = 0.35
     if ST.panel_built and omsi and type(omsi.ui) == "table" and type(omsi.ui.update) == "function" then
@@ -1271,6 +1288,7 @@ local function handle_click(a, b)
       if ok1 and r1 ~= false and ok2 and r2 ~= false then return end
     end
   elseif elem_id == "btn_t_up" then
+    climate_on()
     ST.target_temp   = snap_step(ST.target_temp + CFG.STEP_TARGET, CFG.STEP_TARGET, CFG.MIN_TARGET, CFG.MAX_TARGET)
     ST.slider_hold_t = 0.35
     if ST.panel_built and omsi and type(omsi.ui) == "table" and type(omsi.ui.update) == "function" then
@@ -1330,6 +1348,7 @@ local function handle_change(a, b, c)
   if num == nil then return end
 
   if elem_id == "sld_target" then
+    climate_on()
     ST.target_temp   = snap_step(num, CFG.STEP_TARGET, CFG.MIN_TARGET, CFG.MAX_TARGET)
     ST.slider_hold_t = 0.35
     if ST.panel_built and omsi and type(omsi.ui) == "table" and type(omsi.ui.update) == "function" then
@@ -1392,6 +1411,26 @@ local function handle_focus(focused)
 end
 
 -- ---- main loop + start ----
+-- game.log: climate on/off, and once when it is on but the cabin stays too warm for a minute
+local LOG = { on = false, warm = 0.0 }
+function LOG.line(what)
+  if not omsi or type(omsi.log) ~= "function" then return end
+  pcall(omsi.log, str_fmt("[aegis_ac] %s | mode %s, target %.1f, cabin %.1f, outside %.1f, state %s", what, ST.mode,
+    ST.target_temp, ST.bus_cabin or -99, ST.cur_outside or -99, tostring(ST.status_code)))
+end
+function LOG.step(dt)
+  if ST.ac_enabled ~= LOG.on then
+    LOG.on, LOG.warm = ST.ac_enabled, 0.0
+    LOG.line(LOG.on and "climate on" or "climate off")
+  end
+  if LOG.on and ST.mode ~= "HEAT" and (ST.bus_cabin or -99) > ST.target_temp + 1.5 then
+    if LOG.warm < 60.0 and LOG.warm + dt >= 60.0 then LOG.line("still too warm after a minute") end
+    LOG.warm = LOG.warm + dt
+  else
+    LOG.warm = 0.0
+  end
+end
+
 local function tick_main()
   local now = game_time_now()
   local dt = CFG.DT_PHYSICS
@@ -1413,6 +1452,7 @@ local function tick_main()
   end
 
   step_hvac_physics(dt)
+  LOG.step(wb_dt)
   if ST.in_bus then wb_step(wb_dt) end
 
   if ST.panel_open then

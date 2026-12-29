@@ -14,6 +14,9 @@ public:
     std::shared_ptr<Route> detour(const Route& base, double x, double y, double hdg, int passed) const;
     // test: path from the bus lane that prefers roads off the route
     std::shared_ptr<Route> wander(const Route& avoid, double x, double y, double hdg, double len) const;
+    // ways a vehicle at x, y can take along the lanes, from a little behind it. blink: -1 left, 1 right, 0 none
+    // off: how far it is beside its lane. empty if it is on no lane
+    std::vector<std::vector<Pt>> ahead(double x, double y, double hdg, double len, int blink, double& off) const;
 private:
     struct Node { uint32_t tile, elem; uint16_t path; bool rev; Pt a, b; float ha, hb, len; };
     struct Start { uint32_t n; double along, off; };

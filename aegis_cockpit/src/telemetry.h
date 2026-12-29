@@ -33,7 +33,7 @@ struct Telemetry {
     struct Alert { int radar = 0, door = 0, ww = 0, appr = 0, eng = 0, air = 0, turbo = 0, cabin = 0, fuel = 0, stop = 0; } alert;
     struct Adas {
         bool on = false, asr = false, ar = false;
-        int  lvl = 0, kind = 0, act = 0, mode = 1, target = 1, dist = 1, bl = 0, br = 0, tl = 0, tr = 0, ldw = 0, comf = 0, art = -1;   // tl/tr: next to the rear part
+        int  lvl = 0, kind = 0, act = 0, mode = 1, target = 1, dist = 1, brain = 0, bl = 0, br = 0, tl = 0, tr = 0, ldw = 0, comf = 0, art = -1;   // tl/tr: next to the rear part
         double ttc = NAN, g = NAN;
     } adas;
     struct Glosa { int code = 0, dist = 0, sec = -1, vrec = 0; } glosa;

@@ -237,7 +237,7 @@
   async function fetchMapVector() {
     try {
       const res = await fetch("/api/map", { cache: "no-store" });
-      if (!res.ok) return;
+      if (!res.ok) throw new Error(res.status);
       const data = await res.json();
       state.mapData = data;
       state.mapVersion = data.version != null ? data.version : state.mapVersion;
@@ -288,7 +288,7 @@
       }
       updateMapHeader();
     } catch (_err) {
-      // try again later
+      setTimeout(() => { state.mapVersion = -1; }, 2000); // the next state loads it again
     }
   }
 
@@ -367,6 +367,9 @@
     es.addEventListener("map_ready", () => {
       fetchMapVector();
     });
+    es.onopen = () => {
+      state.mapVersion = -1; // could be a new server with another map
+    };
     es.onerror = () => {
       state.connected = false;
       updateConnBadge();
@@ -1025,22 +1028,37 @@
 
   function drawStops(vMinX, vMaxX, vMinY, vMaxY) {
     const z = cam.zoom;
-    const drawnIds = new Set();
+    stopLabels.length = 0;
 
     // stops from the map
     const staticStops = (state.mapData && state.mapData.stops) || [];
     for (const s of staticStops) {
-      if (s.x < vMinX || s.x > vMaxX || s.y < vMinY || s.y > vMaxY) continue;
-      drawnIds.add(s.id);
       const live = state.stopsLiveById.get(s.id);
-      drawSingleStop(s.x, s.y, (live && live.n) || s.n, live ? live.w : 0, s.id, z);
+      if (live) continue; // drawn below, the game knows its place best
+      if (s.x < vMinX || s.x > vMaxX || s.y < vMinY || s.y > vMaxY) continue;
+      drawSingleStop(s.x, s.y, s.n, 0, s.id, z);
     }
 
-    // live stops the map does not have
+    // live stops, also those of a chrono event the map files do not show
     for (const s of state.stopsLive) {
-      if (drawnIds.has(s.id)) continue;
       if (s.x < vMinX || s.x > vMaxX || s.y < vMinY || s.y > vMaxY) continue;
       drawSingleStop(s.x, s.y, s.n, s.w, s.id, z);
+    }
+    drawStopLabels();
+  }
+
+  // names that would lie on top of each other are left out, busy stops first
+  const stopLabels = [];
+  function drawStopLabels() {
+    stopLabels.sort((a, b) => b.rank - a.rank);
+    const used = [];
+    ctx.font = "500 10px 'Segoe UI', sans-serif";
+    ctx.fillStyle = "#95a5bc";
+    for (const l of stopLabels) {
+      const r = l.x + ctx.measureText(l.name).width;
+      if (used.some((u) => l.x < u.r && u.x < r && Math.abs(u.y - l.y) < 11)) continue;
+      used.push({ x: l.x, r, y: l.y });
+      ctx.fillText(l.name, l.x, l.y);
     }
   }
 
@@ -1078,9 +1096,7 @@
       ctx.fillText(`${waiting}`, sx + sz + 4, sy + 3);
     }
     if (name && (z >= 1.15 || (waiting >= 6 && z >= 0.55))) {
-      ctx.font = "500 10px 'Segoe UI', sans-serif";
-      ctx.fillStyle = "#95a5bc";
-      ctx.fillText(name, sx + sz + (waiting > 0 ? 18 : 5), sy + 3);
+      stopLabels.push({ name, x: sx + sz + (waiting > 0 ? 18 : 5), y: sy + 3, rank: isSel ? 1e6 : waiting });
     }
   }
 

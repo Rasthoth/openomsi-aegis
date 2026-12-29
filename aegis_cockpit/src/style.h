@@ -5,6 +5,10 @@
 #include <functional>
 #include <memory>
 
+// words of the assistants, the same in both styles
+const char* warnThing(int kind);                       // 1 vehicle, 2 person, 3 solid thing, 4 parking place
+std::string assistLine(const Telemetry::Adas& a);     // "Emergency brake · Mixed · Medium"
+
 class ICockpitStyle {
 public:
     virtual ~ICockpitStyle() = default;

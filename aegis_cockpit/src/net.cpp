@@ -1,4 +1,5 @@
 #include "net.h"
+#include "adas_brain.h"
 #include "lang.h"
 #include <algorithm>
 
@@ -89,6 +90,7 @@ void Net::replay(const std::wstring& file, double speed, bool loop, Shared* sh) 
 void Net::handle(const std::string& m, Shared* sh) {
     Json j;
     const bool ok = Json::parse(m, j) && j.type == Json::Obj;
+    if (ok && j.s("src") == "fs") { RoadSnap s; if (AdasBrain* const g = g_brain; g && RoadSnap::read(j, s)) g->tell(std::move(s)); return; }   // driver assist
     const ULONGLONG now = GetTickCount64();
     std::vector<std::string> news;
     {

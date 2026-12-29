@@ -10,11 +10,13 @@
 // --map map [--date yyyymmdd]   map for recordings that dont contain one (empty = found by the trip)
 // --profiles file  writes the profiles of all installed buses (not needed, the current bus is read automatically)
 // --shot folder --at 3,10.5,20 [--size 1920x245] [--glass] [--look n] [--swap sn]   pictures (BMP) from demo or recording without a window
+#include "adas_brain.h"
 #include "audio_watch.h"
 #include "demo.h"
 #include "lang.h"
 #include "net.h"
 #include "plugin_keys.h"
+#include "update.h"
 #include "profile.h"
 #include "renderer.h"
 #include "text.h"
@@ -61,19 +63,64 @@ void Log::open(const std::wstring& dir) {
 // write one log line
 void Log::line(const char* f, ...) {
     if (path.empty()) return;
-    static std::mutex mx;
-    std::lock_guard<std::mutex> lk(mx);
-    FILE* fp = _wfopen(path.c_str(), L"ab");
-    if (!fp) return;
     SYSTEMTIME t;
     GetLocalTime(&t);
-    fprintf(fp, "%04d-%02d-%02d %02d:%02d:%02d.%03d  ", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond, t.wMilliseconds);
+    char head[40], body[1024];
+    snprintf(head, sizeof head, "%04d-%02d-%02d %02d:%02d:%02d.%03d  ", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond, t.wMilliseconds);
     va_list a;
     va_start(a, f);
-    vfprintf(fp, f, a);
+    vsnprintf(body, sizeof body, f, a);
     va_end(a);
-    fputs("\r\n", fp);
-    fclose(fp);
+    const std::string s = std::string(head) + body + "\r\n";
+    {
+        std::lock_guard<std::mutex> lk(mx_);
+        if (bg_) { text_ += s; cv_.notify_one(); return; }
+    }
+    put(s);
+}
+// add text to the log file
+void Log::put(const std::string& s) {
+    std::lock_guard<std::mutex> lk(file_);
+    if (FILE* fp = _wfopen(path.c_str(), L"ab")) { fwrite(s.data(), 1, s.size(), fp); fclose(fp); }
+}
+// replace a small file in one step
+static void replaceFile(const std::wstring& p, const std::string& s) {
+    const std::wstring t = p + L".tmp";
+    FILE* f = _wfopen(t.c_str(), L"wb");
+    if (!f) return;
+    const bool ok = fwrite(s.data(), 1, s.size(), f) == s.size();
+    if (fclose(f) == 0 && ok) MoveFileExW(t.c_str(), p.c_str(), MOVEFILE_REPLACE_EXISTING);
+}
+// only the newest state counts
+void Log::state(const std::wstring& file, std::string text) {
+    {
+        std::lock_guard<std::mutex> lk(mx_);
+        if (bg_) { stateFile_ = file; state_ = std::move(text); cv_.notify_one(); return; }
+    }
+    replaceFile(file, text);
+}
+void Log::background(bool on) {
+    if (on == th_.joinable()) return;
+    { std::lock_guard<std::mutex> lk(mx_); bg_ = on; }
+    if (on) { th_ = std::thread([this] { run(); }); return; }
+    cv_.notify_one();
+    th_.join();                                    // writes what is left
+}
+void Log::run() {
+    std::unique_lock<std::mutex> lk(mx_);
+    for (;;) {
+        cv_.wait(lk, [this] { return !bg_ || !text_.empty() || !state_.empty(); });
+        const bool last = !bg_;
+        std::string a, b;
+        a.swap(text_);
+        b.swap(state_);
+        const std::wstring file = stateFile_;
+        lk.unlock();
+        if (!a.empty()) put(a);
+        if (!b.empty()) replaceFile(file, b);
+        lk.lock();
+        if (last) return;
+    }
 }
 
 // ms clock
@@ -107,16 +154,13 @@ static std::string jsonEsc(const std::string& s) {
 // state.json for the lua side
 static void writeState(const std::wstring& dir, const HudView& v, bool visible, unsigned focusChanges, bool alive, bool ready, double silent, const std::string& profile, int port) {
     if (dir.empty()) return;
-    std::wstring p = dir + L"\\state.json", t = p + L".tmp";
-    FILE* f = _wfopen(t.c_str(), L"wb");
-    if (!f) return;
-    fprintf(f, "{\"alive\":%s,\"ready\":%s,\"port\":%d,\"lang\":\"%s\",\"radio_silent\":%.0f,\"ts\":%llu,\"fps\":%.1f,\"frame_ms\":%.2f,\"frame_max_ms\":%.2f,\"draw_ms\":%.3f,\"gpu_ms\":%.3f,\"target\":%d,"
-               "\"focus\":%s,\"visible\":%s,\"paused\":%s,\"hb_hz\":%.1f,\"hb_lost\":%u,\"focus_changes\":%u,\"lost\":%u,\"bad\":%u,\"checks\":%u,\"diffs\":%u,\"gpu\":\"%s\"%s%s}",
+    char b[1200];                                    // the profile is added after it, it can be long
+    snprintf(b, sizeof b, "{\"alive\":%s,\"ready\":%s,\"port\":%d,\"lang\":\"%s\",\"radio_silent\":%.0f,\"ts\":%llu,\"fps\":%.1f,\"frame_ms\":%.2f,\"frame_max_ms\":%.2f,\"draw_ms\":%.3f,\"gpu_ms\":%.3f,\"target\":%d,"
+               "\"focus\":%s,\"visible\":%s,\"paused\":%s,\"hb_hz\":%.1f,\"hb_lost\":%u,\"focus_changes\":%u,\"lost\":%u,\"bad\":%u,\"checks\":%u,\"diffs\":%u,\"gpu\":\"%s\"",
             alive ? "true" : "false", ready ? "true" : "false", port, langCode(), silent, (unsigned long long)GetTickCount64(), v.fps, v.frameMs, v.frameMaxMs, v.drawMs, v.gpuMs, v.target,
             v.focused ? "true" : "false", visible ? "true" : "false", v.paused ? "true" : "false",
-            v.hbHz, v.hbLost, focusChanges, v.lost, v.bad, v.checks, v.diffs, jsonEsc(toUtf8(v.gpu)).c_str(), profile.empty() ? "" : ",\"profile\":", profile.c_str());
-    fclose(f);
-    MoveFileExW(t.c_str(), p.c_str(), MOVEFILE_REPLACE_EXISTING);
+            v.hbHz, v.hbLost, focusChanges, v.lost, v.bad, v.checks, v.diffs, jsonEsc(toUtf8(v.gpu)).c_str());
+    g_log.state(dir + L"\\state.json", b + (profile.empty() ? std::string() : ",\"profile\":" + profile) + "}");
 }
 
 // check a recording against the texts of the old hud
@@ -460,7 +504,7 @@ static bool sceneTest() {
 
 // program start: arguments, tests, window, main loop
 int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
-    std::wstring dir, gameExe = L"openomsi.exe", verFile, repFile, profOut;
+    std::wstring dir, gameExe = L"openomsi.exe", verFile, repFile, profOut, updUrl;
     int port = 19870, audioPort = 8090;
     double seconds = 0, speed = 1;
     bool selftest = false, loop = false, demo = false, diag = false;
@@ -495,6 +539,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
         else if (a == L"--wrong" && i + 1 < argc) ma.wrong = _wtof(argv[++i]);
         else if (a == L"--date" && i + 1 < argc) ma.date = _wtoi(argv[++i]);
         else if (a == L"--profiles" && i + 1 < argc) profOut = argv[++i];
+        else if (a == L"--update-check" && i + 1 < argc) updUrl = argv[++i];   // only asks this address, for tests
         else if (a == L"--glass") shot.glass = true;
         else if (a == L"--swap" && i + 1 < argc) shot.swap = _wtof(argv[++i]);
         else if (a == L"--look" && i + 1 < argc) shot.look = _wtoi(argv[++i]);
@@ -506,6 +551,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
     if (port < 1024 || port > 65535) return 2;
     setLang(selftest ? "tr" : lang);
     if (!verFile.empty()) return verifyFile(verFile, dir.empty() ? L"." : dir);
+    if (!updUrl.empty()) return checkUpdate(dir.empty() ? L"." : dir, updUrl) ? 0 : 1;
     g_log.open(dir);
     if (!profOut.empty()) return ProfileService::buildAll(profOut, omsi::Roots::find(dir));
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
@@ -575,7 +621,8 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
     else if (!net.start((unsigned short)port, &sh, dir)) return 4;
     if (!win.create(inst)) { g_log.line("no window, error %lu", GetLastError()); return 5; }
     ProfileService prof;                             // only in the game
-    if (!demo && !replay && !dir.empty()) { prof.start(dir); writeOtherKeys(dir); }
+    AdasBrain brain;
+    if (!demo && !replay && !dir.empty()) { startUpdateCheck(dir); prof.start(dir); writeOtherKeys(dir); brain.start(dir, &maps, &sh); }
     const bool audioOn = !demo && !replay && audioPort > 0;
     if (audioOn) audio.start((unsigned short)audioPort, dir.empty() ? L"" : dir + L"\\..\\aegis_dispatch.data\\server.json", &sh);
     FocusTracker focus(gameExe);
@@ -615,11 +662,16 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
     double sumFrames = 0, sumMs = 0, sumMax = 0, sumDraw = 0, maxHold = 0, maxHoldAt = 0;
     const char* why = "unknown";
     MSG msg;
+    double tk[5] = {};                               // when each part of the last round was done
+    g_log.background(true);
 
     for (;;) {
         // -- events --
         while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) DispatchMessageW(&msg);
         double t = nowMs();
+        if (visible && !v.paused && t - lastIter > 400 && tk[4] > lastIter)
+            g_log.line("stopped for %.0f ms: data %.0f, model %.0f, draw %.0f, present %.0f, rest %.0f, wait %.0f", t - lastIter,
+                       tk[0] - lastIter, tk[1] - tk[0], tk[2] - tk[1], tk[3] - tk[2], tk[4] - tk[3], t - tk[4]);
         double dt = std::min(t - lastIter, 250.0);
         lastIter = t;
         LinkState L;
@@ -635,6 +687,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
             for (int i = 0; i < SRC_COUNT; ++i) { cnt[i] = sh.tel.link[i].count; v.lost += i == SRC_CTL ? 0 : sh.tel.link[i].lost; }
             v.bad = sh.tel.bad; v.checks = sh.ver.checks; v.diffs = sh.ver.diffs;
         }
+        tk[0] = nowMs();
         if (v.replay) {                              // no game: read the hotkeys here
             const bool ctl = GetAsyncKeyState(VK_CONTROL) & 0x8000, sft = GetAsyncKeyState(VK_SHIFT) & 0x8000;
             bool k10 = GetAsyncKeyState(VK_F10) & 0x8000;
@@ -720,6 +773,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
             retryAt = t + 2000;
             if (!devLost) { v.gpu = ren.gpu(); g_log.line("GPU device renewed: %s", toUtf8(v.gpu).c_str()); }
         }
+        tk[1] = tk[2] = tk[3] = nowMs();
         if (visible && !devLost) {
             double d = 0;
             HRESULT hr = ren.draw(fr, v, d);
@@ -729,6 +783,8 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
                 retryAt = t + 500;
             } else {
                 double n = nowMs();
+                tk[2] = tk[1] + d;
+                tk[3] = n;
                 v.drawMs += (d - v.drawMs) * 0.1;
                 if (ren.gpuMs() >= 0) v.gpuMs = v.gpuMs < 0 ? ren.gpuMs() : v.gpuMs + (ren.gpuMs() - v.gpuMs) * 0.1;
                 if (prevFrame > 0 && !v.paused) {
@@ -778,6 +834,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
         next += step;
         double n = nowMs();
         if (next < n || next > n + step) next = std::max(n, std::min(next, n + step));
+        tk[4] = n;
         LARGE_INTEGER due;
         due.QuadPart = -(LONGLONG)((next - n) * 10000.0) - 1;
         SetWaitableTimer(timer, &due, 0, nullptr, nullptr, FALSE);
@@ -788,10 +845,12 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
     g_log.line("closed: %s, focus changes %u, HB lost %u", why, focusChanges, v.hbLost);
     win.show(false);
     if (!v.replay) writeState(dir, v, false, focusChanges, false, false, -1, "", net.port());
+    g_log.background(false);
     ren.release();
     win.destroy();
     audio.stop();
     net.stop();
+    brain.stop();
     maps.stop();
     prof.stop();
     ReleaseMutex(mtx);

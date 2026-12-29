@@ -1,0 +1,111 @@
+#include "adas_brain.h"
+#include "json.h"
+#include "map/obstacles.h"
+#include <algorithm>
+#include <cmath>
+
+std::atomic<AdasBrain*> g_brain{nullptr};
+static constexpr double RAD = 3.14159265358979323846 / 180;
+
+static int blinker(const std::string& s) { return s == "left" ? -1 : s == "right" ? 1 : 0; }
+bool RoadSnap::read(const Json& j, RoadSnap& o) {
+    if (j.s("t") != "snap") return false;
+    o = {j.n("tm"), j.n("x"), j.n("y"), j.n("h") * RAD, j.n("spd"), blinker(j.s("ind")), {}};
+    for (auto& c : j.a("veh")) if (c.arr.size() >= 6) o.cars.push_back({(int)c.arr[0].num, c.arr[1].num, c.arr[2].num, c.arr[3].num * RAD, c.arr[4].num, blinker(c.arr[5].str)});
+    return true;
+}
+
+std::string foresee(const omsi::RoadGraph& g, const omsi::Route* route, const RoadSnap& s) {
+    char b[80];
+    std::string o(b, snprintf(b, sizeof b, "H %.2f\n", s.t));
+    auto put = [&](const std::vector<omsi::Pt>& p) { for (auto& q : p) o.append(b, snprintf(b, sizeof b, " %.2f %.2f", q.x, q.y)); o += '\n'; };
+    double off = 0;
+    // our way: the trip if we are on it, else the lanes, up to the place where it is not clear any more
+    bool done = false;
+    if (route && !route->p.empty()) {
+        double d = 1e9;
+        const double at = route->nearest(s.x, s.y, 0, route->length(), d, s.h);
+        if (at == at && d < 3) {
+            std::vector<omsi::Pt> p;
+            for (double q = std::max(0.0, at - 6); q <= std::min(route->length(), at + 75); q += 2) p.push_back(route->pos(q));
+            if (p.size() > 3) { o += 'R'; put(p); done = true; }
+        }
+    }
+    if (!done && s.v > 0.3) {
+        auto w = g.ahead(s.x, s.y, s.h, 70, s.blink, off);
+        if (!w.empty()) {
+            size_t n = w[0].size();
+            for (auto& q : w) { size_t i = 0; while (i < n && i < q.size() && std::hypot(q[i].x - w[0][i].x, q[i].y - w[0][i].y) < 0.5) ++i; n = i; }
+            w[0].resize(n);
+            if (n > 3) { o += 'R'; put(w[0]); }
+        }
+    }
+    for (auto& c : s.cars) {
+        if (c.v < 0.3 && std::hypot(c.x - s.x, c.y - s.y) > 40) continue;
+        const auto w = g.ahead(c.x, c.y, c.h, std::clamp(c.v * 5.5, 20.0, 80.0), c.blink, off);
+        if (off < 1.6) for (auto& p : w) { o.append(b, snprintf(b, sizeof b, "L %d", c.id)); put(p); }
+    }
+    return o + "E\n";
+}
+
+void AdasBrain::start(const std::wstring& dataDir, const omsi::MapService* maps, Shared* sh) {
+    dir_ = dataDir; maps_ = maps; sh_ = sh;
+    th_ = std::thread([this] { try { run(); } catch (const std::exception& e) { g_log.line("adas helper ERROR: %s", e.what()); } });
+    g_brain = this;
+}
+void AdasBrain::stop() {
+    if (!th_.joinable()) return;
+    g_brain = nullptr;
+    { std::lock_guard<std::mutex> lk(mx_); quit_ = true; }
+    cv_.notify_all();
+    th_.join();
+}
+void AdasBrain::tell(RoadSnap s) {
+    { std::lock_guard<std::mutex> lk(mx_); snap_ = std::move(s); fresh_ = true; }
+    cv_.notify_all();
+}
+
+// one file for each installed version
+void AdasBrain::obstacles(const omsi::MapData& m, const std::string& name) {
+    omsi::ObstacleStats st;
+    std::string t;
+    for (const wchar_t* n : {L"aegis_adas1", L"aegis_adas2"}) {
+        const std::wstring lua = dir_ + L"\\..\\" + n + L".lua", to = dir_ + L"\\..\\" + n + L".data";
+        if (!omsi::stamp(lua).ok()) continue;
+        if (t.empty()) t = omsi::buildObstacles(name, m, omsi::Roots::find(dir_), quit_, st);
+        if (t.empty()) return;
+        std::string old;
+        if (omsi::readAll(to + L"\\obstacles.txt", old) && old == t) continue;
+        CreateDirectoryW(to.c_str(), nullptr);
+        if (!omsi::writeAll(to + L"\\obstacles.txt", t)) g_log.line("adas: cannot write the obstacles");
+    }
+    if (!t.empty()) g_log.line("adas: %u solid things, %u parking places (%u in rows), %u without a readable shape, %.0f ms", st.solid, st.parks, st.rows, st.noShape, st.ms);
+}
+
+void AdasBrain::run() {
+    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
+    std::shared_ptr<const omsi::MapData> map;
+    std::unique_ptr<omsi::RoadGraph> graph;
+    std::unique_lock<std::mutex> lk(mx_);
+    while (!quit_) {
+        cv_.wait_for(lk, std::chrono::milliseconds(1000), [&] { return quit_ || fresh_; });
+        if (quit_) break;
+        const bool work = fresh_;
+        fresh_ = false;
+        const RoadSnap s = work ? std::move(snap_) : RoadSnap();
+        lk.unlock();
+        const omsi::NavWorld nav = maps_->get();
+        if (nav.map != map) {
+            map = nav.map;
+            graph.reset();
+            std::string name;
+            { std::lock_guard<std::mutex> l(sh_->mx); name = sh_->tel.world.map; }
+            if (map && !name.empty()) obstacles(*map, name);
+        }
+        if (work && map) {
+            if (!graph) graph = std::make_unique<omsi::RoadGraph>(map);
+            omsi::writeAll(dir_ + L"\\..\\aegis_adas2.data\\hints.txt", foresee(*graph, nav.route.get(), s));
+        }
+        lk.lock();
+    }
+}

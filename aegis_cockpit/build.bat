@@ -17,9 +17,9 @@ if exist "%TMPX%" del /q "%TMPX%"
 echo [1/3] Compiling...
 g++ -std=c++20 -O2 -Wall -Wextra -municode -mwindows -static -s ^
   src\main.cpp src\lang.cpp src\window.cpp src\renderer.cpp src\gfx.cpp src\model.cpp src\choreo.cpp src\style_kubbe.cpp src\style_yarim_ay.cpp src\text.cpp src\ibis_view.cpp src\demo.cpp src\adas_glow.cpp src\radio_band.cpp ^
-  src\net.cpp src\audio_watch.cpp src\telemetry.cpp src\capture.cpp src\nav_map_view.cpp src\profile.cpp src\plugin_keys.cpp ^
-  src\map\omsi_files.cpp src\map\map_data.cpp src\map\route.cpp src\map\map_service.cpp src\map\navigator.cpp src\map\reroute.cpp ^
-  -o "%TMPX%" -ld3d11 -ldxgi -ld2d1 -ldwrite -ldcomp -lws2_32 -lshell32 -lole32 -luuid -ldxguid
+  src\net.cpp src\audio_watch.cpp src\telemetry.cpp src\capture.cpp src\nav_map_view.cpp src\profile.cpp src\plugin_keys.cpp src\update.cpp src\adas_brain.cpp ^
+  src\map\omsi_files.cpp src\map\map_data.cpp src\map\route.cpp src\map\map_service.cpp src\map\navigator.cpp src\map\reroute.cpp src\map\obstacles.cpp ^
+  -o "%TMPX%" -ld3d11 -ldxgi -ld2d1 -ldwrite -ldcomp -lws2_32 -lwinhttp -lshell32 -lole32 -luuid -ldxguid
 rem 2) selftest, the installed exe is only replaced if this passes
 if errorlevel 1 (echo [ERROR] Compile failed, target not touched. & exit /b 1)
 if not exist "%TMPX%" (echo [ERROR] No output, target not touched. & exit /b 1)

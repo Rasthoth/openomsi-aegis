@@ -48,8 +48,11 @@ from map_parser import discover_omsi_roots
 # ---- constants and defaults ----
 SAMPLE_RATE = 24000
 BLOCK_SIZE = 1024
-TTS_TIMEOUT_S = 3.8
-TTS_TEST_TIMEOUT_S = 5.5
+TTS_TIMEOUT_S = 10.0
+TTS_TEST_TIMEOUT_S = 10.0
+# single voices hang for hours on the server side, these two speak every language and stand in
+TTS_BACKUP_VOICES = ("en-US-EmmaMultilingualNeural", "en-US-BrianMultilingualNeural")  # female, male
+TTS_BAD_VOICE_S = 600.0  # so long the backup is asked first
 QUEUE_EXPIRE_S = 12.0
 SOUND_INDEX_MAX_AGE_S = 86400.0  # keep the sound index for a day, own sounds are always checked
 MAX_TTS_CACHE_BYTES = 100 * 1024 * 1024  # about 100 MB
@@ -1481,6 +1484,8 @@ class AegisAudioEngine:
         # live state
         self.game_muted = False       # End key in the game (ego.radio_muted)
         self.tts_status = "ready" if (edge_tts is not None and miniaudio is not None) else "unavailable"
+        self._bad_voices: Dict[str, float] = {}  # voice -> when it hung
+        self._probed_voice = None
         self.last_tts_source = None   # "cache" | "edge_tts" | "fallback"
         self.last_error = None
         self.last_spoken_text = ""
@@ -1711,6 +1716,7 @@ class AegisAudioEngine:
         self._worker_thread = threading.Thread(target=self._worker_loop, name="AegisAudioWorker", daemon=True)
         self._worker_thread.start()
         self.start_sound_scan_async()
+        self._probe_voice()
         self._notify_active_if_changed()
 
     # stop everything
@@ -1847,6 +1853,7 @@ class AegisAudioEngine:
 
             self._ensure_valid_lang_voice()
             self._save_prefs()
+        self._probe_voice()
         if stop_now:
             self.stop_current_speech(clear_queue=True)
         self._notify_active_if_changed()
@@ -2300,13 +2307,70 @@ class AegisAudioEngine:
             pass
 
     # ask edge-tts for the mp3
-    async def _edge_tts_synth_async(self, text: str, voice: str, rate: str = "+5%", pitch: str = "+0Hz") -> bytes:
+    async def _edge_tts_once(self, text: str, voice: str, rate: str, pitch: str) -> bytes:
         comm = edge_tts.Communicate(text, voice=voice, rate=rate, pitch=pitch)
         chunks = []
         async for chunk in comm.stream():
             if chunk["type"] == "audio":
                 chunks.append(chunk["data"])
         return b"".join(chunks)
+
+    def _backup_voice(self, voice: str) -> str:
+        return TTS_BACKUP_VOICES[0 if "♀" in SUPPORTED_VOICES.get(voice, "") else 1]
+
+    def _voice_is_bad(self, voice: str) -> bool:
+        return time.monotonic() - self._bad_voices.get(voice, -1e9) < TTS_BAD_VOICE_S
+
+    # several requests in parallel, the first good answer wins: (mp3, voice)
+    async def _edge_tts_synth_async(self, text: str, voice: str, rate: str = "+5%", pitch: str = "+0Hz") -> Tuple[bytes, str]:
+        backup = self._backup_voice(voice)
+        was_bad = self._voice_is_bad(voice)
+        # (voice, start after s)
+        plan = [(backup, 0.0), (voice, 1.5), (backup, 3.0)] if was_bad else [(voice, 0.0), (voice, 1.9), (backup, 3.0), (backup, 5.0)]
+        t0 = time.monotonic()
+        running, error, won = {}, None, None
+        try:
+            while plan or running:
+                now = time.monotonic() - t0
+                if plan and (not running or now >= plan[0][1]):
+                    v = plan.pop(0)[0]
+                    running[asyncio.ensure_future(self._edge_tts_once(text, v, rate, pitch))] = v
+                    continue
+                left = max(0.0, plan[0][1] - now) if plan else None
+                done, _ = await asyncio.wait(running, timeout=left, return_when=asyncio.FIRST_COMPLETED)
+                for t in done:
+                    v = running.pop(t)
+                    error = t.exception() or error
+                    if t.exception() is None and len(t.result()) > 128:
+                        won = v
+                        return t.result(), v
+            raise error or RuntimeError("no audio")
+        finally:
+            for t in running:
+                t.cancel()
+            if won == voice:
+                self._bad_voices.pop(voice, None)
+            else:
+                self._bad_voices[voice] = time.monotonic()
+
+    # try a new voice before the first message needs it
+    def _probe_voice(self):
+        voice = self.prefs.get("voice")
+        if edge_tts is None or not self.prefs.get("enabled") or voice == self._probed_voice:
+            return
+        self._probed_voice = voice
+
+        def run():
+            try:
+                ok = len(asyncio.run(asyncio.wait_for(self._edge_tts_once("1, 2, 3.", voice, "+5%", "+0Hz"), 5.0))) > 128
+            except Exception:
+                ok = False
+            if ok:
+                self._bad_voices.pop(voice, None)
+            else:
+                self._bad_voices[voice] = time.monotonic()
+
+        threading.Thread(target=run, name="AegisVoiceProbe", daemon=True).start()
 
     def _synthesize_or_load_pcm(
         self,
@@ -2325,6 +2389,11 @@ class AegisAudioEngine:
         lang = language or VOICE_TO_LANG.get(voice, self.prefs.get("language", DEFAULT_LANGUAGE))
         cpath = self._cache_path_for(lang, voice, text, rate=rate, pitch=pitch, profile_id=profile_id)
 
+        if not cpath.is_file() and self._voice_is_bad(voice):
+            bpath = self._cache_path_for(lang, self._backup_voice(voice), text, rate=rate, pitch=pitch, profile_id=profile_id)
+            if bpath.is_file():
+                cpath = bpath
+
         # 1. from the cache, works offline
         if cpath.is_file() and miniaudio is not None:
             try:
@@ -2342,10 +2411,11 @@ class AegisAudioEngine:
         # 2. edge-tts with a timeout
         if edge_tts is not None and miniaudio is not None:
             try:
-                mp3 = asyncio.run(
+                mp3, used = asyncio.run(
                     asyncio.wait_for(self._edge_tts_synth_async(text, voice, rate=rate, pitch=pitch), timeout=timeout_s)
                 )
                 if mp3 and len(mp3) > 128:
+                    cpath = self._cache_path_for(lang, used, text, rate=rate, pitch=pitch, profile_id=profile_id)
                     try:
                         tmp = cpath.with_suffix(".mp3.tmp")
                         tmp.write_bytes(mp3)
