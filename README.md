@@ -1,12 +1,18 @@
 # AEGIS for OpenOMSI
 
-A set of plugins for **OpenOMSI**: a glass style cockpit overlay, driver assistants, an IBIS helper, a climate panel, web radio in the cabin, a dispatcher that talks to you on the radio, and a live web map.
+A set of plugins for **OpenOMSI**: a glass style cockpit overlay, a see-through navigation, driver assistants, an IBIS helper, a climate panel, web radio in the cabin, a dispatcher that talks to you on the radio, and a live web map.
 
 Everything speaks **8 languages** (English, Türkçe, Deutsch, Polski, Čeština, Magyar, Français, Русский). You switch the language in one menu, in the game, and all plugins follow at once.
 
 ![Cockpit, Dome style](docs/cockpit_dome.png)
 
 ![Cockpit, Crescent style](docs/cockpit_crescent.png)
+
+**New: the see-through navigation.** It takes the place of the cockpit when you press **F11**. The pictures have a black background so you can see it well. In the game there is nothing behind it, only the road. More about it under [Navigation](#navigation).
+
+![Navigation, Runway design](docs/navigation_runway.png)
+
+![Navigation, Thin line design](docs/navigation_line.png)
 
 > [!WARNING]
 > **The driver assistants (ADAS) were rewritten and are still being tested in the game.** They warn with a sound and brake by themselves. In three recorded drives, **86 to 89 % of the brakes and 67 to 71 % of the warning sounds were right**. Press **Alt+F8** for warning only or **F8** to switch them off, see [Known limits](#known-limits).
@@ -25,6 +31,7 @@ Everything speaks **8 languages** (English, Türkçe, Deutsch, Polski, Čeština
 - [Update and uninstall](#update-and-uninstall)
 - [First drive](#first-drive)
 - [Keys](#keys)
+- [Navigation](#navigation)
 - [Languages](#languages)
 - [Radio stations](#radio-stations)
 - [Dispatcher and web map](#dispatcher-and-web-map)
@@ -42,17 +49,19 @@ Everything speaks **8 languages** (English, Türkçe, Deutsch, Polski, Čeština
 I made these plugins only for myself at first, in Turkish, to enjoy driving more. Later I added more languages, because I wanted the community to have them too. That is why this repository is open.
 
 - **Before the languages were added**, I tested everything in the game, the dispatcher included, and drove with that version and its older HUD for about a week.
-- **The version with 8 languages is newer.** It passed automatic tests and several shorter drives, with the dispatcher too. A long drive is still to come.
+- **The version with 8 languages is newer.** It passed automatic tests, several shorter drives and two drives of more than an hour, with the dispatcher too.
 - **It is still in development.** Expect rough edges, and please open an issue when you find one.
 
 ## What is inside
 
 | File | What it does |
 |---|---|
-| `aegis_settings.lua` | The settings menu (**Alt+L**): language, keys, state of the connections, address of the web map |
+| `aegis_settings.lua` | The settings menu (**Alt+L**): language, keys, assistants, warning sounds, navigation, state of the connections, address of the web map |
 | `aegis_cockpit.lua` + `aegis_cockpit.exe` | The cockpit overlay at the bottom of the screen: speed, limit, gear, rpm, torque, pedals, lamps, doors, stops, delay, clocks and a small map with your route. Two styles, Dome and Crescent |
+| `aegis_navi.lua` | A see-through navigation that takes the place of the cockpit: your route, the next stop with its name, turns, traffic lights, speed, limit, delay and the warnings of the assistants. Two designs, six positions, three sizes, twelve colours. It needs `aegis_cockpit.lua`, whose program draws it |
 | `motor_hud.lua` | Reads the bus and the trip for all others. Also has its own classic bar, shown when the overlay is off or not running |
 | `aegis_adas.lua` + `aegis_adas1.lua` + `aegis_adas2.lua` | Driver assistants: collision warning and emergency brake for vehicles, pedestrians and solid things of the map such as posts and walls. Two brains decide, one that only looks at what is there now and one that also knows the lanes, or both together with a referee. Also blind spot warning (with the rear part of articulated buses), lane departure warning, green light advice, wheel spin and harsh driving notes, and guide lines on the road while you turn slowly or drive back |
+| `aegis_kerb.lua` | Lets the tyres rub along the kerb of a stop instead of being pushed away from it. Steer at the kerb and the bus climbs it, some kerbs still push it away at first. No keys, no picture |
 | `aegis_ibis.lua` | Shows the driver number, the PIN and the line and route codes to type into the IBIS for your trip |
 | `aegis_ac.lua` | Climate panel with thermostat and a Webasto style engine preheater |
 | `aegis_fm.lua` + `aegis_fm_bridge.exe` | Web radio, Spotify and YouTube Music. The sound sits in the cabin: it gets muffled when you look from outside and leaks through open doors and windows |
@@ -146,12 +155,16 @@ These are the default keys. You can change every one of them in the game, see be
 | **Shift+F10** | Look: standard / night / compact |
 | **Ctrl+F10** | Glass: smoked / clear |
 | **Ctrl+Shift+F10** | Start / stop a data recording (for bug reports) |
+| **F11** | Navigation on / off (instead of the cockpit) |
+| **Shift+F11** | Navigation: next position |
+| **Ctrl+F11** | Navigation: next design, Runway / Thin line |
 | **I** | IBIS card on / off |
 | **End** | Mute / unmute the dispatch radio |
 | **F8** | All driver assistants on / off |
 | **Alt+F8** | Emergency brake: on / warning only / off (blind spot, lane and the other helpers stay on, **F8** switches off everything) |
 | **Shift+F8** | Who decides: single brain / dual brain / mixed (two of three votes) |
 | **Ctrl+F8** | Warning distance: far / medium / near |
+| **Ctrl+Alt+F8** | Warning while the cockpit is off (**F10**): arc / pill / off |
 | **U** | Climate panel |
 | **Ctrl+R** | Music panel |
 | **Ctrl+E** | Play / pause |
@@ -161,9 +174,25 @@ These are the default keys. You can change every one of them in the game, see be
 
 The keys do nothing while you type in a text field.
 
+### Switching the assistants one by one
+
+Press **Alt+L** and click **Driver assistants**. Every assistant has its own row: emergency brake, blind spot, lane, guide lines, traffic light advice. Blind spot, lane, collision warning and emergency brake also have **Silent**: you still see the warning, only the sound is off. The choice is saved. **F8** switches everything off and on again without changing it. These rows have no key by default, you can give them one as described below.
+
+### Switching the warning sounds one by one
+
+Press **Alt+L** and click **Warning sounds**. Each sound has its own row: speed limit, wrong direction, open door, stop request, brake pressure, engine, turbo, fuel, cabin too cold or too warm, the voice of the dispatcher and the radio chime. **▶** plays it, so you know which one you are switching. The button on the right gives it a key, none is set at first. The first row switches all of them off at once and keeps your choices for later, the sounds of the assistants included.
+
+The sounds of the assistants are on the page **Driver assistants**: collision warning, emergency brake, blind spot and lane can each be set to **Silent**.
+
+Only the sound goes. You still see the warning, and the emergency brake still brakes.
+
+### Warning while the cockpit is off
+
+With **F10** the cockpit goes away, but urgent warnings still show up over the road: a vehicle, person or obstacle ahead, the emergency brake, the blind spot and leaving the lane. Without a danger there is nothing on the screen. **Ctrl+Alt+F8** or the row in the menu picks the picture: **Arc** (the bright part points to the danger), **Pill** (a short line of text) or **Off**. Sound and brake work the same in all three.
+
 ### Changing a key
 
-1. Press **Alt+L** and click **Change keys**. The menu is also in the pause menu, in case its own key does not work for you.
+1. Press **Alt+L** and click **Keys**. The menu is also in the pause menu, in case its own key does not work for you.
 2. Pick a group, then click the key you want to change.
 3. Press the new key. Hold Ctrl, Shift or Alt for a combination. **Esc** cancels.
 
@@ -185,6 +214,38 @@ If the new key is already taken, the menu tells you by whom and lets you pick an
 | Other Lua plugins | `aegis_cockpit.exe` looks for key names in their files when it starts. It only reads them |
 
 It cannot see everything: compiled plugins (`.dll`, `.oop`), plugins that put their key names together while running, and other programs such as Discord or a screen recorder are not checked.
+
+## Navigation
+
+Press **F11** to drive with the navigation instead of the cockpit. It is off at first. Nothing lies behind it, you see the road through it.
+
+**It was tested in the game** with OpenOMSI 0.3.64.
+
+It shows your route with the turns, the name of the next stop and how far it is, a stop request, traffic lights, your speed and the limit, the delay and the warnings of the driver assistants.
+
+There are two designs, **Ctrl+F11** changes between them:
+
+- **Runway**: the bigger one, with your bus, the road and the other vehicles. Looks best in a corner.
+- **Thin line**: the small and calm one. Fits in the middle of the screen too.
+
+When you get into the bus, the navigation slides in from its edge of the screen and shows what to type into the IBIS. Once the engine runs, only the navigation stays.
+
+![Navigation when you get into the bus](docs/navigation_start.png)
+
+In **Alt+L** under *Navigation* you pick:
+
+| Setting | Choices |
+|---|---|
+| Design | Runway, Thin line |
+| Position | Top or bottom, each left, middle or right (**Shift+F11** goes to the next one) |
+| Size | Three sizes |
+| Colour | Twelve colours, one for the day and one for the night |
+
+At sunrise and sunset the two colours flow into each other. Warnings, red lights and green lights move a little away from the colour you picked, so they always stand out.
+
+![The twelve colours](docs/navigation_colors.png)
+
+**F10** hides and shows whichever of the two is on. The navigation needs `aegis_cockpit.lua`, whose program draws it.
 
 ## Languages
 
@@ -223,6 +284,8 @@ Start `aegis_dispatch\start_dispatch.bat`. The window shows the address of the w
 The web page has the live map, the trip with all stops, warnings, the message history and the voice settings.
 
 The voices come from Microsoft Edge text to speech. **The spoken sentences are sent to that online service**, and finished sentences are kept in `aegis_dispatch\cache`. Without internet you still see the messages as text.
+
+**A vehicle blocks the road?** Click it on the map and press **Remove** (or the Del key). It disappears from the game, a timetable bus too. This only works in a browser on the PC that runs the game, other devices can only watch.
 
 **On your phone or a second PC:** use `start_dispatch_lan.bat` instead. It opens the page for your whole network, without a password. Only do this at home, not in a public, school or dormitory network. The normal `start_dispatch.bat` is only reachable from your own PC.
 
@@ -303,8 +366,8 @@ You can see the overlay without the game:
 
 ## Known limits
 
-- This is an early version and still in development. The Turkish version before it was used for about a week. The version with 8 languages passed automatic tests and several shorter drives, but no long one yet. Please report what you find.
-- **The driver assistants are new.** They start with the emergency brake on, both brains together and medium distance. They were tested with simulated drives and three real test drives. The last fixes, for parked cars that are not there and for braking too late, were only checked with the recordings, **not in a new drive yet**. They can still warn about a post beside a bend that you would have missed anyway.
+- This is an early version and still in development. The Turkish version before it was used for about a week. The version with 8 languages passed automatic tests, several shorter drives and two of more than an hour. Please report what you find.
+- **The driver assistants are new.** They start with the emergency brake on, both brains together and medium distance. They were tested with simulated drives and three real test drives. After that came two drives of more than an hour, and what went wrong there was fixed. They can still warn about a post beside a bend that you would have missed anyway.
 - **How often the assistants are right:** all three drives (about 50 minutes) were replayed with version 0.9.3. Right means: without the brake, the bus would have hit something or passed it with less than 1 m.
 
   | | Single brain | Dual brain |

@@ -312,8 +312,11 @@ void Navi::cizgiStart(Gfx& g, const CockpitFrame& f, float cx, float by, float A
     std::vector<IbisCell> all = ibisCells(f, half), one, two;
     for (char k : {'N', 'L', 'D', 'R'}) for (auto& c : all) if (c.kind == k) one.push_back(c);
     for (char k : {'B', 'I', 'V', 'T'}) for (auto& c : all) if (c.kind == k) { if (hx && k == 'B') one.push_back(c); else two.push_back(c); }
+    // no clear route: what to enter stands under the route
+    for (auto& h : all) if (h.kind == 'H') for (auto& c : one) if (c.kind == 'R') c.l = h.v;
     // the name of the destination says more than its number
-    if (!f.slow.dest.empty()) for (auto& c : one) if (c.kind == 'D') { c.l += " " + c.v; c.v = f.slow.dest; }
+    const std::string name = naviDest(f);
+    if (!name.empty()) for (auto& c : one) if (c.kind == 'D') { c.l += " " + c.v; c.v = name; }
     const float back = g_ < 0 ? 1 : 1 - smooth(0, 0.6f, g_);
     auto put = [&](const std::vector<IbisCell>& list, float x0, float dir, float y, float dl) {
         if (list.empty()) return;

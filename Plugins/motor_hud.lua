@@ -294,6 +294,7 @@ local AC_VARS = {
   "Klimaanlage",
   "Klima",
   "cp_taster_fahrerklima",
+  "HVAC_AC_cooling",       -- the roof unit really cools, the automatic does this without a switch
 }
 
 -- auto hvac vars
@@ -318,7 +319,9 @@ local FAN_VARS = {
 -- extra heater vars
 local AUX_HEAT_VARS = {
   "standheizung_running",
+  "zusatzheizung_running",
   "cp_taster_standheizung",
+  "HVAC_AC_heizung",       -- the roof unit really heats
 }
 
 -- light vars of many bus mods
@@ -1274,7 +1277,8 @@ local function compute_hvac(sv)
     end
     return T("AC"), "#38BDF8", "ac_unit", "cool"
   end
-  if auto_on then
+  -- a heater that runs says more than "auto", many buses switch the automatic on by themselves
+  if auto_on and not aux_heat_on then
     if fan_active and fan_label ~= nil then
       return "HVAC · " .. fan_n, "#34D399", "ac_unit"
     end
@@ -1282,7 +1286,7 @@ local function compute_hvac(sv)
   end
   if fan_active and fan_label ~= nil then
     if aux_heat_on then
-      return T("Heat fan") .. " · " .. fan_n, "#FB923C", "air"
+      return T("Heat fan") .. " · " .. fan_n, "#FB923C", "air", "heat"
     end
     return fan_label, "#FBBF24", "air"
   end

@@ -222,6 +222,7 @@ local READ_VARS = {
   "hybrid_true",
   "antrieb_hybrid_mode",
   "engine_n_HYBRID",
+  "e_motor_on",
   "fanheater_t_target",
   "cabinair_Vrate_fanheater",
 }
@@ -840,6 +841,7 @@ local function step_hvac_physics(dt)
   local cool_avail = 1.0
   if not ST.is_ev then
     local eng_running = ((v.engine_on or 0) > 0.5) or ((v.engine_n or 0) > CFG.ENG_MIN_RPM)
+      or (v.e_motor_on or 0) > 0.5   -- hybrid: the diesel stops at the bus stop, the electric motor keeps the compressor going
     cool_avail = eng_running and 1.0 or 0.0
   end
 

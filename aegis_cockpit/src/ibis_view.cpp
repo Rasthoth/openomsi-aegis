@@ -76,6 +76,14 @@ std::vector<IbisCell> ibisCells(const CockpitFrame& f, size_t& half) {
     return cells;
 }
 
+std::string naviDest(const CockpitFrame& f) {
+    if (!f.slow.dest.empty()) return f.slow.dest;
+    std::string s = blank(f.ibisData.to) || !f.ibisData.duty ? "" : trim(f.ibisData.to);
+    size_t i = 0;
+    for (int n = 0; i < s.size() && n < 24; ++n) do ++i; while (i < s.size() && (s[i] & 0xC0) == 0x80);   // 24 letters are enough for the sign
+    return trim(s.substr(0, i));
+}
+
 // draw welcome + briefing
 void drawIbisView(Gfx& g, const CockpitFrame& f, const Scene& s, const LineAt& lineAt, bool trace, float inset) {
     hello(g, s, lineAt(CX));

@@ -374,7 +374,8 @@ void Navi::pistStart(Gfx& g, const CockpitFrame& f, float cx, float by) {
     std::vector<IbisCell> cells = ibisCells(f, half);
     std::string line, dest;
     for (auto& c : cells) { if (c.kind == 'L') line = c.v; if (c.kind == 'D') dest = c.v; if (c.kind == 'N') dest = c.v; }
-    if (!f.slow.dest.empty() && !line.empty()) dest = f.slow.dest;
+    const std::string name = naviDest(f);
+    if (!name.empty() && !line.empty()) dest = name;
     sign(line, dest);
     std::erase_if(cells, [](const IbisCell& c) { return c.kind == 'W' || c.kind == 'N'; });
     const float in = c_ - 1.5f, room = hx ? 560 : 640, pt = std::min(3.1f, room / sign_.w), W = sign_.w * pt, T = now_, fadeAll = smooth(0, 1, slide_);
@@ -408,7 +409,19 @@ void Navi::pistStart(Gfx& g, const CockpitFrame& f, float cx, float by) {
         const float dy = (1 - on1) * 9 - of * 8 * vy, wave = 4 * on1 * (1 - on1), size = 23 * std::min(1.f, 126 / std::max(1.f, wid(g, c.v, 23, 600)));
         const bool typed = c.kind == 'I';
         led(g, x, y - 7 + dy, 2.4f, typed ? pal.main : pal.white, a, typed ? 0.7f + 0.6f * std::sin(T * 4) : 0.35f + wave * 1.6f);
-        txt(g, c.v, x + 11, y + dy, std::max(size, 13.f), 600, kInk, a, LEFT, 128);
+        if (size < 13) {                                          // too long for one line: two small ones, cut where both are shortest
+            size_t cut = 0;
+            float best = 1e9f;
+            for (size_t k = c.v.find(' '); k != std::string::npos; k = c.v.find(' ', k + 1)) {
+                const float w = std::max(wid(g, c.v.substr(0, k), 13, 600), wid(g, c.v.substr(k + 1), 13, 600));
+                if (w < best) { best = w; cut = k; }
+            }
+            if (cut) {
+                const float s2 = std::clamp(13 * 130 / best, 11.f, 13.f);
+                txt(g, c.v.substr(0, cut), x + 11, y - 11 + dy, s2, 600, kInk, a, LEFT, 131);
+                txt(g, c.v.substr(cut + 1), x + 11, y + 2.5f + dy, s2, 600, kInk, a, LEFT, 131);
+            } else txt(g, c.v, x + 11, y + dy, 13, 600, kInk, a, LEFT, 128);
+        } else txt(g, c.v, x + 11, y + dy, size, 600, kInk, a, LEFT, 128);
         txt(g, c.l, x + 11, y + 17 + dy, 13.5f, 400, kSoft, a, LEFT, 128);
     }
 }

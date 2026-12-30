@@ -845,6 +845,34 @@ function MX.ziel(hc, terminus, last_stop)
       if s > sim then best, sim = t, s end
     end
   end
+  -- a rare word of the terminus decides: "Perso BTHK - Hbf", last stop "Betriebshof Kranenburg" -> "Perso. Kranenburg".
+  -- every word of the entry has to be in the terminus or the last stop
+  if sim < 0.9 then
+    if not hc.words then
+      hc.words = {}
+      for i = 1, #hc.termini do
+        local seen = {}
+        for _, w in ipairs(get_norm(hc.termini[i].identifier).toks) do
+          if not seen[w] then seen[w], hc.words[w] = true, (hc.words[w] or 0) + 1 end
+        end
+      end
+    end
+    local in_a, in_b, pick, top = {}, {}, nil, 0.0
+    for _, w in ipairs(a.toks) do in_a[w] = true end
+    for _, w in ipairs(b.toks) do in_b[w] = true end
+    for i = 1, #hc.termini do
+      local t = hc.termini[i]
+      local toks, rare, last, all, v = get_norm(t.identifier).toks, false, false, not t.all_exit, 0.0
+      for _, w in ipairs(toks) do
+        if not (in_a[w] or in_b[w]) then all = false break end
+        if in_a[w] and not in_b[w] and #w >= 4 and hc.words[w] <= 4 then rare = true end
+        if in_b[w] and not in_a[w] and #w >= 4 then last = true end
+        v = v + 1.0 / hc.words[w]
+      end
+      if all and rare and last and v > top then pick, top = t, v end
+    end
+    if pick then return pick, false end
+  end
   if sim >= 0.6 then return best, false end
   return nil, false
 end

@@ -41,10 +41,10 @@ int fetch(const std::wstring& url, std::string& out) {
     return (int)code;
 }
 
-// "v0.10.1" -> 0, 10, 1
-bool numbers(const std::string& t, int (&v)[3]) {
-    v[0] = v[1] = v[2] = 0;
-    return sscanf(t.c_str() + (t[0] == 'v' || t[0] == 'V'), "%6d.%6d.%6d", &v[0], &v[1], &v[2]) >= 2;
+// "v0.10.1" -> 0, 10, 1, 0   the fourth number is for small fixes: 0.9.6.1
+bool numbers(const std::string& t, int (&v)[4]) {
+    v[0] = v[1] = v[2] = v[3] = 0;
+    return sscanf(t.c_str() + (t[0] == 'v' || t[0] == 'V'), "%6d.%6d.%6d.%6d", &v[0], &v[1], &v[2], &v[3]) >= 2;
 }
 
 // first line of the release notes that is not a heading, without the markdown signs
@@ -74,12 +74,13 @@ std::string quoted(const std::string& s) { std::string o = "\""; for (char c : s
 
 bool checkUpdate(const std::wstring& dir, const std::wstring& url) {
     std::string body, tag, text;
-    int have[3], got[3];
+    int have[4], got[4];
     const int code = fetch(url, body);
     Json j;
     const bool ok = code == 200 && Json::parse(body, j) && j.type == Json::Obj && numbers(j.s("tag_name"), got) && numbers(AEGIS_VERSION, have);
-    if (ok && std::lexicographical_compare(have, have + 3, got, got + 3)) {
+    if (ok && std::lexicographical_compare(have, have + 4, got, got + 4)) {
         tag = std::to_string(got[0]) + "." + std::to_string(got[1]) + "." + std::to_string(got[2]);
+        if (got[3]) tag += "." + std::to_string(got[3]);
         text = firstLine(j.s("body"));
     }
     omsi::writeAll(dir + L"\\update.json", "{\"have\":\"" AEGIS_VERSION "\",\"http\":" + std::to_string(code) + ",\"ok\":" + (ok ? "true" : "false") +

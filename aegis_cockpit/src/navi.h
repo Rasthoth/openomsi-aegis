@@ -129,3 +129,4 @@ private:
 struct IbisCell { std::string l, v; float cap; bool hot; char kind; };       // kind: L line, R route, D destination, B block, W direction, I driver, V device, T time, N no trip
 std::vector<IbisCell> ibisCells(const CockpitFrame& f, size_t& half);
 std::string naviMeters(float d);
+std::string naviDest(const CockpitFrame& f);          // name of the destination: what the bus shows, before the ibis is set the one of the trip
