@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Rasthoth
 """radio speech for polish, czech, hungarian, french and russian
 turkish, german and english live in aegis_audio.py and server.py (they also have the dry humour)
 

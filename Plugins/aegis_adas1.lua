@@ -1,5 +1,6 @@
 -- aegis_adas1.lua - new driver assist, version with ONE brain: only what is seen right now (bus path, solid things, traffic, people)
 -- SPDX-License-Identifier: GPL-3.0-or-later
+-- Copyright (C) 2026 Rasthoth
 -- made by tools/build_adas.py from tools/adas/, edit it there
 -- it only decides and tells aegis_adas, which does the sound, the brake and the hud. alone it does nothing
 -- key: Ctrl+Shift+F8 "that was wrong / missing", keeps the last 15 s in the data folder
@@ -18,14 +19,17 @@ local CFG = {
   MARGIN    = 0.08,      -- m, added on every side
   HORIZON   = 5.0,       -- s, moving things
   SMAX      = 60,        -- m, longest path we look at
+  CRAWL     = 1.6,       -- s, in a tight turn at walking speed: sound this long before we touch something that stands
   SLOW      = 25 / 3.6,  -- below this the driver is manoeuvring
   HOLD      = 0.35,      -- s, a level stays at least this long
   BOX_S     = 15,        -- s kept in the black box
-  BOX_FILES = 12,        -- oldest one is replaced
+  BOX_FILES = 24,        -- oldest one is replaced
   REACT     = 0.9,       -- s, until the driver does something
   SEEN      = 0.4,       -- s, a solid thing must stay in the way this long before we doubt the driver
   LATE      = 0.4,      -- m, he is this much beside the way the road takes after REACT
   PULL_IN   = 45 / 3.6,  -- faster than this nobody pulls into a stop
+  STEP_ON   = 0.5,       -- s, that much further somebody walks who goes to the kerb of a stop
+  STEP_IN   = 0.5,       -- m/s across our way, faster than this he really walks into the road
   CLOSE     = 0.35,      -- s behind another vehicle, less is far too close
   FAR       = 2.2,       -- s, no sound for a solid thing further away than this
   KEY_MARK  = "Ctrl+Shift+F8",
@@ -408,6 +412,24 @@ local function first_hit(p, L, skip, lim)
   end
 end
 
+-- a row of barriers, posts or fence parts beside the road: how flat do we meet it (rad), nil if it is a single thing
+local function graze(q, L, h)
+  local id, far, fx, fy, n, last = q[5].id, 0, 0, 0, 0, nil
+  if not id or q[5].park then return nil end
+  for j = 1, #L do
+    local w = L[j]
+    if w[5].id == id and w[5] ~= last then
+      last, n = w[5], n + 1
+      local dx, dy = w[8] - q[8], w[9] - q[9]
+      local d = dx * dx + dy * dy
+      if d > far and d < 200 then far, fx, fy = d, dx, dy end
+    end
+  end
+  if n < 4 or far < 16 then return nil end
+  local a = abs(wrap(atan(fx, fy) - h))
+  return min(a, pi - a)
+end
+
 -- smallest gap between the bus and the lines on the way, m
 local function clearance(p, L, way)
   local hw, y0, y1, best, side = BUS.hw, BUS.rear, BUS.front, 9, 0
@@ -497,6 +519,14 @@ local function meet(p, o, pos, v, a0, d, a, turning)
   end
 end
 
+-- we touch it right now
+local function touches(p, o)
+  local T, my = p.tail, (BUS.front + BUS.rear) / 2
+  if boxes(p.s[1] * my, p.c[1] * my, BUS.hw, (BUS.front - BUS.rear) / 2, p.s[1], p.c[1], o.lx0, o.ly0, o.hw, o.hl, o.s, o.c) then return true end
+  local m = T and (T.front + T.rear) / 2
+  return T and boxes(p.tx[1] + p.ts[1] * m, p.ty[1] + p.tc[1] * m, BUS.hw, (T.front - T.rear) / 2, p.ts[1], p.tc[1], o.lx0, o.ly0, o.hw, o.hl, o.s, o.c) or false
+end
+
 -- where a thing will be: straight on, or on its present curve
 local function run(o, t)
   if o.v <= 0.05 then return 0 end
@@ -570,6 +600,7 @@ local function look(e)
   local k0 = curve(e.steer)
   local helped = ST.helped and e.t < ST.helped           -- we brake ourselves right now, that says nothing about the driver
   local a0 = helped and 0 or clamp(e.a, -7, 1)
+  local aw = helped and 0 or clamp(e.aw or e.a, -7, 1)    -- the same for light and sound, see the taps in sense
   local smax = min(CFG.SMAX, sp * 1.7 + sp * sp / 4 + 3)
   local ds = max(0.25, smax / 45)
   local grate = max(0.05, abs(e.rate)) * (1 / BUS.wb) * (1 + (k0 * BUS.wb) ^ 2)
@@ -579,7 +610,7 @@ local function look(e)
   local back = abs(e.steer) > 0.008 and make_path(k0, 0.35 / BUS.wb, 0, v, smax, ds, tail) or hold
   local road = FS and FS.road and FS.road(to, ds, smax, tail, dir)
   local lv, why, ref = 0, nil, 0
-  local function stop_at(L) local s = way(sp, a0, L[1], L[2], 60); return s + 0.25 end
+  local function stop_at(L) local s = way(sp, L == CFG.LV[3] and a0 or aw, L[1], L[2], 60); return s + 0.25 end
   local own = a0 < -0.8 and sp * sp / (-2 * a0) + 0.4 or huge   -- the driver stops by himself after this
 
   -- solid things
@@ -628,16 +659,18 @@ local function look(e)
         local n = min(road.n, hold.n, floor(sp * CFG.REACT / ds) + 1)
         if abs((road.x[n] - hold.x[n]) * hold.c[n] - (road.y[n] - hold.y[n]) * hold.s[n]) > CFG.LATE then clear = false end
       end
+      -- a row along the road in an s bend: the wheel says little there, the road says more
+      if not clear and road and road.n * ds > s1 + 1 and s1 > 1.2 * sp and first_hit(road, L, skip) == nil and (graze(q1, L, hold.h[i1]) or 9) < 0.5 then clear = true end
       local asleep = steady and not clear and s1 < sp * min(CFG.FAR, CFG.REACT + dodge)
       if lvl >= 2 then
         local slow = sp < CFG.SLOW
         local hits = function(p) return p == hold or first_hit(p, L, skip) ~= nil end
-        -- can the driver still steer around it
+        -- can the driver still steer around it. once he is past it he straightens, what comes far behind it does not count
         local function away(delay, lat, rate)
           local lim_k = min(kmax, lat / max(1, sp * sp))
-          for sgn = -1, 1, 2 do
-            local g = sgn * lim_k
-            if first_hit(make_path(k0, rate / BUS.wb, g, v, max(4, min(smax, s1 + 8)), ds, tail), L, skip) == nil then return true end
+          for j = 1, slow and 2 or 5 do                -- all the way, half of it, or only straight on
+            local g = (j == 1 and -1 or j == 2 and 1 or j == 3 and -0.5 or j == 4 and 0.5 or 0) * lim_k
+            if first_hit(make_path(k0, rate / BUS.wb, g, v, max(4, min(smax, s1 + 8)), ds, tail), L, skip, not slow and s1 + max(2, 0.35 * sp) or nil) == nil then return true end
           end
           return false
         end
@@ -673,11 +706,11 @@ local function look(e)
         local lane = FS and FS.lane and FS.lane(o, to, head)
         local ahead = not o.ped and o.v > 1.5 and o.v < sp and y > BUS.front and abs(o.lh0) < 0.5
         local function lvl_on(p, pos)
-          if not meet(p, o, pos, sp, a0, 99, 0, turning) then return 0 end
+          if not meet(p, o, pos, sp, max(a0, aw), 99, 0, turning) then return 0 end
           local r, t0, s0 = 0, nil, nil
           for j = 1, 3 do
             local q = j == 3 and ahead and CFG.AHEAD or CFG.LV[j]
-            local t, s = meet(p, o, pos, sp, a0, q[1], q[2], turning)
+            local t, s = meet(p, o, pos, sp, j == 3 and a0 or aw, q[1], q[2], turning)
             if not t then break end
             r, t0, s0 = j, t, s
           end
@@ -703,12 +736,18 @@ local function look(e)
         if lvl >= 2 and o.ped and hold ~= on and lvl_on(on, straight) < 2 then lvl = 1 end
         -- in a bend our nose points at the pavement. when the way is free once the wheel goes back, a sound does until it gets close
         if lvl == 3 and o.ped and t > 1.1 and abs(e.steer) > 0.06 and hold ~= back and min(lvl_on(back, straight), (lvl_on(back, curved))) < 3 then lvl = 2 end
+        -- end of a turn: a car waits there facing us and the driver already takes the wheel back. same thing, the brake waits
+        if lvl == 3 and not o.ped and t > 1.1 and cos(o.lh0) < -0.5 and e.steer * e.rate < 0 and abs(e.rate) > 0.02 and hold ~= back and max(lvl_on(back, straight), (lvl_on(back, curved))) == 0 then lvl = 2 end
         -- people stand at the kerb of a stop and we pull in: the driver straightens at the last moment, so only when that is too late
         if lvl >= 2 and o.ped and AT_STOP[o.state or ""] and o.v < 0.6 and sp < CFG.PULL_IN and abs(e.steer) > 0.017 then
           local side = min(kmax, 3 / max(1, sp * sp))
           for sgn = -1, 1, 2 do
             if lvl >= 2 and not meet(make_path(k0, 1.2 / BUS.wb, sgn * side, v, smax, ds, tail), o, straight, sp, a0, 99, 0, turning) then lvl = 1 end
           end
+        end
+        -- he walks along the kerb to his stop and will wait there. no brake as long as we only hit him when he walks on and on
+        if lvl == 3 and o.ped and o.state == "to_bus" and sp < CFG.PULL_IN and abs(o.v * o.s) < CFG.STEP_IN then
+          if lvl_on(hold, function(q, u) return straight(q, min(u, CFG.STEP_ON)) end) < 3 then lvl = 2 end
         end
         if lane then
           -- every way it could take. all clear: take the warning back. all of them end in us: warn earlier
@@ -740,7 +779,18 @@ local function look(e)
             else o.close = nil end
           else o.close = nil end
         end
-        if sp < 1.4 and not o.ped then lvl = min(lvl, 1) end      -- we crawl, it drives past
+        if sp < 1.4 and not o.ped then
+          local all = lvl
+          lvl = min(lvl, 1)                                       -- we crawl, it drives past
+          -- it stands there and our side or tail swings into it, slow but sure. what we touch already is too late, let him get free
+          if o.v < 0.15 and turning and all >= 1 and not touches(hold, o) then
+            local k, q = lvl_on(on, straight)
+            if k >= 1 and t and q then
+              local c = max(t, q)
+              if c < 0.45 then lvl = 3 elseif c < CFG.CRAWL then lvl = 2 end
+            end
+          end
+        end
         if lvl > lv or (lvl == lv and lvl > 0 and (t or 9) < why.t) then
           lv = lvl
           local need = 3
@@ -788,6 +838,22 @@ local function sense(t)
     ST.a = ST.a + ((abs(e.v) - abs(ST.v)) / dt - ST.a) * f
   else ST.rate, ST.a = 0, 0 end
   ST.last, ST.steer, ST.v, e.rate, e.a = t, e.steer, e.v, ST.rate, ST.a
+  -- on the keyboard the brake is all or nothing, people tap it. between two taps the bus rolls, but the driver is braking:
+  -- then the average counts for the warnings. the brake itself always looks at the moment
+  local tap = ST.tap or { am = 0, t = -9, t0 = -9, t1 = -9 }
+  ST.tap = tap
+  if ST.helped and t < ST.helped then tap.am, tap.t, tap.t0, tap.t1, tap.on = 0, -9, -9, -9, true
+  elseif dt > 0 and dt < 0.5 then
+    local on = e.brk > 0.05
+    if on and not tap.on then
+      if t - tap.t > 1.2 then tap.am, tap.t0 = 0, -9 end
+      tap.t1, tap.t0 = tap.t0, t
+    end
+    if on then tap.t = t end
+    tap.on = on
+    tap.am = tap.am + (min(0, ST.a) - tap.am) * min(1, dt / 0.8)
+    if t - tap.t1 < 2.5 and t - tap.t < 0.6 then e.aw = max(tap.am, -3.5) end
+  end
   if BUS.tail then
     local tx, ty, _, _, _, _, gx, gy = call("body_frame", 1)
     if tx and gx then e.tail = { x = tx, y = ty, fx = gx, fy = gy } end
@@ -859,6 +925,19 @@ local function note(s)
   call("files.append", "events.txt", (type(d) == "string" and d or fmt("%.0f", ST.t)) .. "  " .. s .. "\n")
 end
 
+-- where the thing is now, seen from the front of the bus: degrees, left is minus. only for the picture
+local function bearing(e, w)
+  local x, y
+  if w.kind == "solid" or w.kind == "parked" then x, y = w.o and w.o.x, w.o and w.o.y
+  else for i = 1, #e.list do local o = e.list[i]; if o.id == w.id and (o.ped == true) == (w.kind == "person") then x, y = o.bx, o.by; break end end end
+  if type(x) ~= "number" or type(y) ~= "number" then return nil end
+  local n, dx, dy = math.sqrt(e.fx ^ 2 + e.fy ^ 2), x - e.x, y - e.y
+  if n < 0.1 then return nil end
+  local lat, lon = (dx * e.fy - dy * e.fx) / n, (dx * e.fx + dy * e.fy) / n
+  if e.v < 0 then return nil end                         -- going back: it is behind us
+  return math.deg(math.atan(lat, math.max(2, lon - BUS.front + 2)))
+end
+
 -- ---- main loop ----
 local function tick()
   local t = call("util.now") or os.clock()
@@ -879,8 +958,9 @@ local function tick()
     for k, o in pairs(MV) do if t - o.t > 5 then MV[k] = nil end end
   end
   if FS then
-    if t - (FS.sent or -9) >= 0.2 then FS.sent = t; FS.send(e) end
-    if t - (FS.read or -9) >= 0.1 then FS.read = t; FS.hear(call("files.read", "hints.txt"), t) end
+    -- ask, and read the answer a bit later. never both in one frame
+    if t - (FS.sent or -9) >= 0.2 then FS.sent = t; FS.send(e)
+    elseif FS.read ~= FS.sent and t - FS.sent >= 0.08 then FS.read = FS.sent; FS.hear(call("files.read", "hints.txt"), t); FS.tell(t) end
   end
   if OB.ok then
     if OB.cap and t - (PK.t or -9) >= 1 then PK.t = t; park_step(e.x, e.y) end
@@ -895,7 +975,7 @@ local function tick()
   if r >= (ST.ref or 0) then ST.ref, ST.reft = r, t elseif t - ST.reft > CFG.HOLD then ST.ref, ST.reft = r, t end
   -- aegis_adas does the sound, the brake and the hud
   local y = ST.lvl > 0 and ST.why or {}
-  call("plugin.send", "aegis_adas", "adas_brain", { n = BRAIN.n, lvl = ST.lvl, ref = BRAIN.ref and ST.ref or nil, kind = y.kind, id = y.id, d = y.d, t = y.t, need = y.need })
+  call("plugin.send", "aegis_adas", "adas_brain", { n = BRAIN.n, lvl = ST.lvl, ref = BRAIN.ref and ST.ref or nil, kind = y.kind, id = y.id, d = y.d, t = y.t, need = y.need, dir = y.kind and bearing(e, y) or nil })
   if ST.lvl >= 2 and before < 2 then
     local w = ST.why or {}
     ST.warned = t
@@ -905,6 +985,7 @@ local function tick()
   local n = floor(CFG.BOX_S / CFG.DT)
   ST.rn = ST.rn % n + 1
   ST.ring[ST.rn] = pack_frame(e)
+  if ST.box_at and t >= ST.box_at then ST.box_at = nil; box_write("brake") end
   local ms = (os.clock() - c0) * 1000
   ST.ms, ST.looks, ST.msmax = ST.ms + ms, ST.looks + 1, max(ST.msmax, ms)
   if ST.looks >= 6000 then
@@ -929,6 +1010,7 @@ call("on", "message", function(_, topic, data)
     set_shift(clamp(tonumber(data.shift) or 0, -0.5, 1))
     ST.helped = data.helped and ST.t + 0.6 or nil
   elseif topic == "cockpit" and type(data) == "table" and FS then FS.port = tonumber(data.port) or FS.port
+  elseif topic == "adas_box" then ST.box_at = ST.box_at or (ST.t or 0) + 4 + BRAIN.n * 0.3      -- a bit later, so what came after is in it too
   elseif topic == "adas_mark" then note("marked by the driver, level " .. ST.lvl); box_write("mark") end
 end)
 call("on", "vehicle", function() BUS.file, BUS.tail, ST.last, MV = nil, nil, nil, {} end)

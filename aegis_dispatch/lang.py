@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Rasthoth
 """texts of the server in all languages. source: lang/strings.txt, lang.json is made by tools/build_lang.py"""
 
 import json

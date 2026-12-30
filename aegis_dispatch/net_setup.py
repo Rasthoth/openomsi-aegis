@@ -1,8 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Rasthoth
 """finds free ports and folders by itself, nothing here is tied to one pc
 the lua plugin and the cockpit read the result from server.json"""
 
 import json
+import mmap
 import os
 import re
 import socket
@@ -86,12 +88,54 @@ def saved_language(default=None):
     return default
 
 
+class LiveFile:
+    """a small json file that changes all the time and is read by the game plugins
+    it stays open and is changed in memory. a file that is replaced again and again makes the reader wait for the
+    virus scanner, and then the whole game waits. the counters at both ends differ if somebody reads while we write"""
+
+    def __init__(self, path, size=16384):
+        self.path, self.size, self.map, self.n = Path(path), size, None, int(time.time()) % 100000000
+
+    def _open(self, need):
+        size = self.size
+        while size < need:
+            size *= 2
+        if self.map is not None and size == self.size:
+            return
+        self.close()
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with open(self.path, "a+b"):
+            pass
+        with open(self.path, "r+b") as f:
+            f.truncate(size)
+            self.map = mmap.mmap(f.fileno(), size)
+        self.size = size
+
+    def write(self, data):
+        body = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode("utf-8")[1:-1]
+        self.n += 1
+        num = b"%010d" % self.n
+        head, tail = b'{"sq":"' + num + b'",', b'"sq2":"' + num + b'"}'
+        self._open(len(head) + len(body) + 1 + len(tail))
+        # end first, start last: a reader goes from the start to the end
+        end = self.size - len(tail)
+        self.map[end:self.size] = tail
+        self.map[len(head):end] = (body + b",").ljust(end - len(head))
+        self.map[:len(head)] = head
+
+    def close(self):
+        if self.map is not None:
+            self.map.close()
+            self.map = None
+
+
 class ServerFile:
     """server.json: tells the plugin and the cockpit which ports we got"""
 
     def __init__(self):
         self.dirs = [p / "aegis_dispatch.data" for p in plugin_dirs()]
         self.info = {}
+        self.files = {}
 
     def add_dir(self, path):
         p = Path(path)
@@ -117,15 +161,14 @@ class ServerFile:
     def write(self, alive):
         if not self.info:
             return
-        text = json.dumps({**self.info, "alive": bool(alive), "ts": round(time.time(), 1), "pid": os.getpid()})
+        info = {**self.info, "alive": bool(alive), "ts": round(time.time(), 1), "pid": os.getpid()}
         for d in self.dirs:
             try:
-                d.mkdir(parents=True, exist_ok=True)
-                tmp = d / "server.json.tmp"
-                tmp.write_text(text, encoding="utf-8")
-                os.replace(tmp, d / "server.json")
-            except OSError:
-                pass        # someone reads it right now, next time
+                if d not in self.files:
+                    self.files[d] = LiveFile(d / "server.json", 1024)
+                self.files[d].write(info)
+            except (OSError, ValueError):
+                pass        # next time
 
 
 def steam_omsi_dirs():

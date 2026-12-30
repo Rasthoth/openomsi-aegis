@@ -1,5 +1,5 @@
 #pragma once
-#include "style.h"
+#include "navi.h"
 #include <d3d11.h>
 #include <dcomp.h>
 #include <dxgi1_3.h>
@@ -15,13 +15,18 @@ public:
     HRESULT draw(const CockpitFrame& f, const HudView& v, double& drawMs);
     // draws without presenting, returns 32 bit BGRA (premultiplied) pixels
     HRESULT snapshot(const CockpitFrame& f, const HudView& v, std::vector<uint32_t>& px);
+    // > 0: draw only this warning (style.h drawAlert) instead of the cockpit
+    void    setAlert(int kind) { alert_ = kind; }
+    // true: the navigation (navi.h) is drawn instead of the cockpit
+    void    setNavi(bool on) { naviOn_ = on; }
+    Navi    navi;
     // moves the scene, called every round even when hidden
     void    step(const CockpitFrame& f);
     // old style fades out, new one comes in. at once if the cockpit is not visible
     void    setStyle(const std::string& name);
     const char* style() const { return style_->name(); }
     bool    visible() const { return choreo_.visible(); }
-    bool    busy() const { return choreo_.busy() || swap_ < 1; }
+    bool    busy() const { return naviOn_ ? navi.busy() : choreo_.busy() || swap_ < 1; }
     double  gpuMs() const { return gpuMs_; }           // last gpu time, -1 = none
     const std::wstring& gpu() const { return gpu_; }
 private:
@@ -32,6 +37,8 @@ private:
     std::unique_ptr<ICockpitStyle> style_;
     Choreo choreo_;
     std::string next_;                                 // style waiting for the change
+    int   alert_ = 0;
+    bool  naviOn_ = false;
     float swap_ = 1, last_ = -1;                       // 0..1 style change: old one fades until 0.35, then the new one appears
     Gfx gfx_;
     Com<ID3D11Device> d3d_;

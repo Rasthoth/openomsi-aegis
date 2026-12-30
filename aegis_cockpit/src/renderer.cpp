@@ -131,42 +131,51 @@ void Renderer::step(const CockpitFrame& f) {
 // paint one frame
 HRESULT Renderer::paint(const CockpitFrame& f, const HudView& v, ID2D1Bitmap1* out) {
     // scale that fits the screen, compact shrinks to the bottom center
-    const float k = std::min(w_ / kDesignW, h_ / (kDesignH + kDesignTop)) * lerp(1, 0.82f, f.compact);
-    const float ox = std::floor((w_ - kDesignW * k) / 2 + 0.5f), oy = std::floor(h_ - kDesignH * k + 0.5f);
+    const bool top = alert_ > 0 && !naviOn_;
+    const bool nav = naviOn_;
+    const NaviBox nb = navi.box();
+    const float k = nav ? w_ / nb.w : top ? std::min(w_ / kAlertW, h_ / kAlertH) : std::min(w_ / kDesignW, h_ / (kDesignH + kDesignTop)) * lerp(1, 0.82f, f.compact);
+    const float ox = nav ? -nb.x * k : std::floor((w_ - (top ? kAlertW : kDesignW) * k) / 2 + 0.5f), oy = nav ? -nb.y * k : top ? 0.f : std::floor(h_ - kDesignH * k + 0.5f);
     const auto base = D2D1::Matrix3x2F::Scale(k, k) * D2D1::Matrix3x2F::Translation(ox, oy);
     const D2D1_COLOR_F none = D2D1::ColorF(0, 0, 0, 0);
     const Scene& s = choreo_.scene();
     CockpitFrame c = f;
     c.fade = v.alpha * (next_.empty() ? smooth(0.35f, 1, swap_) : 1 - smooth(0, 0.35f, swap_));
     c.enter = next_.empty() ? smooth(0.35f, 1, swap_) : 1;
+    if (top || nav) { c.fade = v.alpha; c.enter = 1; }
+    auto content = [&] { if (nav) navi.draw(gfx_, c); else if (top) drawAlert(gfx_, c, alert_); else style_->draw(gfx_, c, s); };
     dc_->BeginDraw();
     dc_->SetTarget(ink_.Get());
     dc_->Clear(none);
     gfx_.begin(base);
     gfx_.light = false;
-    style_->draw(gfx_, c, s);
+    content();
     dc_->SetTarget(light_.Get());
     dc_->SetTransform(D2D1::Matrix3x2F::Identity());
     dc_->Clear(none);
     gfx_.begin(base * D2D1::Matrix3x2F::Scale(0.5f, 0.5f));
     gfx_.light = true;
-    style_->draw(gfx_, c, s);
+    content();
     gfx_.light = false;
 
     dc_->SetTarget(out);
     dc_->SetTransform(D2D1::Matrix3x2F::Identity());
     dc_->Clear(none);
     gfx_.begin(base);
-    style_->ambient(gfx_, c, s);
+    if (!top && !nav) style_->ambient(gfx_, c, s);
     dc_->SetTransform(D2D1::Matrix3x2F::Identity());
+    // after the start only the middle of the window is used, the rest costs nothing then
+    const NaviBox np = navi.part();
+    if (nav) dc_->PushAxisAlignedClip(D2D1::RectF(std::floor(np.x * k + ox), std::floor(np.y * k + oy), std::ceil((np.x + np.w) * k + ox), std::ceil((np.y + np.h) * k + oy)), D2D1_ANTIALIAS_MODE_ALIASED);
     // clear glass: less ambient shadow, stronger text shadow
     far_->SetValue(D2D1_SHADOW_PROP_BLUR_STANDARD_DEVIATION, 4.6f * k);
     far_->SetValue(D2D1_SHADOW_PROP_COLOR, D2D1::Vector4F(0, 0, 0, 1));
     near_->SetValue(D2D1_SHADOW_PROP_BLUR_STANDARD_DEVIATION, 1.05f * k);
-    near_->SetValue(D2D1_SHADOW_PROP_COLOR, D2D1::Vector4F(0, 0, 0, lerp(0.72f, 0.95f, f.glass)));
+    near_->SetValue(D2D1_SHADOW_PROP_COLOR, D2D1::Vector4F(0, 0, 0, nav ? 0.9f : lerp(0.72f, 0.95f, f.glass)));
     dc_->DrawImage(far_.Get());
     dc_->DrawImage(far_.Get());
     dc_->DrawImage(near_.Get(), D2D1::Point2F(0, std::floor(k * 0.5f + 0.5f)));
+    if (nav) dc_->DrawImage(near_.Get());                    // it has no glass behind it, thin lines need more in front of a bright sky
     bloom_->SetValue(D2D1_GAUSSIANBLUR_PROP_STANDARD_DEVIATION, 2.7f * k);
     bloom_->SetValue(D2D1_GAUSSIANBLUR_PROP_BORDER_MODE, D2D1_BORDER_MODE_SOFT);
     dc_->SetTransform(D2D1::Matrix3x2F::Scale(2, 2));
@@ -174,8 +183,9 @@ HRESULT Renderer::paint(const CockpitFrame& f, const HudView& v, ID2D1Bitmap1* o
     dc_->DrawImage(bloom_.Get(), D2D1_INTERPOLATION_MODE_LINEAR);
     dc_->SetTransform(D2D1::Matrix3x2F::Identity());
     dc_->DrawImage(ink_.Get());
+    if (nav) dc_->PopAxisAlignedClip();
     gfx_.begin(base);
-    if (v.diag) {
+    if (v.diag && !top && !nav) {
         gfx_.alpha = 1;
         std::string s = sfmt("%.0f / %d FPS   \u00b7   CPU %.2f ms   \u00b7   GPU %.2f ms   \u00b7   frame max %.0f ms", v.fps, v.target, v.drawMs, v.gpuMs, v.frameMaxMs);
         if (v.checks) s += sfmt("   \u00b7   HUD diff %u / %u", v.diffs, v.checks);

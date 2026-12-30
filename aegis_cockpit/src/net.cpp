@@ -96,6 +96,12 @@ void Net::handle(const std::string& m, Shared* sh) {
     {
         std::lock_guard<std::mutex> lk(sh->mx);
         if (!ok) { ++sh->tel.bad; return; }
+        if (j.s("src") == "nav") {                    // aegis_navi.lua
+            auto& n = sh->tel.navi;
+            n.on = j.i("on") != 0; n.style = std::clamp(j.i("style", 1), 0, 1); n.pos = std::clamp(j.i("pos", 4), 0, 5);
+            n.size = std::clamp(j.n("size", 1), 0.5, 1.5); n.day = j.i("day"); n.night = j.i("night", 6); n.sun = j.n("sun", NAN); n.ms = now;
+            return;
+        }
         const int src = sh->tel.apply(j, now);
         // the check compares with the turkish texts of the old panels
         if (langIs("tr") && now - sh->link.langMs > 3000) sh->ver.onPacket(sh->tel, src, j, news);
@@ -105,6 +111,7 @@ void Net::handle(const std::string& m, Shared* sh) {
             const std::string t = j.s("t");
             if (t == "hb") {
                 L.everHb = true;
+                if (L.paused) sh->tel.navi.ms = now;     // its next packet may come a second after ours
                 L.paused = false;                    // no heartbeat while the game is paused
                 L.lastHbMs = now;
                 ++L.hbCount;
@@ -113,12 +120,14 @@ void Net::handle(const std::string& m, Shared* sh) {
                 L.glass = j.b("glass");
                 L.look = j.i("look");
                 L.style = j.i("style", -1);
+                L.alert = std::clamp(j.i("alert"), 0, 2);
+                L.alertY = j.n("alert_y", -1);
                 L.record = j.b("rec");
                 L.vehicle = j.s("veh");
                 const std::string lang = j.s("lang");
                 if (!lang.empty() && lang != langCode() && setLang(lang)) L.langMs = now;
             } else if (t == "pause")  { L.paused = true; }
-            else if (t == "resume")   { L.paused = false; L.lastHbMs = now; }
+            else if (t == "resume")   { L.paused = false; L.lastHbMs = sh->tel.navi.ms = now; }
             else if (t == "shutdown") { L.shutdown = true; }
         }
     }

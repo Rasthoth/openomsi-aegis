@@ -1,5 +1,6 @@
 -- aegis_settings.lua - one menu for all AEGIS plugins: language, keys, connections, web map address
 -- SPDX-License-Identifier: GPL-3.0-or-later
+-- Copyright (C) 2026 Rasthoth
 -- key: Alt+L opens/closes it, there is also a line in the pause menu
 -- every plugin gets the language as an "aegis_lang" message, on change and every 2 s
 -- they answer with "aegis_state" so the menu can show what is running
@@ -13,13 +14,13 @@ local I18N = { cur = "en", list = { "en", "tr", "de", "pl", "cs", "hu", "fr", "r
   dec = { en = ".", tr = ",", de = ",", pl = ",", cs = ",", hu = ",", fr = ",", ru = "," },
   game = { ENG = "en", TUR = "tr", DEU = "de", GER = "de", POL = "pl", CZE = "cs", CES = "cs", HUN = "hu", FRA = "fr", FRE = "fr", RUS = "ru" },
   t = {
-    tr = { ["AEGIS language and settings"] = "AEGIS dil ve ayarlar", ["Game / bus"] = "Oyun / otobüs", ["Plugin"] = "Eklenti", ["%d AEGIS keys are also used elsewhere. Menu: %s"] = "%d AEGIS tuşu başka yerde de kullanılıyor. Menü: %s", ["Keys"] = "Tuşlar", ["Running"] = "Çalışıyor", ["Not running"] = "Çalışmıyor", ["Settings"] = "Ayarlar", ["Language"] = "Dil", ["Same as the game"] = "Oyunla aynı", ["Applies to all AEGIS plugins at once"] = "Bütün AEGIS eklentilerinde hemen değişir", ["Change keys"] = "Tuşları değiştir", ["%d keys are used twice"] = "%d tuş çakışıyor", ["All shortcuts: %s"] = "Bütün kısayollar: %s", ["Connections"] = "Bağlantılar", ["Cockpit"] = "Kokpit", ["Music"] = "Müzik", ["Web map"] = "Web haritası", ["Start start_dispatch.bat for the web map and the voice"] = "Web haritası ve sesli telsiz için start_dispatch.bat'ı çalıştır", ["Back"] = "Geri", ["These plugins are not running"] = "Bu eklentiler çalışmıyor", ["%s is already used"] = "%s zaten kullanılıyor", ["Both would react to this key."] = "Bu tuşa ikisi birden tepki verir.", ["Other key"] = "Başka tuş", ["Use it anyway"] = "Yine de kullan", ["Cancel"] = "Vazgeç", ["Press the new key, Esc cancels"] = "Yeni tuşa bas, Esc vazgeçer", ["Hold Ctrl, Shift or Alt for a combination. The game hears the key too."] = "Birleşik tuş için Ctrl, Shift ya da Alt'ı basılı tut. Tuşu oyun da duyar.", ["Default: %s"] = "Varsayılan: %s", ["No key"] = "Tuş yok", ["Yellow keys are used twice. Click one to see where."] = "Sarı tuşlar çakışıyor. Nerede olduğunu görmek için tıkla.", ["Click a key to change it."] = "Değiştirmek için bir tuşa tıkla.", ["The game does not tell its keys, only the others are checked."] = "Oyun kendi tuşlarını vermedi, yalnızca diğerleri denetleniyor.", ["Other plugins are not checked, the cockpit is not running."] = "Diğer eklentiler denetlenmedi, kokpit çalışmıyor.", ["Reset all keys"] = "Bütün tuşları sıfırla", ["Cockpit and dispatch radio"] = "Kokpit ve telsiz", ["Driver assistants"] = "Sürüş asistanları", ["Climate control"] = "İklimlendirme", ["Radio and music"] = "Radyo ve müzik", ["Game menu"] = "Oyun menüsü", ["Fullscreen on / off"] = "Tam ekran aç / kapat", ["Closes the game"] = "Oyunu kapatır", ["Switches the window"] = "Pencere değiştirir", ["Quick save"] = "Hızlı kayıt", ["Save the situation"] = "Durumu kaydet", ["Pause"] = "Duraklat", ["Hide the interface"] = "Arayüzü gizle", ["Start the bus"] = "Otobüsü çalıştır", ["Navigator"] = "Navigasyon", ["City map"] = "Şehir haritası", ["Information bar"] = "Bilgi çubuğu", ["Timetable"] = "Sefer tarifesi", ["Mirror panels"] = "Ayna panelleri", ["Mouse steering"] = "Fareyle direksiyon", ["Get up / leave the bus"] = "Kalk / otobüsten in", ["Sit down"] = "Otur", ["Flashlight"] = "El feneri", ["Voice chat"] = "Sesli sohbet", ["Chat"] = "Sohbet", ["Developer tools"] = "Geliştirici araçları", ["Driving with W A S D"] = "W A S D ile sürüş", ["Language and settings menu"] = "Dil ve ayar menüsü" },
-    de = { ["AEGIS language and settings"] = "AEGIS Sprache und Einstellungen", ["Game / bus"] = "Spiel / Bus", ["%d AEGIS keys are also used elsewhere. Menu: %s"] = "%d AEGIS-Tasten sind auch anderswo belegt. Menü: %s", ["Keys"] = "Tasten", ["Running"] = "Läuft", ["Not running"] = "Läuft nicht", ["Settings"] = "Einstellungen", ["Language"] = "Sprache", ["Same as the game"] = "Wie im Spiel", ["Applies to all AEGIS plugins at once"] = "Gilt sofort für alle AEGIS-Plugins", ["Change keys"] = "Tasten ändern", ["%d keys are used twice"] = "%d Tasten sind doppelt belegt", ["All shortcuts: %s"] = "Alle Tastenkürzel: %s", ["Connections"] = "Verbindungen", ["Music"] = "Musik", ["Web map"] = "Web-Karte", ["Start start_dispatch.bat for the web map and the voice"] = "Für Web-Karte und Sprache start_dispatch.bat starten", ["Back"] = "Zurück", ["These plugins are not running"] = "Diese Plugins laufen nicht", ["%s is already used"] = "%s ist schon belegt", ["Both would react to this key."] = "Beide würden auf diese Taste reagieren.", ["Other key"] = "Andere Taste", ["Use it anyway"] = "Trotzdem", ["Cancel"] = "Abbrechen", ["Press the new key, Esc cancels"] = "Neue Taste drücken, Esc bricht ab", ["Hold Ctrl, Shift or Alt for a combination. The game hears the key too."] = "Für Kombinationen Strg, Umschalt oder Alt halten. Das Spiel hört die Taste auch.", ["Default: %s"] = "Standard: %s", ["No key"] = "Keine Taste", ["Yellow keys are used twice. Click one to see where."] = "Gelbe Tasten sind doppelt belegt. Klicken zeigt wo.", ["Click a key to change it."] = "Zum Ändern eine Taste anklicken.", ["The game does not tell its keys, only the others are checked."] = "Das Spiel nennt seine Tasten nicht, nur die anderen werden geprüft.", ["Other plugins are not checked, the cockpit is not running."] = "Andere Plugins werden nicht geprüft, das Cockpit läuft nicht.", ["Reset all keys"] = "Alle Tasten zurücksetzen", ["Cockpit and dispatch radio"] = "Cockpit und Funk", ["Driver assistants"] = "Fahrassistenten", ["Climate control"] = "Klimatisierung", ["Radio and music"] = "Radio und Musik", ["Game menu"] = "Spielmenü", ["Fullscreen on / off"] = "Vollbild ein / aus", ["Closes the game"] = "Schließt das Spiel", ["Switches the window"] = "Wechselt das Fenster", ["Quick save"] = "Schnellspeichern", ["Save the situation"] = "Situation speichern", ["Hide the interface"] = "Oberfläche ausblenden", ["Start the bus"] = "Bus starten", ["City map"] = "Stadtplan", ["Information bar"] = "Infoleiste", ["Timetable"] = "Fahrplan", ["Mirror panels"] = "Spiegelfenster", ["Mouse steering"] = "Maussteuerung", ["Get up / leave the bus"] = "Aufstehen / aussteigen", ["Sit down"] = "Hinsetzen", ["Flashlight"] = "Taschenlampe", ["Voice chat"] = "Sprachchat", ["Developer tools"] = "Entwicklerwerkzeuge", ["Driving with W A S D"] = "Fahren mit W A S D", ["Language and settings menu"] = "Sprache und Einstellungen" },
-    pl = { ["AEGIS language and settings"] = "AEGIS język i ustawienia", ["Game / bus"] = "Gra / autobus", ["Plugin"] = "Wtyczka", ["%d AEGIS keys are also used elsewhere. Menu: %s"] = "Klawisze AEGIS użyte też gdzie indziej: %d. Menu: %s", ["Keys"] = "Klawisze", ["Running"] = "Działa", ["Not running"] = "Nie działa", ["Settings"] = "Ustawienia", ["Language"] = "Język", ["Same as the game"] = "Jak w grze", ["Applies to all AEGIS plugins at once"] = "Działa od razu we wszystkich wtyczkach AEGIS", ["Change keys"] = "Zmień klawisze", ["%d keys are used twice"] = "Klawisze użyte podwójnie: %d", ["All shortcuts: %s"] = "Wszystkie skróty: %s", ["Connections"] = "Połączenia", ["Cockpit"] = "Kokpit", ["Music"] = "Muzyka", ["Web map"] = "Mapa w przeglądarce", ["Start start_dispatch.bat for the web map and the voice"] = "Mapa i głos: uruchom start_dispatch.bat", ["Back"] = "Wstecz", ["These plugins are not running"] = "Te wtyczki nie działają", ["%s is already used"] = "%s jest już zajęty", ["Both would react to this key."] = "Oba zareagują na ten klawisz.", ["Other key"] = "Inny klawisz", ["Use it anyway"] = "Użyj mimo to", ["Cancel"] = "Anuluj", ["Press the new key, Esc cancels"] = "Naciśnij nowy klawisz, Esc anuluje", ["Hold Ctrl, Shift or Alt for a combination. The game hears the key too."] = "Przytrzymaj Ctrl, Shift lub Alt. Gra też słyszy ten klawisz.", ["Default: %s"] = "Domyślny: %s", ["No key"] = "Brak", ["Yellow keys are used twice. Click one to see where."] = "Żółte klawisze są zajęte podwójnie. Kliknij, aby zobaczyć gdzie.", ["Click a key to change it."] = "Kliknij klawisz, aby go zmienić.", ["The game does not tell its keys, only the others are checked."] = "Gra nie podaje swoich klawiszy, sprawdzane są tylko inne.", ["Other plugins are not checked, the cockpit is not running."] = "Inne wtyczki nie są sprawdzane, kokpit nie działa.", ["Reset all keys"] = "Resetuj wszystkie klawisze", ["Cockpit and dispatch radio"] = "Kokpit i radiotelefon", ["Driver assistants"] = "Asystenci jazdy", ["Climate control"] = "Klimatyzacja", ["Radio and music"] = "Radio i muzyka", ["Game menu"] = "Menu gry", ["Fullscreen on / off"] = "Pełny ekran wł. / wył.", ["Closes the game"] = "Zamyka grę", ["Switches the window"] = "Przełącza okno", ["Quick save"] = "Szybki zapis", ["Save the situation"] = "Zapisz sytuację", ["Pause"] = "Pauza", ["Hide the interface"] = "Ukryj interfejs", ["Start the bus"] = "Uruchom autobus", ["Navigator"] = "Nawigator", ["City map"] = "Mapa miasta", ["Information bar"] = "Pasek informacji", ["Timetable"] = "Rozkład jazdy", ["Mirror panels"] = "Panele lusterek", ["Mouse steering"] = "Sterowanie myszą", ["Get up / leave the bus"] = "Wstań / wysiądź", ["Sit down"] = "Usiądź", ["Flashlight"] = "Latarka", ["Voice chat"] = "Czat głosowy", ["Chat"] = "Czat", ["Developer tools"] = "Narzędzia deweloperskie", ["Driving with W A S D"] = "Jazda klawiszami W A S D", ["Language and settings menu"] = "Język i ustawienia" },
-    cs = { ["AEGIS language and settings"] = "AEGIS jazyk a nastavení", ["Game / bus"] = "Hra / autobus", ["%d AEGIS keys are also used elsewhere. Menu: %s"] = "Klávesy AEGIS použité i jinde: %d. Menu: %s", ["Keys"] = "Klávesy", ["Running"] = "Běží", ["Not running"] = "Neběží", ["Settings"] = "Nastavení", ["Language"] = "Jazyk", ["Same as the game"] = "Jako ve hře", ["Applies to all AEGIS plugins at once"] = "Platí ihned pro všechny pluginy AEGIS", ["Change keys"] = "Změnit klávesy", ["%d keys are used twice"] = "Klávesy použité dvakrát: %d", ["All shortcuts: %s"] = "Všechny zkratky: %s", ["Connections"] = "Připojení", ["Cockpit"] = "Kokpit", ["Music"] = "Hudba", ["Web map"] = "Webová mapa", ["Start start_dispatch.bat for the web map and the voice"] = "Mapa a hlas: spusťte start_dispatch.bat", ["Back"] = "Zpět", ["These plugins are not running"] = "Tyto pluginy neběží", ["%s is already used"] = "%s je již použito", ["Both would react to this key."] = "Na tuto klávesu by reagovalo obojí.", ["Other key"] = "Jiná klávesa", ["Use it anyway"] = "Přesto použít", ["Cancel"] = "Zrušit", ["Press the new key, Esc cancels"] = "Stiskněte novou klávesu, Esc zruší", ["Hold Ctrl, Shift or Alt for a combination. The game hears the key too."] = "Pro kombinaci držte Ctrl, Shift nebo Alt. Hra klávesu také slyší.", ["Default: %s"] = "Výchozí: %s", ["No key"] = "Žádná", ["Yellow keys are used twice. Click one to see where."] = "Žluté klávesy jsou použité dvakrát. Kliknutím zjistíte kde.", ["Click a key to change it."] = "Kliknutím klávesu změníte.", ["The game does not tell its keys, only the others are checked."] = "Hra své klávesy nesdělila, kontrolují se jen ostatní.", ["Other plugins are not checked, the cockpit is not running."] = "Ostatní pluginy se nekontrolují, kokpit neběží.", ["Reset all keys"] = "Obnovit všechny klávesy", ["Cockpit and dispatch radio"] = "Kokpit a vysílačka", ["Driver assistants"] = "Asistenti řízení", ["Climate control"] = "Klimatizace", ["Radio and music"] = "Rádio a hudba", ["Game menu"] = "Menu hry", ["Fullscreen on / off"] = "Celá obrazovka zap. / vyp.", ["Closes the game"] = "Zavře hru", ["Switches the window"] = "Přepíná okna", ["Quick save"] = "Rychlé uložení", ["Save the situation"] = "Uložit situaci", ["Pause"] = "Pauza", ["Hide the interface"] = "Skrýt rozhraní", ["Start the bus"] = "Nastartovat autobus", ["Navigator"] = "Navigátor", ["City map"] = "Mapa města", ["Information bar"] = "Informační lišta", ["Timetable"] = "Jízdní řád", ["Mirror panels"] = "Panely zrcátek", ["Mouse steering"] = "Řízení myší", ["Get up / leave the bus"] = "Vstát / vystoupit", ["Sit down"] = "Sednout", ["Flashlight"] = "Svítilna", ["Voice chat"] = "Hlasový chat", ["Developer tools"] = "Vývojářské nástroje", ["Driving with W A S D"] = "Jízda s W A S D", ["Language and settings menu"] = "Jazyk a nastavení" },
-    hu = { ["AEGIS language and settings"] = "AEGIS nyelv és beállítások", ["Game / bus"] = "Játék / busz", ["Plugin"] = "Bővítmény", ["%d AEGIS keys are also used elsewhere. Menu: %s"] = "%d AEGIS billentyű máshol is használatban van. Menü: %s", ["Keys"] = "Billentyűk", ["Running"] = "Fut", ["Not running"] = "Nem fut", ["Settings"] = "Beállítások", ["Language"] = "Nyelv", ["Same as the game"] = "Mint a játékban", ["Applies to all AEGIS plugins at once"] = "Azonnal érvényes minden AEGIS bővítményre", ["Change keys"] = "Billentyűk módosítása", ["%d keys are used twice"] = "%d billentyű kétszer van használva", ["All shortcuts: %s"] = "Minden gyorsbillentyű: %s", ["Connections"] = "Kapcsolatok", ["Cockpit"] = "Műszerfal", ["Music"] = "Zene", ["Web map"] = "Webes térkép", ["Start start_dispatch.bat for the web map and the voice"] = "Térkép és hang: indítsd a start_dispatch.bat fájlt", ["Back"] = "Vissza", ["These plugins are not running"] = "Ezek a bővítmények nem futnak", ["%s is already used"] = "%s már foglalt", ["Both would react to this key."] = "Mindkettő reagálna erre a billentyűre.", ["Other key"] = "Másik billentyű", ["Use it anyway"] = "Mégis ezt", ["Cancel"] = "Mégse", ["Press the new key, Esc cancels"] = "Nyomd meg az új billentyűt, Esc: mégse", ["Hold Ctrl, Shift or Alt for a combination. The game hears the key too."] = "Kombinációhoz tartsd a Ctrl, Shift vagy Alt gombot. A játék is érzékeli.", ["Default: %s"] = "Alap: %s", ["No key"] = "Nincs", ["Yellow keys are used twice. Click one to see where."] = "A sárga billentyűk kétszer foglaltak. Kattints a részletekért.", ["Click a key to change it."] = "Kattints egy billentyűre a módosításhoz.", ["The game does not tell its keys, only the others are checked."] = "A játék nem adja meg a billentyűit, csak a többit ellenőrizzük.", ["Other plugins are not checked, the cockpit is not running."] = "A többi bővítményt nem ellenőrizzük, a műszerfal nem fut.", ["Reset all keys"] = "Minden billentyű alaphelyzetbe", ["Cockpit and dispatch radio"] = "Műszerfal és rádió", ["Driver assistants"] = "Vezetéstámogatók", ["Climate control"] = "Klímavezérlés", ["Radio and music"] = "Rádió és zene", ["Game menu"] = "Játékmenü", ["Fullscreen on / off"] = "Teljes képernyő be / ki", ["Closes the game"] = "Bezárja a játékot", ["Switches the window"] = "Ablakváltás", ["Quick save"] = "Gyorsmentés", ["Save the situation"] = "Helyzet mentése", ["Pause"] = "Szünet", ["Hide the interface"] = "Felület elrejtése", ["Start the bus"] = "Busz indítása", ["Navigator"] = "Navigátor", ["City map"] = "Várostérkép", ["Information bar"] = "Információs sáv", ["Timetable"] = "Menetrend", ["Mirror panels"] = "Tükörpanelek", ["Mouse steering"] = "Egeres kormányzás", ["Get up / leave the bus"] = "Felállás / leszállás", ["Sit down"] = "Leülés", ["Flashlight"] = "Zseblámpa", ["Voice chat"] = "Hangcsevegés", ["Chat"] = "Csevegés", ["Developer tools"] = "Fejlesztői eszközök", ["Driving with W A S D"] = "Vezetés W A S D gombokkal", ["Language and settings menu"] = "Nyelv és beállítások" },
-    fr = { ["AEGIS language and settings"] = "AEGIS langue et réglages", ["Game / bus"] = "Jeu / bus", ["%d AEGIS keys are also used elsewhere. Menu: %s"] = "Touches AEGIS aussi utilisées ailleurs : %d. Menu : %s", ["Keys"] = "Touches", ["Running"] = "Actif", ["Not running"] = "Inactif", ["Settings"] = "Réglages", ["Language"] = "Langue", ["Same as the game"] = "Comme le jeu", ["Applies to all AEGIS plugins at once"] = "S'applique aussitôt à tous les plugins AEGIS", ["Change keys"] = "Changer les touches", ["%d keys are used twice"] = "Touches utilisées deux fois : %d", ["All shortcuts: %s"] = "Tous les raccourcis : %s", ["Connections"] = "Connexions", ["Music"] = "Musique", ["Web map"] = "Carte web", ["Start start_dispatch.bat for the web map and the voice"] = "Carte et voix : lancer start_dispatch.bat", ["Back"] = "Retour", ["These plugins are not running"] = "Ces plugins sont inactifs", ["%s is already used"] = "%s est déjà utilisé", ["Both would react to this key."] = "Les deux réagiraient à cette touche.", ["Other key"] = "Autre touche", ["Use it anyway"] = "Garder", ["Cancel"] = "Annuler", ["Press the new key, Esc cancels"] = "Appuyez sur la nouvelle touche, Échap annule", ["Hold Ctrl, Shift or Alt for a combination. The game hears the key too."] = "Maintenez Ctrl, Maj ou Alt pour combiner. Le jeu reçoit aussi la touche.", ["Default: %s"] = "Défaut : %s", ["No key"] = "Aucune", ["Yellow keys are used twice. Click one to see where."] = "Les touches jaunes servent deux fois. Cliquez pour voir où.", ["Click a key to change it."] = "Cliquez sur une touche pour la changer.", ["The game does not tell its keys, only the others are checked."] = "Le jeu ne donne pas ses touches, seules les autres sont vérifiées.", ["Other plugins are not checked, the cockpit is not running."] = "Les autres plugins ne sont pas vérifiés, le cockpit est inactif.", ["Reset all keys"] = "Réinitialiser les touches", ["Cockpit and dispatch radio"] = "Cockpit et radio", ["Driver assistants"] = "Aides à la conduite", ["Climate control"] = "Climatisation", ["Radio and music"] = "Radio et musique", ["Game menu"] = "Menu du jeu", ["Fullscreen on / off"] = "Plein écran oui / non", ["Closes the game"] = "Ferme le jeu", ["Switches the window"] = "Change de fenêtre", ["Quick save"] = "Sauvegarde rapide", ["Save the situation"] = "Enregistrer la situation", ["Hide the interface"] = "Masquer l'interface", ["Start the bus"] = "Démarrer le bus", ["Navigator"] = "Navigateur", ["City map"] = "Plan de la ville", ["Information bar"] = "Barre d'informations", ["Timetable"] = "Horaire", ["Mirror panels"] = "Panneaux de rétroviseurs", ["Mouse steering"] = "Conduite à la souris", ["Get up / leave the bus"] = "Se lever / descendre", ["Sit down"] = "S'asseoir", ["Flashlight"] = "Lampe torche", ["Voice chat"] = "Chat vocal", ["Developer tools"] = "Outils de développement", ["Driving with W A S D"] = "Conduite avec W A S D", ["Language and settings menu"] = "Langue et réglages" },
-    ru = { ["AEGIS language and settings"] = "AEGIS язык и настройки", ["Game / bus"] = "Игра / автобус", ["Plugin"] = "Плагин", ["%d AEGIS keys are also used elsewhere. Menu: %s"] = "Клавиши AEGIS заняты ещё где-то: %d. Меню: %s", ["Keys"] = "Клавиши", ["Running"] = "Работает", ["Not running"] = "Не работает", ["Settings"] = "Настройки", ["Language"] = "Язык", ["Same as the game"] = "Как в игре", ["Applies to all AEGIS plugins at once"] = "Сразу действует во всех плагинах AEGIS", ["Change keys"] = "Изменить клавиши", ["%d keys are used twice"] = "Клавиш с двойным назначением: %d", ["All shortcuts: %s"] = "Все клавиши: %s", ["Connections"] = "Соединения", ["Cockpit"] = "Кокпит", ["Music"] = "Музыка", ["Web map"] = "Веб-карта", ["Start start_dispatch.bat for the web map and the voice"] = "Карта и голос: запустите start_dispatch.bat", ["Back"] = "Назад", ["These plugins are not running"] = "Эти плагины не запущены", ["%s is already used"] = "%s уже занято", ["Both would react to this key."] = "На эту клавишу сработают оба.", ["Other key"] = "Другая", ["Use it anyway"] = "Всё равно", ["Cancel"] = "Отмена", ["Press the new key, Esc cancels"] = "Нажмите новую клавишу, Esc отменяет", ["Hold Ctrl, Shift or Alt for a combination. The game hears the key too."] = "Для сочетания держите Ctrl, Shift или Alt. Игра тоже получит клавишу.", ["Default: %s"] = "Исходная: %s", ["No key"] = "Нет", ["Yellow keys are used twice. Click one to see where."] = "Жёлтые клавиши заняты дважды. Нажмите, чтобы увидеть где.", ["Click a key to change it."] = "Нажмите на клавишу, чтобы изменить её.", ["The game does not tell its keys, only the others are checked."] = "Игра не сообщает свои клавиши, проверяются только остальные.", ["Other plugins are not checked, the cockpit is not running."] = "Другие плагины не проверяются, кокпит не запущен.", ["Reset all keys"] = "Сбросить все клавиши", ["Cockpit and dispatch radio"] = "Кокпит и рация", ["Driver assistants"] = "Помощники водителя", ["Climate control"] = "Климат-контроль", ["Radio and music"] = "Радио и музыка", ["Game menu"] = "Меню игры", ["Fullscreen on / off"] = "Полный экран вкл. / выкл.", ["Closes the game"] = "Закрывает игру", ["Switches the window"] = "Переключает окно", ["Quick save"] = "Быстрое сохранение", ["Save the situation"] = "Сохранить ситуацию", ["Pause"] = "Пауза", ["Hide the interface"] = "Скрыть интерфейс", ["Start the bus"] = "Запустить автобус", ["Navigator"] = "Навигатор", ["City map"] = "Карта города", ["Information bar"] = "Панель информации", ["Timetable"] = "Расписание", ["Mirror panels"] = "Панели зеркал", ["Mouse steering"] = "Руль мышью", ["Get up / leave the bus"] = "Встать / выйти", ["Sit down"] = "Сесть", ["Flashlight"] = "Фонарик", ["Voice chat"] = "Голосовой чат", ["Chat"] = "Чат", ["Developer tools"] = "Инструменты разработчика", ["Driving with W A S D"] = "Управление W A S D", ["Language and settings menu"] = "Язык и настройки" },
+    tr = { ["AEGIS language and settings"] = "AEGIS dil ve ayarlar", ["Game / bus"] = "Oyun / otobüs", ["Plugin"] = "Eklenti", ["1 AEGIS key is also used elsewhere. Menu: %s"] = "1 AEGIS tuşu başka yerde de kullanılıyor. Menü: %s", ["%d AEGIS keys are also used elsewhere. Menu: %s"] = "%d AEGIS tuşu başka yerde de kullanılıyor. Menü: %s", ["Keys"] = "Tuşlar", ["Running"] = "Çalışıyor", ["Not running"] = "Çalışmıyor", ["Settings"] = "Ayarlar", ["Language"] = "Dil", ["Same as the game"] = "Oyunla aynı", ["Applies to all AEGIS plugins at once"] = "Bütün AEGIS eklentilerinde hemen değişir", ["Driver assistants"] = "Sürüş asistanları", ["Warning sounds"] = "Uyarı sesleri", ["1 key is used twice"] = "1 tuş çakışıyor", ["%d keys are used twice"] = "%d tuş çakışıyor", ["All shortcuts: %s"] = "Bütün kısayollar: %s", ["All warning sounds are off"] = "Bütün uyarı sesleri kapalı", ["Connections"] = "Bağlantılar", ["Cockpit"] = "Kokpit", ["Music"] = "Müzik", ["Web map"] = "Web haritası", ["Start start_dispatch.bat for the web map and the voice"] = "Web haritası ve sesli telsiz için start_dispatch.bat'ı çalıştır", ["%s is already used"] = "%s zaten kullanılıyor", ["Both would react to this key."] = "Bu tuşa ikisi birden tepki verir.", ["Other key"] = "Başka tuş", ["Use it anyway"] = "Yine de kullan", ["Cancel"] = "Vazgeç", ["Press the new key, Esc cancels"] = "Yeni tuşa bas, Esc vazgeçer", ["Hold Ctrl, Shift or Alt for a combination. The game hears the key too."] = "Birleşik tuş için Ctrl, Shift ya da Alt'ı basılı tut. Tuşu oyun da duyar.", ["Default: %s"] = "Varsayılan: %s", ["No key"] = "Tuş yok", ["Back"] = "Geri", ["These plugins are not running"] = "Bu eklentiler çalışmıyor", ["Yellow keys are used twice. Click one to see where."] = "Sarı tuşlar çakışıyor. Nerede olduğunu görmek için tıkla.", ["Click a key to change it."] = "Değiştirmek için bir tuşa tıkla.", ["The game does not tell its keys, only the others are checked."] = "Oyun kendi tuşlarını vermedi, yalnızca diğerleri denetleniyor.", ["Other plugins are not checked, the cockpit is not running."] = "Diğer eklentiler denetlenmedi, kokpit çalışmıyor.", ["Reset all keys"] = "Bütün tuşları sıfırla", ["Silent: the picture stays, only the sound is off."] = "Sessiz: Görüntü kalır, yalnızca ses kapanır.", ["Without cockpit: a warning over the road while the cockpit is switched off."] = "Kokpit kapalıyken: Uyarı yolun üstünde çıkar.", ["Keys for these"] = "Bunların tuşları", ["On"] = "Açık", ["Off"] = "Kapalı", ["All warning sounds"] = "Bütün uyarı sesleri", ["Only the sound goes, the picture of the warning stays. Click a key to change it."] = "Yalnızca ses kapanır, uyarının görüntüsü kalır. Değiştirmek için tuşa tıkla.", ["The sounds of the assistants are on their own page."] = "Asistanların sesleri kendi sayfasında.", ["Cockpit and dispatch radio"] = "Kokpit ve telsiz", ["Climate control"] = "İklimlendirme", ["Radio and music"] = "Radyo ve müzik", ["Game menu"] = "Oyun menüsü", ["Fullscreen on / off"] = "Tam ekran aç / kapat", ["Closes the game"] = "Oyunu kapatır", ["Switches the window"] = "Pencere değiştirir", ["Quick save"] = "Hızlı kayıt", ["Save the situation"] = "Durumu kaydet", ["Pause"] = "Duraklat", ["Hide the interface"] = "Arayüzü gizle", ["Start the bus"] = "Otobüsü çalıştır", ["Navigator"] = "Navigasyon", ["City map"] = "Şehir haritası", ["Information bar"] = "Bilgi çubuğu", ["Timetable"] = "Sefer tarifesi", ["Mirror panels"] = "Ayna panelleri", ["Mouse steering"] = "Fareyle direksiyon", ["Get up / leave the bus"] = "Kalk / otobüsten in", ["Sit down"] = "Otur", ["Flashlight"] = "El feneri", ["Voice chat"] = "Sesli sohbet", ["Chat"] = "Sohbet", ["Developer tools"] = "Geliştirici araçları", ["Driving with W A S D"] = "W A S D ile sürüş", ["Language and settings menu"] = "Dil ve ayar menüsü" },
+    de = { ["AEGIS language and settings"] = "AEGIS Sprache und Einstellungen", ["Game / bus"] = "Spiel / Bus", ["1 AEGIS key is also used elsewhere. Menu: %s"] = "1 AEGIS-Taste ist auch anderswo belegt. Menü: %s", ["%d AEGIS keys are also used elsewhere. Menu: %s"] = "%d AEGIS-Tasten sind auch anderswo belegt. Menü: %s", ["Keys"] = "Tasten", ["Running"] = "Läuft", ["Not running"] = "Läuft nicht", ["Settings"] = "Einstellungen", ["Language"] = "Sprache", ["Same as the game"] = "Wie im Spiel", ["Applies to all AEGIS plugins at once"] = "Gilt sofort für alle AEGIS-Plugins", ["Driver assistants"] = "Fahrassistenten", ["Warning sounds"] = "Warntöne", ["1 key is used twice"] = "1 Taste ist doppelt belegt", ["%d keys are used twice"] = "%d Tasten sind doppelt belegt", ["All shortcuts: %s"] = "Alle Tastenkürzel: %s", ["All warning sounds are off"] = "Alle Warntöne sind aus", ["Connections"] = "Verbindungen", ["Music"] = "Musik", ["Web map"] = "Web-Karte", ["Start start_dispatch.bat for the web map and the voice"] = "Für Web-Karte und Sprache start_dispatch.bat starten", ["%s is already used"] = "%s ist schon belegt", ["Both would react to this key."] = "Beide würden auf diese Taste reagieren.", ["Other key"] = "Andere Taste", ["Use it anyway"] = "Trotzdem", ["Cancel"] = "Abbrechen", ["Press the new key, Esc cancels"] = "Neue Taste drücken, Esc bricht ab", ["Hold Ctrl, Shift or Alt for a combination. The game hears the key too."] = "Für Kombinationen Strg, Umschalt oder Alt halten. Das Spiel hört die Taste auch.", ["Default: %s"] = "Standard: %s", ["No key"] = "Keine Taste", ["Back"] = "Zurück", ["These plugins are not running"] = "Diese Plugins laufen nicht", ["Yellow keys are used twice. Click one to see where."] = "Gelbe Tasten sind doppelt belegt. Klicken zeigt wo.", ["Click a key to change it."] = "Zum Ändern eine Taste anklicken.", ["The game does not tell its keys, only the others are checked."] = "Das Spiel nennt seine Tasten nicht, nur die anderen werden geprüft.", ["Other plugins are not checked, the cockpit is not running."] = "Andere Plugins werden nicht geprüft, das Cockpit läuft nicht.", ["Reset all keys"] = "Alle Tasten zurücksetzen", ["Silent: the picture stays, only the sound is off."] = "Stumm: Das Bild bleibt, nur der Ton ist aus.", ["Without cockpit: a warning over the road while the cockpit is switched off."] = "Ohne Cockpit: Warnung über der Straße, solange das Cockpit aus ist.", ["Keys for these"] = "Tasten dafür", ["On"] = "An", ["Off"] = "Aus", ["All warning sounds"] = "Alle Warntöne", ["Only the sound goes, the picture of the warning stays. Click a key to change it."] = "Nur der Ton geht aus, das Bild der Warnung bleibt. Zum Ändern auf eine Taste klicken.", ["The sounds of the assistants are on their own page."] = "Die Töne der Assistenten sind auf ihrer eigenen Seite.", ["Cockpit and dispatch radio"] = "Cockpit und Funk", ["Climate control"] = "Klimatisierung", ["Radio and music"] = "Radio und Musik", ["Game menu"] = "Spielmenü", ["Fullscreen on / off"] = "Vollbild ein / aus", ["Closes the game"] = "Schließt das Spiel", ["Switches the window"] = "Wechselt das Fenster", ["Quick save"] = "Schnellspeichern", ["Save the situation"] = "Situation speichern", ["Hide the interface"] = "Oberfläche ausblenden", ["Start the bus"] = "Bus starten", ["City map"] = "Stadtplan", ["Information bar"] = "Infoleiste", ["Timetable"] = "Fahrplan", ["Mirror panels"] = "Spiegelfenster", ["Mouse steering"] = "Maussteuerung", ["Get up / leave the bus"] = "Aufstehen / aussteigen", ["Sit down"] = "Hinsetzen", ["Flashlight"] = "Taschenlampe", ["Voice chat"] = "Sprachchat", ["Developer tools"] = "Entwicklerwerkzeuge", ["Driving with W A S D"] = "Fahren mit W A S D", ["Language and settings menu"] = "Sprache und Einstellungen" },
+    pl = { ["AEGIS language and settings"] = "AEGIS język i ustawienia", ["Game / bus"] = "Gra / autobus", ["Plugin"] = "Wtyczka", ["1 AEGIS key is also used elsewhere. Menu: %s"] = "1 klawisz AEGIS jest użyty też gdzie indziej. Menu: %s", ["%d AEGIS keys are also used elsewhere. Menu: %s"] = "Klawisze AEGIS użyte też gdzie indziej: %d. Menu: %s", ["Keys"] = "Klawisze", ["Running"] = "Działa", ["Not running"] = "Nie działa", ["Settings"] = "Ustawienia", ["Language"] = "Język", ["Same as the game"] = "Jak w grze", ["Applies to all AEGIS plugins at once"] = "Działa od razu we wszystkich wtyczkach AEGIS", ["Driver assistants"] = "Asystenci jazdy", ["Warning sounds"] = "Dźwięki ostrzeżeń", ["1 key is used twice"] = "1 klawisz użyty podwójnie", ["%d keys are used twice"] = "Klawisze użyte podwójnie: %d", ["All shortcuts: %s"] = "Wszystkie skróty: %s", ["All warning sounds are off"] = "Wszystkie dźwięki ostrzeżeń są wyłączone", ["Connections"] = "Połączenia", ["Cockpit"] = "Kokpit", ["Music"] = "Muzyka", ["Web map"] = "Mapa w przeglądarce", ["Start start_dispatch.bat for the web map and the voice"] = "Mapa i głos: uruchom start_dispatch.bat", ["%s is already used"] = "%s jest już zajęty", ["Both would react to this key."] = "Oba zareagują na ten klawisz.", ["Other key"] = "Inny klawisz", ["Use it anyway"] = "Użyj mimo to", ["Cancel"] = "Anuluj", ["Press the new key, Esc cancels"] = "Naciśnij nowy klawisz, Esc anuluje", ["Hold Ctrl, Shift or Alt for a combination. The game hears the key too."] = "Przytrzymaj Ctrl, Shift lub Alt. Gra też słyszy ten klawisz.", ["Default: %s"] = "Domyślny: %s", ["No key"] = "Brak", ["Back"] = "Wstecz", ["These plugins are not running"] = "Te wtyczki nie działają", ["Yellow keys are used twice. Click one to see where."] = "Żółte klawisze są zajęte podwójnie. Kliknij, aby zobaczyć gdzie.", ["Click a key to change it."] = "Kliknij klawisz, aby go zmienić.", ["The game does not tell its keys, only the others are checked."] = "Gra nie podaje swoich klawiszy, sprawdzane są tylko inne.", ["Other plugins are not checked, the cockpit is not running."] = "Inne wtyczki nie są sprawdzane, kokpit nie działa.", ["Reset all keys"] = "Resetuj wszystkie klawisze", ["Silent: the picture stays, only the sound is off."] = "Bez dźwięku: obraz zostaje, wyłączony jest tylko dźwięk.", ["Without cockpit: a warning over the road while the cockpit is switched off."] = "Bez kokpitu: ostrzeżenie nad drogą, gdy kokpit jest wyłączony.", ["Keys for these"] = "Klawisze do nich", ["On"] = "Wł.", ["Off"] = "Wył.", ["All warning sounds"] = "Wszystkie dźwięki ostrzeżeń", ["Only the sound goes, the picture of the warning stays. Click a key to change it."] = "Wyłącza się tylko dźwięk, obraz ostrzeżenia zostaje. Kliknij klawisz, aby go zmienić.", ["The sounds of the assistants are on their own page."] = "Dźwięki asystentów są na ich własnej stronie.", ["Cockpit and dispatch radio"] = "Kokpit i radiotelefon", ["Climate control"] = "Klimatyzacja", ["Radio and music"] = "Radio i muzyka", ["Game menu"] = "Menu gry", ["Fullscreen on / off"] = "Pełny ekran wł. / wył.", ["Closes the game"] = "Zamyka grę", ["Switches the window"] = "Przełącza okno", ["Quick save"] = "Szybki zapis", ["Save the situation"] = "Zapisz sytuację", ["Pause"] = "Pauza", ["Hide the interface"] = "Ukryj interfejs", ["Start the bus"] = "Uruchom autobus", ["Navigator"] = "Nawigator", ["City map"] = "Mapa miasta", ["Information bar"] = "Pasek informacji", ["Timetable"] = "Rozkład jazdy", ["Mirror panels"] = "Panele lusterek", ["Mouse steering"] = "Sterowanie myszą", ["Get up / leave the bus"] = "Wstań / wysiądź", ["Sit down"] = "Usiądź", ["Flashlight"] = "Latarka", ["Voice chat"] = "Czat głosowy", ["Chat"] = "Czat", ["Developer tools"] = "Narzędzia deweloperskie", ["Driving with W A S D"] = "Jazda klawiszami W A S D", ["Language and settings menu"] = "Język i ustawienia" },
+    cs = { ["AEGIS language and settings"] = "AEGIS jazyk a nastavení", ["Game / bus"] = "Hra / autobus", ["1 AEGIS key is also used elsewhere. Menu: %s"] = "1 klávesa AEGIS je použitá i jinde. Menu: %s", ["%d AEGIS keys are also used elsewhere. Menu: %s"] = "Klávesy AEGIS použité i jinde: %d. Menu: %s", ["Keys"] = "Klávesy", ["Running"] = "Běží", ["Not running"] = "Neběží", ["Settings"] = "Nastavení", ["Language"] = "Jazyk", ["Same as the game"] = "Jako ve hře", ["Applies to all AEGIS plugins at once"] = "Platí ihned pro všechny pluginy AEGIS", ["Driver assistants"] = "Asistenti řízení", ["Warning sounds"] = "Varovné zvuky", ["1 key is used twice"] = "1 klávesa použitá dvakrát", ["%d keys are used twice"] = "Klávesy použité dvakrát: %d", ["All shortcuts: %s"] = "Všechny zkratky: %s", ["All warning sounds are off"] = "Všechny varovné zvuky jsou vypnuté", ["Connections"] = "Připojení", ["Cockpit"] = "Kokpit", ["Music"] = "Hudba", ["Web map"] = "Webová mapa", ["Start start_dispatch.bat for the web map and the voice"] = "Mapa a hlas: spusťte start_dispatch.bat", ["%s is already used"] = "%s je již použito", ["Both would react to this key."] = "Na tuto klávesu by reagovalo obojí.", ["Other key"] = "Jiná klávesa", ["Use it anyway"] = "Přesto použít", ["Cancel"] = "Zrušit", ["Press the new key, Esc cancels"] = "Stiskněte novou klávesu, Esc zruší", ["Hold Ctrl, Shift or Alt for a combination. The game hears the key too."] = "Pro kombinaci držte Ctrl, Shift nebo Alt. Hra klávesu také slyší.", ["Default: %s"] = "Výchozí: %s", ["No key"] = "Žádná", ["Back"] = "Zpět", ["These plugins are not running"] = "Tyto pluginy neběží", ["Yellow keys are used twice. Click one to see where."] = "Žluté klávesy jsou použité dvakrát. Kliknutím zjistíte kde.", ["Click a key to change it."] = "Kliknutím klávesu změníte.", ["The game does not tell its keys, only the others are checked."] = "Hra své klávesy nesdělila, kontrolují se jen ostatní.", ["Other plugins are not checked, the cockpit is not running."] = "Ostatní pluginy se nekontrolují, kokpit neběží.", ["Reset all keys"] = "Obnovit všechny klávesy", ["Silent: the picture stays, only the sound is off."] = "Bez zvuku: obraz zůstává, vypnutý je jen zvuk.", ["Without cockpit: a warning over the road while the cockpit is switched off."] = "Bez kokpitu: varování nad silnicí, když je kokpit vypnutý.", ["Keys for these"] = "Klávesy pro ně", ["On"] = "Zapnuto", ["Off"] = "Vypnuto", ["All warning sounds"] = "Všechny varovné zvuky", ["Only the sound goes, the picture of the warning stays. Click a key to change it."] = "Vypne se jen zvuk, obraz varování zůstane. Klávesu změníte kliknutím.", ["The sounds of the assistants are on their own page."] = "Zvuky asistentů jsou na jejich vlastní stránce.", ["Cockpit and dispatch radio"] = "Kokpit a vysílačka", ["Climate control"] = "Klimatizace", ["Radio and music"] = "Rádio a hudba", ["Game menu"] = "Menu hry", ["Fullscreen on / off"] = "Celá obrazovka zap. / vyp.", ["Closes the game"] = "Zavře hru", ["Switches the window"] = "Přepíná okna", ["Quick save"] = "Rychlé uložení", ["Save the situation"] = "Uložit situaci", ["Pause"] = "Pauza", ["Hide the interface"] = "Skrýt rozhraní", ["Start the bus"] = "Nastartovat autobus", ["Navigator"] = "Navigátor", ["City map"] = "Mapa města", ["Information bar"] = "Informační lišta", ["Timetable"] = "Jízdní řád", ["Mirror panels"] = "Panely zrcátek", ["Mouse steering"] = "Řízení myší", ["Get up / leave the bus"] = "Vstát / vystoupit", ["Sit down"] = "Sednout", ["Flashlight"] = "Svítilna", ["Voice chat"] = "Hlasový chat", ["Developer tools"] = "Vývojářské nástroje", ["Driving with W A S D"] = "Jízda s W A S D", ["Language and settings menu"] = "Jazyk a nastavení" },
+    hu = { ["AEGIS language and settings"] = "AEGIS nyelv és beállítások", ["Game / bus"] = "Játék / busz", ["Plugin"] = "Bővítmény", ["1 AEGIS key is also used elsewhere. Menu: %s"] = "1 AEGIS billentyű máshol is használatban van. Menü: %s", ["%d AEGIS keys are also used elsewhere. Menu: %s"] = "%d AEGIS billentyű máshol is használatban van. Menü: %s", ["Keys"] = "Billentyűk", ["Running"] = "Fut", ["Not running"] = "Nem fut", ["Settings"] = "Beállítások", ["Language"] = "Nyelv", ["Same as the game"] = "Mint a játékban", ["Applies to all AEGIS plugins at once"] = "Azonnal érvényes minden AEGIS bővítményre", ["Driver assistants"] = "Vezetéstámogatók", ["Warning sounds"] = "Figyelmeztető hangok", ["1 key is used twice"] = "1 billentyű kétszer van használva", ["%d keys are used twice"] = "%d billentyű kétszer van használva", ["All shortcuts: %s"] = "Minden gyorsbillentyű: %s", ["All warning sounds are off"] = "Minden figyelmeztető hang ki van kapcsolva", ["Connections"] = "Kapcsolatok", ["Cockpit"] = "Műszerfal", ["Music"] = "Zene", ["Web map"] = "Webes térkép", ["Start start_dispatch.bat for the web map and the voice"] = "Térkép és hang: indítsd a start_dispatch.bat fájlt", ["%s is already used"] = "%s már foglalt", ["Both would react to this key."] = "Mindkettő reagálna erre a billentyűre.", ["Other key"] = "Másik billentyű", ["Use it anyway"] = "Mégis ezt", ["Cancel"] = "Mégse", ["Press the new key, Esc cancels"] = "Nyomd meg az új billentyűt, Esc: mégse", ["Hold Ctrl, Shift or Alt for a combination. The game hears the key too."] = "Kombinációhoz tartsd a Ctrl, Shift vagy Alt gombot. A játék is érzékeli.", ["Default: %s"] = "Alap: %s", ["No key"] = "Nincs", ["Back"] = "Vissza", ["These plugins are not running"] = "Ezek a bővítmények nem futnak", ["Yellow keys are used twice. Click one to see where."] = "A sárga billentyűk kétszer foglaltak. Kattints a részletekért.", ["Click a key to change it."] = "Kattints egy billentyűre a módosításhoz.", ["The game does not tell its keys, only the others are checked."] = "A játék nem adja meg a billentyűit, csak a többit ellenőrizzük.", ["Other plugins are not checked, the cockpit is not running."] = "A többi bővítményt nem ellenőrizzük, a műszerfal nem fut.", ["Reset all keys"] = "Minden billentyű alaphelyzetbe", ["Silent: the picture stays, only the sound is off."] = "Néma: a kép marad, csak a hang némul el.", ["Without cockpit: a warning over the road while the cockpit is switched off."] = "Kokpit nélkül: jelzés az út fölött, ha a kokpit ki van kapcsolva.", ["Keys for these"] = "Billentyűk ezekhez", ["On"] = "Be", ["Off"] = "Ki", ["All warning sounds"] = "Minden figyelmeztető hang", ["Only the sound goes, the picture of the warning stays. Click a key to change it."] = "Csak a hang marad el, a kép megmarad. Kattints egy billentyűre a módosításhoz.", ["The sounds of the assistants are on their own page."] = "A segédek hangjai a saját oldalukon vannak.", ["Cockpit and dispatch radio"] = "Műszerfal és rádió", ["Climate control"] = "Klímavezérlés", ["Radio and music"] = "Rádió és zene", ["Game menu"] = "Játékmenü", ["Fullscreen on / off"] = "Teljes képernyő be / ki", ["Closes the game"] = "Bezárja a játékot", ["Switches the window"] = "Ablakváltás", ["Quick save"] = "Gyorsmentés", ["Save the situation"] = "Helyzet mentése", ["Pause"] = "Szünet", ["Hide the interface"] = "Felület elrejtése", ["Start the bus"] = "Busz indítása", ["Navigator"] = "Navigátor", ["City map"] = "Várostérkép", ["Information bar"] = "Információs sáv", ["Timetable"] = "Menetrend", ["Mirror panels"] = "Tükörpanelek", ["Mouse steering"] = "Egeres kormányzás", ["Get up / leave the bus"] = "Felállás / leszállás", ["Sit down"] = "Leülés", ["Flashlight"] = "Zseblámpa", ["Voice chat"] = "Hangcsevegés", ["Chat"] = "Csevegés", ["Developer tools"] = "Fejlesztői eszközök", ["Driving with W A S D"] = "Vezetés W A S D gombokkal", ["Language and settings menu"] = "Nyelv és beállítások" },
+    fr = { ["AEGIS language and settings"] = "AEGIS langue et réglages", ["Game / bus"] = "Jeu / bus", ["1 AEGIS key is also used elsewhere. Menu: %s"] = "1 touche AEGIS est aussi utilisée ailleurs. Menu : %s", ["%d AEGIS keys are also used elsewhere. Menu: %s"] = "Touches AEGIS aussi utilisées ailleurs : %d. Menu : %s", ["Keys"] = "Touches", ["Running"] = "Actif", ["Not running"] = "Inactif", ["Settings"] = "Réglages", ["Language"] = "Langue", ["Same as the game"] = "Comme le jeu", ["Applies to all AEGIS plugins at once"] = "S'applique aussitôt à tous les plugins AEGIS", ["Driver assistants"] = "Aides à la conduite", ["Warning sounds"] = "Sons d'alerte", ["1 key is used twice"] = "1 touche utilisée deux fois", ["%d keys are used twice"] = "Touches utilisées deux fois : %d", ["All shortcuts: %s"] = "Tous les raccourcis : %s", ["All warning sounds are off"] = "Tous les sons d'alerte sont coupés", ["Connections"] = "Connexions", ["Music"] = "Musique", ["Web map"] = "Carte web", ["Start start_dispatch.bat for the web map and the voice"] = "Carte et voix : lancer start_dispatch.bat", ["%s is already used"] = "%s est déjà utilisé", ["Both would react to this key."] = "Les deux réagiraient à cette touche.", ["Other key"] = "Autre touche", ["Use it anyway"] = "Garder", ["Cancel"] = "Annuler", ["Press the new key, Esc cancels"] = "Appuyez sur la nouvelle touche, Échap annule", ["Hold Ctrl, Shift or Alt for a combination. The game hears the key too."] = "Maintenez Ctrl, Maj ou Alt pour combiner. Le jeu reçoit aussi la touche.", ["Default: %s"] = "Défaut : %s", ["No key"] = "Aucune", ["Back"] = "Retour", ["These plugins are not running"] = "Ces plugins sont inactifs", ["Yellow keys are used twice. Click one to see where."] = "Les touches jaunes servent deux fois. Cliquez pour voir où.", ["Click a key to change it."] = "Cliquez sur une touche pour la changer.", ["The game does not tell its keys, only the others are checked."] = "Le jeu ne donne pas ses touches, seules les autres sont vérifiées.", ["Other plugins are not checked, the cockpit is not running."] = "Les autres plugins ne sont pas vérifiés, le cockpit est inactif.", ["Reset all keys"] = "Réinitialiser les touches", ["Silent: the picture stays, only the sound is off."] = "Muet : l'image reste, seul le son est coupé.", ["Without cockpit: a warning over the road while the cockpit is switched off."] = "Sans cockpit : alerte au-dessus de la route quand le cockpit est coupé.", ["Keys for these"] = "Touches associées", ["On"] = "Allumé", ["Off"] = "Éteint", ["All warning sounds"] = "Tous les sons d'alerte", ["Only the sound goes, the picture of the warning stays. Click a key to change it."] = "Seul le son est coupé, l'image de l'alerte reste. Cliquez sur une touche pour la changer.", ["The sounds of the assistants are on their own page."] = "Les sons des aides sont sur leur propre page.", ["Cockpit and dispatch radio"] = "Cockpit et radio", ["Climate control"] = "Climatisation", ["Radio and music"] = "Radio et musique", ["Game menu"] = "Menu du jeu", ["Fullscreen on / off"] = "Plein écran oui / non", ["Closes the game"] = "Ferme le jeu", ["Switches the window"] = "Change de fenêtre", ["Quick save"] = "Sauvegarde rapide", ["Save the situation"] = "Enregistrer la situation", ["Hide the interface"] = "Masquer l'interface", ["Start the bus"] = "Démarrer le bus", ["Navigator"] = "Navigateur", ["City map"] = "Plan de la ville", ["Information bar"] = "Barre d'informations", ["Timetable"] = "Horaire", ["Mirror panels"] = "Panneaux de rétroviseurs", ["Mouse steering"] = "Conduite à la souris", ["Get up / leave the bus"] = "Se lever / descendre", ["Sit down"] = "S'asseoir", ["Flashlight"] = "Lampe torche", ["Voice chat"] = "Chat vocal", ["Developer tools"] = "Outils de développement", ["Driving with W A S D"] = "Conduite avec W A S D", ["Language and settings menu"] = "Langue et réglages" },
+    ru = { ["AEGIS language and settings"] = "AEGIS язык и настройки", ["Game / bus"] = "Игра / автобус", ["Plugin"] = "Плагин", ["1 AEGIS key is also used elsewhere. Menu: %s"] = "1 клавиша AEGIS занята и в другом месте. Меню: %s", ["%d AEGIS keys are also used elsewhere. Menu: %s"] = "Клавиши AEGIS заняты ещё где-то: %d. Меню: %s", ["Keys"] = "Клавиши", ["Running"] = "Работает", ["Not running"] = "Не работает", ["Settings"] = "Настройки", ["Language"] = "Язык", ["Same as the game"] = "Как в игре", ["Applies to all AEGIS plugins at once"] = "Сразу действует во всех плагинах AEGIS", ["Driver assistants"] = "Помощники водителя", ["Warning sounds"] = "Звуки предупреждений", ["1 key is used twice"] = "1 клавиша с двойным назначением", ["%d keys are used twice"] = "Клавиш с двойным назначением: %d", ["All shortcuts: %s"] = "Все клавиши: %s", ["All warning sounds are off"] = "Все звуки предупреждений выключены", ["Connections"] = "Соединения", ["Cockpit"] = "Кокпит", ["Music"] = "Музыка", ["Web map"] = "Веб-карта", ["Start start_dispatch.bat for the web map and the voice"] = "Карта и голос: запустите start_dispatch.bat", ["%s is already used"] = "%s уже занято", ["Both would react to this key."] = "На эту клавишу сработают оба.", ["Other key"] = "Другая", ["Use it anyway"] = "Всё равно", ["Cancel"] = "Отмена", ["Press the new key, Esc cancels"] = "Нажмите новую клавишу, Esc отменяет", ["Hold Ctrl, Shift or Alt for a combination. The game hears the key too."] = "Для сочетания держите Ctrl, Shift или Alt. Игра тоже получит клавишу.", ["Default: %s"] = "Исходная: %s", ["No key"] = "Нет", ["Back"] = "Назад", ["These plugins are not running"] = "Эти плагины не запущены", ["Yellow keys are used twice. Click one to see where."] = "Жёлтые клавиши заняты дважды. Нажмите, чтобы увидеть где.", ["Click a key to change it."] = "Нажмите на клавишу, чтобы изменить её.", ["The game does not tell its keys, only the others are checked."] = "Игра не сообщает свои клавиши, проверяются только остальные.", ["Other plugins are not checked, the cockpit is not running."] = "Другие плагины не проверяются, кокпит не запущен.", ["Reset all keys"] = "Сбросить все клавиши", ["Silent: the picture stays, only the sound is off."] = "Без звука: картинка остаётся, выключен только звук.", ["Without cockpit: a warning over the road while the cockpit is switched off."] = "Без кокпита: сигнал над дорогой, пока кокпит выключен.", ["Keys for these"] = "Клавиши для них", ["On"] = "Вкл.", ["Off"] = "Выкл.", ["All warning sounds"] = "Все звуки предупреждений", ["Only the sound goes, the picture of the warning stays. Click a key to change it."] = "Отключается только звук, картинка остаётся. Нажмите на клавишу, чтобы изменить.", ["The sounds of the assistants are on their own page."] = "Звуки помощников — на их странице.", ["Cockpit and dispatch radio"] = "Кокпит и рация", ["Climate control"] = "Климат-контроль", ["Radio and music"] = "Радио и музыка", ["Game menu"] = "Меню игры", ["Fullscreen on / off"] = "Полный экран вкл. / выкл.", ["Closes the game"] = "Закрывает игру", ["Switches the window"] = "Переключает окно", ["Quick save"] = "Быстрое сохранение", ["Save the situation"] = "Сохранить ситуацию", ["Pause"] = "Пауза", ["Hide the interface"] = "Скрыть интерфейс", ["Start the bus"] = "Запустить автобус", ["Navigator"] = "Навигатор", ["City map"] = "Карта города", ["Information bar"] = "Панель информации", ["Timetable"] = "Расписание", ["Mirror panels"] = "Панели зеркал", ["Mouse steering"] = "Руль мышью", ["Get up / leave the bus"] = "Встать / выйти", ["Sit down"] = "Сесть", ["Flashlight"] = "Фонарик", ["Voice chat"] = "Голосовой чат", ["Chat"] = "Чат", ["Developer tools"] = "Инструменты разработчика", ["Driving with W A S D"] = "Управление W A S D", ["Language and settings menu"] = "Язык и настройки" },
   } }
 -- text in the current language, extra values go into it like string.format
 local function T(key, ...)
@@ -101,7 +102,7 @@ function HK.hook(a)
     pcall(omsi.warn, "[aegis] hotkey failed (" .. a.key .. "): " .. tostring(hid))
   end
 end
--- new action: id for the settings file, group (1 cockpit, 2 assistants, 3 climate, 4 music), default key, text, function
+-- new action: id for the settings file, group (1 cockpit, 2 assistants, 3 climate, 4 music, 5 warning sounds), default key, text, function
 function HK.add(id, group, key, text, fn)
   local a = { id = id, group = group, key = key, def = key, text = text, fn = fn }
   HK.list[#HK.list + 1] = a
@@ -149,6 +150,7 @@ local CFG = {
   FILE     = "lang.txt",     -- "auto" or a language code, kept between sessions
   KEYS     = "keys.txt",     -- changed keys, one "action=key" per line, no key = switched off
   SEEN     = "clash.txt",    -- clashes the player already knows about
+  MUTE      = "sounds.txt",         -- "off" when all warning sounds are switched off at once
   DT       = 2.0,
 
   COL_BG    = "#101418C8",
@@ -209,7 +211,11 @@ local ST = {
   peers  = {},           -- name -> { ok, url, t }
   warned = false,
 
-  page    = "main",      -- main | keys
+  page    = "main",      -- main | keys | assist | sounds | page_<plugin>
+  sounds  = {},          -- plugin -> { t, list }, the warning sounds
+  mute    = false,       -- all warning sounds off at once, their own switches stay as they are
+  pages = {},            -- plugin -> { t, title, rows, notes }, a page of its own in this menu
+  switches = {},         -- plugin -> { t, list }, what can be switched on the assist page
   group   = 1,
   set     = {},          -- action -> key, only the changed ones
   actions = {},          -- plugin -> { t, list }
@@ -237,7 +243,7 @@ local function now() return call("util.now") or 0 end
 -- tell every plugin the language and the keys
 local function tell()
   call("plugin.broadcast", "aegis_lang", { lang = I18N.cur })
-  call("plugin.broadcast", "aegis_hotkeys", { set = ST.set, pause = ST.pick ~= nil })
+  call("plugin.broadcast", "aegis_hotkeys", { set = ST.set, pause = ST.pick ~= nil, mute = ST.mute })
 end
 
 -- line in the pause menu
@@ -384,7 +390,7 @@ local function clash_check()
   ST.game = nil
   local n = clash_known()
   if n > 0 then
-    call("ui.toast", T("%d AEGIS keys are also used elsewhere. Menu: %s", n, HK.of("settings_menu")), { title = T("Keys"), seconds = 8 })
+    call("ui.toast", n == 1 and T("1 AEGIS key is also used elsewhere. Menu: %s", HK.of("settings_menu")) or T("%d AEGIS keys are also used elsewhere. Menu: %s", n, HK.of("settings_menu")), { title = T("Keys"), seconds = 8 })
   end
 end
 
@@ -452,14 +458,23 @@ local function main_page(add)
   add(small(T("Applies to all AEGIS plugins at once")))
   add({ type = "divider", color = CFG.COL_DIV })
 
-  add(title(T("Keys")))
+  -- the other pages
+  local tabs = { { "keys", T("Keys") }, { "assist", T("Driver assistants") }, { "sounds", T("Warning sounds") } }
+  for name, p in pairs(ST.pages) do
+    if now() - p.t < 6.0 then tabs[#tabs + 1] = { "page_" .. name, p.title } end
+  end
+  for i = 1, #tabs, 2 do
+    local row = {}
+    for k = i, math.min(i + 1, #tabs) do row[#row + 1] = btn(tabs[k][1], tabs[k][2]) end
+    add({ type = "row", align = "between", gap = 5, children = row })
+  end
   local n = #clash_list()
-  add({ type = "row", align = "between", gap = 5, children = { btn("keys", T("Change keys")) } })
   if n > 0 then
-    add(small(T("%d keys are used twice", n), CFG.COL_WARN))
+    add(small(n == 1 and T("1 key is used twice") or T("%d keys are used twice", n), CFG.COL_WARN))
   else
     add(small(T("All shortcuts: %s", HK.label(ST.card_key or "Alt+KeyH"))))
   end
+  if ST.mute then add(small(T("All warning sounds are off"), CFG.COL_WARN)) end
   add({ type = "divider", color = CFG.COL_DIV })
 
   add(title(T("Connections")))
@@ -478,6 +493,26 @@ end
 local function clash_lines(add, list)
   for i = 1, math.min(#list, 4) do add(small(list[i][1] .. ": " .. list[i][2], CFG.COL_WARN)) end
   if #list > 4 then add(small("+" .. (#list - 4), CFG.COL_WARN)) end
+end
+
+-- lower part of a page while a new key is picked, false when nothing is picked
+local function pick_box(add, actions, picked)
+  local p = ST.pick
+  if p and p.stage == "warn" then
+    add(title(T("%s is already used", HK.label(p.key))))
+    clash_lines(add, clashes(p.key, p.id, actions))
+    add(small(T("Both would react to this key.")))
+    add({ type = "row", align = "between", gap = 5, children = {
+      btn("again", T("Other key"), true), btn("anyway", T("Use it anyway")), btn("cancel", T("Cancel")) } })
+  elseif p then
+    add(title(T("Press the new key, Esc cancels")))
+    add(small(T("Hold Ctrl, Shift or Alt for a combination. The game hears the key too.")))
+    if picked then clash_lines(add, clashes(picked.key, p.id, actions)) end
+    add({ type = "row", align = "between", gap = 5, children = {
+      btn("default", T("Default: %s", HK.label(picked and picked.def or ""))) } })
+    add({ type = "row", align = "between", gap = 5, children = { btn("none", T("No key")), btn("cancel", T("Cancel")) } })
+  end
+  return p ~= nil
 end
 
 -- second page: the keys
@@ -514,21 +549,7 @@ local function keys_page(add)
   if rows == 0 then add(small(T("These plugins are not running"))) end
   add({ type = "divider", color = CFG.COL_DIV })
 
-  local p = ST.pick
-  if p and p.stage == "warn" then
-    add(title(T("%s is already used", HK.label(p.key))))
-    clash_lines(add, clashes(p.key, p.id, actions))
-    add(small(T("Both would react to this key.")))
-    add({ type = "row", align = "between", gap = 5, children = {
-      btn("again", T("Other key"), true), btn("anyway", T("Use it anyway")), btn("cancel", T("Cancel")) } })
-  elseif p then
-    add(title(T("Press the new key, Esc cancels")))
-    add(small(T("Hold Ctrl, Shift or Alt for a combination. The game hears the key too.")))
-    if picked then clash_lines(add, clashes(picked.key, p.id, actions)) end
-    add({ type = "row", align = "between", gap = 5, children = {
-      btn("default", T("Default: %s", HK.label(picked and picked.def or ""))) } })
-    add({ type = "row", align = "between", gap = 5, children = { btn("none", T("No key")), btn("cancel", T("Cancel")) } })
-  else
+  if not pick_box(add, actions, picked) then
     add(small(bad and T("Yellow keys are used twice. Click one to see where.") or T("Click a key to change it."), bad and CFG.COL_WARN or nil))
     if ST.game == false then add(small(T("The game does not tell its keys, only the others are checked."))) end
     if ST.other == nil then add(small(T("Other plugins are not checked, the cockpit is not running."))) end
@@ -537,12 +558,185 @@ local function keys_page(add)
   return 470
 end
 
+local render
+
+-- third page: every assistant on its own. the plugins send the rows ("aegis_switches"), a click goes back as "aegis_switch"
+local function assist_page(add)
+  add({ type = "row", align = "between", gap = 6, children = {
+    { type = "text", text = "AEGIS · " .. T("Driver assistants"), size = 14, weight = "bold", color = CFG.COL_TEXT },
+    { type = "row", gap = 5, children = {
+      { type = "button", id = "back", text = T("Back"), color = CFG.COL_IDLE },
+      { type = "button", id = "close", text = "×", color = CFG.COL_IDLE },
+    } },
+  } })
+  add({ type = "divider", color = CFG.COL_DIV })
+  local names = {}
+  for name, p in pairs(ST.switches) do
+    if now() - p.t < 6.0 then names[#names + 1] = name end
+  end
+  table.sort(names)
+  for _, name in ipairs(names) do
+    for _, s in ipairs(ST.switches[name].list) do
+      local row = {}
+      for v, text in ipairs(s.names) do row[v] = btn("sw_" .. s.id .. "_" .. v, tostring(text), s.v == v, false) end
+      add({ type = "row", align = "between", gap = 8, children = {
+        { type = "text", text = tostring(s.text), size = 12, weight = "medium", color = CFG.COL_TEXT },
+        { type = "row", gap = 4, children = row },
+      } })
+    end
+  end
+  if #names == 0 then add(small(T("These plugins are not running"))) end
+  add({ type = "divider", color = CFG.COL_DIV })
+  if ST.mute then add(small(T("All warning sounds are off"), CFG.COL_WARN)) end
+  add(small(T("Silent: the picture stays, only the sound is off.")))
+  add(small(T("Without cockpit: a warning over the road while the cockpit is switched off.")))
+  add({ type = "row", align = "between", gap = 5, children = { btn("group_2", T("Keys for these")) } })
+  return 520
+end
+
+-- fourth page: every warning sound on its own, with its key. the plugins send the rows ("aegis_sounds"), a click goes back as "aegis_sound"
+local function sounds_page(add)
+  add({ type = "row", align = "between", gap = 6, children = {
+    { type = "text", text = "AEGIS · " .. T("Warning sounds"), size = 14, weight = "bold", color = CFG.COL_TEXT },
+    { type = "row", gap = 5, children = {
+      { type = "button", id = "back", text = T("Back"), color = CFG.COL_IDLE },
+      { type = "button", id = "close", text = "×", color = CFG.COL_IDLE },
+    } },
+  } })
+  add({ type = "divider", color = CFG.COL_DIV })
+  local actions, by, picked = all_actions(), {}, nil
+  for _, a in ipairs(actions) do by[a.id] = a end
+  local function row(id, text, on, wav, dim)
+    local a, ch = by[id], {}
+    if wav then ch[1] = btn("play_" .. id, "▶", false, false) end
+    ch[#ch + 1] = btn("snd_" .. id, on and T("On") or T("Off"), on, false)
+    if a then
+      local mine = ST.pick ~= nil and ST.pick.id == a.id
+      if mine then picked = a end
+      local twice = #clashes(a.key, a.id, actions) > 0
+      ch[#ch + 1] = btn("key_" .. a.id, mine and "..." or (twice and "! " or "") .. (a.key == "" and T("No key") or HK.label(a.key)), mine, false,
+        (twice and not mine) and CFG.COL_WARN .. "6B" or nil)
+    end
+    add({ type = "row", align = "between", gap = 8, children = {
+      { type = "text", text = text, size = 12, weight = "medium", color = dim and CFG.COL_LABEL or CFG.COL_TEXT },
+      { type = "row", gap = 4, children = ch },
+    } })
+  end
+  row("sounds_all", T("All warning sounds"), not ST.mute)
+  local rows = {}
+  for _, p in pairs(ST.sounds) do
+    if now() - p.t < 6.0 then
+      for i, s in ipairs(p.list) do rows[#rows + 1] = { part = s.part, i = i, s = s } end
+    end
+  end
+  table.sort(rows, function(a, b)
+    if a.part ~= b.part then return a.part < b.part end
+    return a.i ~= b.i and a.i < b.i or a.i == b.i and a.s.id < b.s.id
+  end)
+  local part
+  for _, r in ipairs(rows) do
+    if r.part ~= part then
+      part = r.part
+      add({ type = "divider", color = CFG.COL_DIV })
+    end
+    row("snd_" .. r.s.id, tostring(r.s.text), r.s.on == true, r.s.wav == true, ST.mute)
+  end
+  add({ type = "divider", color = CFG.COL_DIV })
+  if #rows == 0 then add(small(T("These plugins are not running"))) end
+  if not pick_box(add, actions, picked) then
+    if ST.mute then add(small(T("All warning sounds are off"), CFG.COL_WARN)) end
+    add(small(T("Only the sound goes, the picture of the warning stays. Click a key to change it.")))
+    add(small(T("The sounds of the assistants are on their own page.")))
+    add({ type = "row", align = "between", gap = 5, children = { btn("assist", T("Driver assistants")) } })
+  end
+  return 520
+end
+
+-- all warning sounds off or on again
+local function mute(on)
+  ST.mute = on
+  call("files.write", CFG.MUTE, on and "off" or "on")
+  tell()
+end
+
+-- a click on the sounds page
+local function sound(id, play)
+  for name, p in pairs(ST.sounds) do
+    for _, s in ipairs(p.list) do
+      if s.id == id then
+        if not play then s.on = not s.on end             -- show it at once, the plugin answers with the real state
+        call("plugin.send", name, "aegis_sound", { id = id, on = s.on == true, play = play or nil })
+        return render()
+      end
+    end
+  end
+end
+
+-- a page that another plugin sends ("aegis_page"), a click goes back as "aegis_page_set"
+-- a row has names (buttons) or colors (small coloured buttons), "per" of them side by side
+local function own_page(add)
+  local p = ST.pages[string.sub(ST.page, 6)]
+  add({ type = "row", align = "between", gap = 6, children = {
+    { type = "text", text = "AEGIS · " .. (p and p.title or ""), size = 14, weight = "bold", color = CFG.COL_TEXT },
+    { type = "row", gap = 5, children = {
+      { type = "button", id = "back", text = T("Back"), color = CFG.COL_IDLE },
+      { type = "button", id = "close", text = "×", color = CFG.COL_IDLE },
+    } },
+  } })
+  add({ type = "divider", color = CFG.COL_DIV })
+  if p == nil or now() - p.t > 6.0 then
+    add(small(T("These plugins are not running")))
+    return 420
+  end
+  for _, r in ipairs(p.rows) do
+    add(title(tostring(r.text)))
+    local all, per = r.colors or r.names, math.max(1, tonumber(r.per) or 3)
+    for i = 1, #all, per do
+      local row = {}
+      for v = i, math.min(i + per - 1, #all) do
+        local id = "set_" .. r.id .. "_" .. v
+        row[#row + 1] = r.colors and btn(id, r.v == v and "✓" or " ", false, true, all[v] .. (r.v == v and "FF" or "8C")) or btn(id, tostring(all[v]), r.v == v)
+      end
+      add({ type = "row", align = "between", gap = 5, children = row })
+    end
+  end
+  add({ type = "divider", color = CFG.COL_DIV })
+  for _, n in ipairs(p.notes) do add(small(tostring(n))) end
+  add({ type = "row", align = "between", gap = 5, children = { btn("group_1", T("Keys for these")) } })
+  return 420
+end
+
+-- a click there
+local function page_set(id, v)
+  local name = string.sub(ST.page, 6)
+  for _, r in ipairs(ST.pages[name] and ST.pages[name].rows or {}) do
+    if r.id == id then
+      r.v = v                                            -- show it at once, the plugin answers with the real state
+      call("plugin.send", name, "aegis_page_set", { id = id, v = v })
+      return render()
+    end
+  end
+end
+
+-- a click on the assist page
+local function switch(id, v)
+  for name, p in pairs(ST.switches) do
+    for _, s in ipairs(p.list) do
+      if s.id == id and s.names[v] then
+        s.v = v                                          -- show it at once, the plugin answers with the real state
+        call("plugin.send", name, "aegis_switch", { id = id, v = v })
+        return render()
+      end
+    end
+  end
+end
+
 -- draw the menu. the game skips it when nothing changed
-local function render()
+render = function()
   if not ST.open then return end
   local ch = {}
   local function add(n) ch[#ch + 1] = n end
-  local width = (ST.page == "keys" and keys_page or main_page)(add)
+  local width = (ST.page == "keys" and keys_page or ST.page == "assist" and assist_page or ST.page == "sounds" and sounds_page or string.match(ST.page, "^page_") and own_page or main_page)(add)
   local ok, why = call("ui.set", CFG.PANEL_ID, {
     anchor = "center", x = 0, y = 0, width = width, background = CFG.COL_BG,
     padding = 12, radius = 12, gap = 6, draggable = true, children = ch,
@@ -681,14 +875,26 @@ local function on_click(id)
     close()
   elseif lang then
     pick_lang(lang)
-  elseif id == "keys" or id == "back" then
+  elseif id == "snd_sounds_all" then
+    mute(not ST.mute)
+    render()
+  elseif string.match(id, "^snd_snd_") or string.match(id, "^play_snd_") then
+    sound(string.match(id, "^%a+_snd_([%w_]+)$"), string.sub(id, 1, 5) == "play_")
+  elseif string.match(id, "^sw_") then
+    local what, v = string.match(id, "^sw_(%a+)_(%d)$")
+    if what then switch(what, tonumber(v)) end
+  elseif string.match(id, "^set_") then
+    local what, v = string.match(id, "^set_(%a+)_(%d+)$")
+    if what then page_set(what, tonumber(v)) end
+  elseif id == "keys" or id == "assist" or id == "sounds" or id == "back" or string.match(id, "^page_") then
     pick_end()
-    ST.page = id == "keys" and "keys" or "main"
+    ST.page = id == "back" and "main" or id
+    if id == "assist" or id == "sounds" then tell() end                    -- fresh rows
     clash_known()
     render()
   elseif group then
     pick_end()
-    ST.group = tonumber(group)
+    ST.page, ST.group = "keys", tonumber(group)
     render()
   elseif key then
     pick_start(key)
@@ -756,6 +962,25 @@ local function init()
       for _, a in ipairs(data.list) do
         if a.id == "keys_card" then ST.card_key = a.key end
       end
+    elseif topic == "aegis_switches" and type(data.list) == "table" then
+      local list = {}
+      for _, s in ipairs(data.list) do
+        if type(s) == "table" and type(s.id) == "string" and type(s.names) == "table" then list[#list + 1] = s end
+      end
+      ST.switches[from] = { t = now(), list = list }
+    elseif topic == "aegis_sounds" and type(data.list) == "table" then
+      local list = {}
+      for _, s in ipairs(data.list) do
+        if type(s) == "table" and type(s.id) == "string" and type(s.part) == "number" then list[#list + 1] = s end
+      end
+      ST.sounds[from] = { t = now(), list = list }
+    elseif topic == "aegis_page" and type(data.rows) == "table" then
+      local rows = {}
+      for _, r in ipairs(data.rows) do
+        if type(r) == "table" and type(r.id) == "string" and type(r.colors or r.names) == "table" then rows[#rows + 1] = r end
+      end
+      ST.pages[from] = { t = now(), title = tostring(data.title), rows = rows, notes = type(data.notes) == "table" and data.notes or {} }
+      if ST.page == "page_" .. from then render() end
     elseif topic == "aegis_other_keys" and type(data.list) == "table" then
       ST.other = data.list
     end
@@ -763,8 +988,15 @@ local function init()
   call("on", "stop", function() close() end)
 
   HK.add("settings_menu", 1, CFG.KEY, --[[T]] "Language and settings menu", toggle)
+  HK.add("sounds_all", 5, "", --[[T]] "All warning sounds", function()
+    if call("ui.typing") == true then return end
+    mute(not ST.mute)
+    call("ui.toast", ST.mute and T("Off") or T("On"), { title = T("Warning sounds"), seconds = 2 })
+    render()
+  end)
   HK.listen()
   load_keys()
+  ST.mute = call("files.read", CFG.MUTE) == "off"
 
   menu_line()
   tell()

@@ -1,5 +1,6 @@
 # makes the setup: python -X utf8 installer/build.py
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Rasthoth
 # takes the files git knows below Plugins and aegis_dispatch, plus the two programs built with their build.bat
 import os, re, subprocess, sys
 
@@ -9,8 +10,11 @@ EXES = ['Plugins/aegis_cockpit.data/aegis_cockpit.exe', 'Plugins/aegis_fm.data/a
 os.chdir(ROOT)
 VERSION = re.search(r'"([\d.]+)"', open('aegis_cockpit/src/version.h').read()).group(1)
 
-files = subprocess.run(['git', 'ls-files', 'Plugins', 'aegis_dispatch'], capture_output=True, text=True, check=True).stdout.split()
-files = sorted(f for f in files if not f.endswith('.gitkeep'))
+if os.path.exists('.git'):
+    files = subprocess.run(['git', 'ls-files', 'Plugins', 'aegis_dispatch'], capture_output=True, text=True, check=True).stdout.split()
+else:       # unpacked from a zip, there everything in the two folders belongs to it
+    files = [os.path.join(d, f).replace('\\', '/') for top in ('Plugins', 'aegis_dispatch') for d, _, fs in os.walk(top) if '__pycache__' not in d for f in fs]
+files = sorted(f for f in files if not f.endswith('.gitkeep') and f not in EXES)
 missing = [f for f in EXES if not os.path.exists(f)]
 if missing:
     sys.exit('build these first: ' + ', '.join(missing))
@@ -35,6 +39,7 @@ open('installer/build/setup.manifest', 'w').write('''<?xml version="1.0" encodin
 </assembly>''')
 open('installer/build/setup.rc', 'w').write('''#include <windows.h>
 1 RT_MANIFEST "setup.manifest"
+1 ICON "../aegis.ico"
 PAYLOAD RCDATA "payload.bin"
 1 VERSIONINFO
 FILEVERSION %s
@@ -46,7 +51,7 @@ BEGIN
   VALUE "FileVersion", "%s"
   VALUE "ProductName", "AEGIS for OpenOMSI"
   VALUE "ProductVersion", "%s"
-  VALUE "LegalCopyright", "GPL-3.0-or-later"
+  VALUE "LegalCopyright", "Copyright (C) 2026 Rasthoth. GPL-3.0-or-later"
  END END
  BLOCK "VarFileInfo" BEGIN VALUE "Translation", 0x409, 1200 END
 END

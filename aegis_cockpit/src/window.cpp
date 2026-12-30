@@ -58,7 +58,23 @@ bool OverlayWindow::place(HWND game) {
     // scale by screen size (1920x1080 -> 1.25), looks the same everywhere
     scale_ = std::min(gw / 1536.f, gh / 864.f);
     int h = (int)((kDesignH + kDesignTop) * scale_ + 0.5f);             // never full screen
-    int x = rc.left, y = rc.bottom - h + (offscreen ? 20000 : 0);
+    int x = rc.left, y = rc.bottom - h;
+    if (top && !navi) {
+        const int w = std::min(gw, (int)(kAlertW * scale_ + 0.5f));
+        h = (int)(kAlertH * scale_ + 0.5f);
+        x += (gw - w) / 2;
+        y = rc.top + (int)(gh * topY + 0.5f);
+        gw = w;
+    }
+    if (navi) {
+        const float k = scale_ * navi->size();                          // the screen gets more units when the picture gets smaller, so it keeps its corner
+        navi->place(gw / k, gh / k);
+        const NaviBox b = navi->box();
+        x = rc.left + (int)std::floor(b.x * k + 0.5f); y = rc.top + (int)std::floor(b.y * k + 0.5f);
+        h = (int)(b.h * k + 0.5f);
+        gw = (int)(b.w * k + 0.5f);
+    }
+    if (offscreen) y += 20000;
     bool resized = gw != w_ || h != h_;
     if (resized || x != x_ || y != y_) {
         x_ = x; y_ = y; w_ = gw; h_ = h;

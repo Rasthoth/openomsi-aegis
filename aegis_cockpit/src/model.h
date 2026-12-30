@@ -64,7 +64,7 @@ struct CockpitFrame {
     AdasLights lit;
     RadioView radio;
     int   warn = 0, warnKind = 0;                    // last collision warning, keeps its text while fading: 1 distance, 2 brake, 3 emergency brake, 4 stopped
-    float ttc = 0;
+    float ttc = 0, warnDir = 0;                      // warnDir: deg, left is minus
     bool  adasOff = false;                           // turned off with F8
     float now = 0;                                   // s
     bool  stale = false;                             // data stopped, dont show the old values

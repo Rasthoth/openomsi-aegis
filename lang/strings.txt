@@ -15,6 +15,15 @@ Dispatch radio¦Telsiz¦Funk¦Radiotelefon¦Vysílačka¦Diszpécserrádió¦Rad
 Volume¦Ses¦Lautstärke¦Głośność¦Hlasitost¦Hangerő¦Volume¦Громкость
 Ignition off¦Kontak kapalı¦Zündung aus¦Zapłon wyłączony¦Zapalování vypnuto¦Gyújtás ki¦Contact coupé¦Зажигание выкл.
 Switch the bus power on¦Aracın elektriğini açın¦Bordnetz einschalten¦Włącz zasilanie pojazdu¦Zapněte elektriku vozu¦Kapcsolja be a busz áramát¦Mettez le bus sous tension¦Включите питание автобуса
+none¦yok¦keine¦brak¦žádná¦nincs¦aucun¦нет
+Hint¦Yönlendirme¦Hinweis¦Wskazówka¦Tip¦Tipp¦Conseil¦Подсказка
+Closest route, some stops differ¦En yakın rota, bazı duraklar farklı¦Nächste Route, einige Halte anders¦Najbliższa trasa, część przystanków inna¦Nejbližší trasa, některé zastávky jiné¦Legközelebbi útvonal, pár megálló más¦Parcours le plus proche, arrêts différents¦Ближайший маршрут, часть остановок другая
+Then set destination %s¦Sonra hedefi %s yap¦Danach Ziel %s eingeben¦Potem ustaw cel %s¦Pak zadej cíl %s¦Utána állítsd be: cél %s¦Puis entrer la destination %s¦Затем введите цель %s
+Depot file does not fit this map¦HOF dosyası bu haritaya uymuyor¦HOF passt nicht zu dieser Karte¦HOF nie pasuje do tej mapy¦HOF nepatří k této mapě¦A HOF nem ehhez a térképhez való¦Le HOF ne correspond pas à la carte¦HOF не подходит к этой карте
+Nothing to enter for this trip¦Bu sefer için girilecek kod yok¦Für diese Fahrt nichts eingeben¦Brak kodu dla tego kursu¦Pro tuto jízdu není kód¦Ehhez a járathoz nincs kód¦Aucun code pour cette course¦Для рейса нет кода
+Empty run, enter only the destination¦Boş sefer, sadece hedefi gir¦Leerfahrt, nur Ziel eingeben¦Przejazd pusty, wpisz tylko cel¦Prázdná jízda, zadej jen cíl¦Üres menet, csak a célt írd be¦Course à vide, entrer la destination¦Порожний рейс, введите только цель
+No route fits, enter only the destination¦Uyan rota yok, sadece hedefi gir¦Keine Route passt, nur Ziel eingeben¦Żadna trasa nie pasuje, wpisz tylko cel¦Žádná trasa nesedí, zadej jen cíl¦Nincs jó útvonal, csak a célt írd be¦Aucun parcours, entrer la destination¦Нет маршрута, введите только цель
+Line %s is not in the HOF, enter only the destination¦Hat %s HOF'ta yok, sadece hedefi gir¦Linie %s fehlt im HOF, nur Ziel eingeben¦Brak linii %s w HOF, wpisz tylko cel¦Linka %s není v HOF, zadej jen cíl¦A(z) %s vonal nincs a HOF-ban, csak a célt írd be¦Ligne %s absente du HOF, entrer la destination¦Линии %s нет в HOF, введите только цель
 No active trip¦Aktif sefer yok¦Keine aktive Fahrt¦Brak aktywnego kursu¦Žádná aktivní jízda¦Nincs aktív járat¦Aucune course active¦Нет активного рейса
 # --- aegis_ac
 Heating¦Isıtıyor¦Heizt¦Grzeje¦Topí¦Fűt¦Chauffe¦Нагрев
@@ -56,6 +65,9 @@ Cool¦Soğut¦Kühlen¦Chłód¦Chladit¦Hűtés¦Froid¦Холод
 Power¦Güç¦Leistung¦Moc¦Výkon¦Erő¦Puissance¦Мощность
 Anti-fog on¦Buğu önleme açık¦Beschlagschutz an¦Odparowanie wł.¦Odmlžení zapnuto¦Páramentesítés be¦Antibuée activé¦Антизапотевание вкл.
 Anti-fog off¦Buğu önleme kapalı¦Beschlagschutz aus¦Odparowanie wył.¦Odmlžení vypnuto¦Páramentesítés ki¦Antibuée coupé¦Антизапотевание выкл.
+Front blower on, clears in about 3 min¦Ön fan açık, 3 dakikada açılır¦Frontgebläse an, klar in etwa 3 Min.¦Nawiew z przodu wł., czysto za ok. 3 min¦Přední ventilátor zap., čisto za asi 3 min¦Első ventilátor be, kb. 3 perc alatt tiszta¦Soufflerie avant active, env. 3 min¦Обдув стекла вкл., чисто через 3 мин
+Blower on, but the engine is still cold¦Fan açık ama motor daha soğuk¦Gebläse an, Motor aber noch kalt¦Nawiew wł., ale silnik jeszcze zimny¦Ventilátor zap., ale motor je studený¦Ventilátor be, de a motor még hideg¦Soufflerie active, moteur encore froid¦Обдув вкл., но двигатель ещё холодный
+The game clears the glass, engine must run¦Camı oyun açıyor, motor çalışmalı¦Das Spiel macht das, Motor muss laufen¦Robi to gra, silnik musi pracować¦Dělá to hra, motor musí běžet¦A játék intézi, a motornak járnia kell¦Géré par le jeu, moteur allumé¦Это делает игра, двигатель должен работать
 Coolant¦Motor suyu¦Kühlwasser¦Płyn chłodz.¦Chladivo¦Hűtővíz¦Eau moteur¦Темп. ОЖ
 Ready %.0f°C¦Hazır %.0f°C¦Bereit %.0f°C¦Gotowe %.0f°C¦Hotovo %.0f°C¦Kész %.0f°C¦Prêt %.0f°C¦Готово %.0f°C
 Switch Webasto off¦Webasto'yu kapat¦Webasto ausschalten¦Wyłącz Webasto¦Vypnout Webasto¦Webasto ki¦Couper le Webasto¦Выключить Webasto
@@ -169,6 +181,7 @@ Enter a 4 digit PIN¦4 haneli PIN girin¦4-stellige PIN eingeben¦Wpisz 4-cyfrow
 Free PIN: any 4 digits¦Serbest PIN: Herhangi 4 rakam¦Freie PIN: beliebige 4 Ziffern¦Dowolny PIN: 4 cyfry¦Volný PIN: libovolné 4 číslice¦Szabad PIN: bármely 4 számjegy¦PIN libre : 4 chiffres au choix¦Свободный PIN: любые 4 цифры
 For example 1234 or 0000¦Örn. 1234 veya 0000 kabul edilir¦Zum Beispiel 1234 oder 0000¦Na przykład 1234 lub 0000¦Například 1234 nebo 0000¦Például 1234 vagy 0000¦Par exemple 1234 ou 0000¦Например 1234 или 0000
 Only in the Almex variant (Farego has no login)¦Almex varyantında aktif (Farego'da giriş yok)¦Nur Almex-Variante (Farego ohne Anmeldung)¦Tylko wariant Almex (Farego bez logowania)¦Jen varianta Almex (Farego bez přihlášení)¦Csak Almex változat (Faregónál nincs belépés)¦Variante Almex seulement (Farego sans login)¦Только вариант Almex (в Farego входа нет)
+Device is off, press its power button¦Cihaz kapalı, açma düğmesine bas¦Gerät ist aus, Einschalttaste drücken¦Urządzenie wyłączone, naciśnij włącznik¦Přístroj je vypnutý, stiskni jeho vypínač¦A készülék ki van kapcsolva, nyomd meg a gombját¦Appareil éteint, appuyer sur son bouton¦Прибор выключен, нажмите его кнопку питания
 No login needed¦Giriş gerekmiyor¦Keine Anmeldung nötig¦Logowanie niepotrzebne¦Přihlášení není třeba¦Nem kell bejelentkezni¦Pas de connexion requise¦Вход не требуется
 3000P variant¦3000P varyantı¦Variante 3000P¦Wariant 3000P¦Varianta 3000P¦3000P változat¦Variante 3000P¦Вариант 3000P
 Free login (any number / OK)¦Serbest giriş (herhangi sayı / OK)¦Freie Anmeldung (beliebige Zahl / OK)¦Dowolne logowanie (liczba / OK)¦Volné přihlášení (číslo / OK)¦Szabad belépés (szám / OK)¦Connexion libre (nombre / OK)¦Свободный вход (число / OK)
@@ -177,6 +190,7 @@ Click the driver card (about 4 s, no PIN)¦Sürücü kartına tıkla (~4 sn, PIN
 Opens by itself after the card is read¦Kart okunduktan sonra otomatik açılır¦Öffnet nach dem Lesen von selbst¦Otwiera się po odczycie karty¦Po načtení karty se otevře samo¦A kártya olvasása után magától nyílik¦S'ouvre après lecture de la carte¦Откроется сам после чтения карты
 %s (auto detected)¦%s (Oto-Tespit)¦%s (automatisch erkannt)¦%s (wykryto)¦%s (rozpoznáno)¦%s (felismerve)¦%s (détecté)¦%s (определено)
 Click the driver card (no PIN)¦Sürücü kartına tıkla (PIN yok)¦Fahrerkarte anklicken (ohne PIN)¦Kliknij kartę kierowcy (bez PIN)¦Klikněte na kartu řidiče (bez PIN)¦Kattints a vezetőkártyára (PIN nélkül)¦Cliquer sur la carte (sans PIN)¦Нажмите на карту водителя (без PIN)
+Service no.¦Servis no¦Dienst-Nr.¦Nr służby¦Č. služby¦Szolgálat¦N° de service¦№ наряда
 Driver no. + PIN needed (Drucker)¦Şoför No + PIN gerekli (Drucker)¦Fahrer-Nr. + PIN nötig (Drucker)¦Wymagany nr kierowcy + PIN (Drucker)¦Nutné č. řidiče + PIN (Drucker)¦Vezetőszám + PIN kell (Drucker)¦N° conducteur + PIN requis (Drucker)¦Нужен № водителя + PIN (Drucker)
 Almex Pers.-Nr + PIN needed¦Almex Pers.-Nr + PIN gerekli¦Almex Pers.-Nr + PIN nötig¦Wymagany Almex Pers.-Nr + PIN¦Nutné Almex Pers.-Nr + PIN¦Almex Pers.-Nr + PIN kell¦Almex Pers.-Nr + PIN requis¦Нужен Almex Pers.-Nr + PIN
 Atron/IVU driver ID + PIN needed¦Atron/IVU Driver ID + PIN gerekli¦Atron/IVU Fahrer-ID + PIN nötig¦Wymagane Atron/IVU ID + PIN¦Nutné Atron/IVU ID + PIN¦Atron/IVU azonosító + PIN kell¦Atron/IVU ID + PIN requis¦Нужен Atron/IVU ID + PIN
@@ -283,9 +297,10 @@ Volume up¦Sesi aç¦Lauter¦Głośniej¦Zvýšit hlasitost¦Hangosabban¦Monter
 This list of shortcuts¦Bu kısayol listesi¦Diese Liste der Tasten¦Ta lista skrótów¦Tento seznam zkratek¦Ez a billentyűlista¦Cette liste de raccourcis¦Этот список клавиш
 # --- key page of the settings menu
 Keys¦Tuşlar¦Tasten¦Klawisze¦Klávesy¦Billentyűk¦Touches¦Клавиши
-Change keys¦Tuşları değiştir¦Tasten ändern¦Zmień klawisze¦Změnit klávesy¦Billentyűk módosítása¦Changer les touches¦Изменить клавиши
 %d keys are used twice¦%d tuş çakışıyor¦%d Tasten sind doppelt belegt¦Klawisze użyte podwójnie: %d¦Klávesy použité dvakrát: %d¦%d billentyű kétszer van használva¦Touches utilisées deux fois : %d¦Клавиш с двойным назначением: %d
+1 key is used twice¦1 tuş çakışıyor¦1 Taste ist doppelt belegt¦1 klawisz użyty podwójnie¦1 klávesa použitá dvakrát¦1 billentyű kétszer van használva¦1 touche utilisée deux fois¦1 клавиша с двойным назначением
 %d AEGIS keys are also used elsewhere. Menu: %s¦%d AEGIS tuşu başka yerde de kullanılıyor. Menü: %s¦%d AEGIS-Tasten sind auch anderswo belegt. Menü: %s¦Klawisze AEGIS użyte też gdzie indziej: %d. Menu: %s¦Klávesy AEGIS použité i jinde: %d. Menu: %s¦%d AEGIS billentyű máshol is használatban van. Menü: %s¦Touches AEGIS aussi utilisées ailleurs : %d. Menu : %s¦Клавиши AEGIS заняты ещё где-то: %d. Меню: %s
+1 AEGIS key is also used elsewhere. Menu: %s¦1 AEGIS tuşu başka yerde de kullanılıyor. Menü: %s¦1 AEGIS-Taste ist auch anderswo belegt. Menü: %s¦1 klawisz AEGIS jest użyty też gdzie indziej. Menu: %s¦1 klávesa AEGIS je použitá i jinde. Menu: %s¦1 AEGIS billentyű máshol is használatban van. Menü: %s¦1 touche AEGIS est aussi utilisée ailleurs. Menu : %s¦1 клавиша AEGIS занята и в другом месте. Меню: %s
 Back¦Geri¦Zurück¦Wstecz¦Zpět¦Vissza¦Retour¦Назад
 Cancel¦Vazgeç¦Abbrechen¦Anuluj¦Zrušit¦Mégse¦Annuler¦Отмена
 %s is already used¦%s zaten kullanılıyor¦%s ist schon belegt¦%s jest już zajęty¦%s je již použito¦%s már foglalt¦%s est déjà utilisé¦%s уже занято
@@ -336,8 +351,8 @@ s¦sn¦s¦s¦s¦mp¦s¦с
 green light¦yeşil ışık¦grüne Welle¦zielone światło¦zelená¦zöld lámpa¦feu vert¦зелёный
 green ends¦yeşil bitiyor¦Grün endet¦koniec zielonego¦zelená končí¦zöld vége¦fin du vert¦зелёный гаснет
 red light¦kırmızı ışık¦rote Ampel¦czerwone światło¦červená¦piros lámpa¦feu rouge¦красный
-advised speed¦önerilen hız¦Richttempo¦zalecana¦doporučená¦ajánlott¦vitesse conseillée¦рекомендуемая
-lift the gas¦gazı kes¦Gas weg¦puść gaz¦uberte plyn¦vedd el a gázt¦levez le pied¦сбросьте газ
+light ahead¦ileride ışık¦Ampel voraus¦sygnalizator¦semafor¦lámpa elöl¦feu devant¦светофор
+barrier¦bariyer¦Schranke¦szlaban¦závora¦sorompó¦barrière¦шлагбаум
 now¦şimdi¦jetzt¦teraz¦teď¦most¦ici¦сейчас
 turn back¦geri dön¦wenden¦zawróć¦otočte se¦fordulj meg¦demi-tour¦развернитесь
 new route¦yeni rota¦neue Route¦nowa trasa¦nová trasa¦új útvonal¦nouvel itinéraire¦новый маршрут
@@ -345,6 +360,7 @@ to the route¦rotaya¦zur Route¦do trasy¦na trasu¦az útvonalra¦vers le parc
 to the start¦başlangıca¦zum Start¦na start¦na začátek¦a kezdéshez¦vers le départ¦к началу
 end of trip¦sefer sonu¦Fahrtende¦koniec kursu¦konec jízdy¦járat vége¦fin de course¦конец рейса
 At the stop¦Durakta¦Am Halt¦Na przystanku¦V zastávce¦Megállóban¦À l'arrêt¦На остановке
+stop requested¦Duracak¦Halt gewünscht¦na żądanie¦zastávka na znamení¦leszállásjelzés¦arrêt demandé¦остановка по требованию
 to the stop¦durağa kalan¦bis zum Halt¦do przystanku¦do zastávky¦a megállóig¦avant l'arrêt¦до остановки
 Braking: pedestrians¦Acil fren: yaya¦Bremse: Fußgänger¦Hamowanie: piesi¦Brzdění: chodci¦Vészfék: gyalogos¦Freinage : piétons¦Тормоз: пешеходы
 Braking: vehicles¦Acil fren: araç¦Bremse: Fahrzeuge¦Hamowanie: pojazdy¦Brzdění: vozidla¦Vészfék: jármű¦Freinage : véhicules¦Тормоз: машины
@@ -392,13 +408,14 @@ VEHICLE DAMAGE¦ARAÇ HASAR TELSİZİ¦Fahrzeugschaden¦Uszkodzenie pojazdu¦Po�
 Strong impact recorded ({kj} kJ) · Check the bus¦Yüksek darbe kaydedildi ({kj} kJ) · Araç durumunu kontrol et¦Starker Aufprall ({kj} kJ) · Fahrzeug prüfen¦Silne uderzenie ({kj} kJ) · Sprawdź pojazd¦Silný náraz ({kj} kJ) · Zkontrolujte vůz¦Erős ütközés ({kj} kJ) · Ellenőrizd a buszt¦Choc violent ({kj} kJ) · Vérifiez le bus¦Сильный удар ({kj} kJ) · Проверьте автобус
 RED LIGHT VIOLATION¦KIRMIZI IŞIK İHLALİ¦Rotlichtverstoß¦Przejazd na czerwonym¦Jízda na červenou¦Áthajtás a piroson¦Feu rouge grillé¦Проезд на красный
 Red light violation recorded · Watch the signals¦Kırmızı ışık ihlali kaydedildi · Kavşak sinyallerine dikkat et¦Rotlichtverstoß erfasst · Auf die Signale achten¦Zapisano przejazd na czerwonym · Uważaj na sygnalizację¦Zaznamenána jízda na červenou · Sledujte semafory¦Piroson áthajtás rögzítve · Figyeld a lámpákat¦Feu rouge grillé enregistré · Attention aux feux¦Зафиксирован проезд на красный · Следите за светофорами
-{stop} · {n} passengers waiting (crowded)¦{stop} · {n} yolcu bekliyor (Yoğun)¦{stop} · {n} Fahrgäste warten (voll)¦{stop} · czeka {n} pasażerów (tłok)¦{stop} · čeká {n} cestujících (plno)¦{stop} · {n} utas vár (zsúfolt)¦{stop} · {n} voyageurs attendent (affluence)¦{stop} · ждут {n} пасс. (много людей)
-{stop} · {n} passengers waiting¦{stop} · {n} yolcu bekliyor¦{stop} · {n} Fahrgäste warten¦{stop} · czeka {n} pasażerów¦{stop} · čeká {n} cestujících¦{stop} · {n} utas vár¦{stop} · {n} voyageurs attendent¦{stop} · ждут {n} пасс.
+{stop} · {n} passengers waiting (crowded)¦{stop} · {n} yolcu bekliyor (Yoğun)¦{stop} · {n} Fahrgäste warten (voll)¦{stop} · czeka {n} pasażerów (tłok)¦{stop} · počet čekajících: {n} (plno)¦{stop} · {n} utas vár (zsúfolt)¦{stop} · {n} voyageurs attendent (affluence)¦{stop} · ждут {n} пасс. (много людей)
+{stop} · {n} passengers waiting¦{stop} · {n} yolcu bekliyor¦{stop} · {n} Fahrgäste warten¦{stop} · czeka {n} pasażerów¦{stop} · počet čekajících: {n}¦{stop} · {n} utas vár¦{stop} · {n} voyageurs attendent¦{stop} · ждут {n} пасс.
+{stop} · 1 passenger waiting¦{stop} · 1 yolcu bekliyor¦{stop} · 1 Fahrgast wartet¦{stop} · czeka 1 pasażer¦{stop} · čeká 1 cestující¦{stop} · 1 utas vár¦{stop} · 1 voyageur attend¦{stop} · ждёт 1 пасс.
 {stop} · Nobody waiting (0 passengers)¦{stop} · Durakta bekleyen yok (0 yolcu)¦{stop} · Niemand wartet (0 Fahrgäste)¦{stop} · Nikt nie czeka (0 pasażerów)¦{stop} · Nikdo nečeká (0 cestujících)¦{stop} · Senki sem vár (0 utas)¦{stop} · Personne n'attend (0 voyageur)¦{stop} · Никто не ждёт (0 пасс.)
 {stop} · ~{m} m to go¦{stop} · ~{m} m kaldı¦{stop} · noch ~{m} m¦{stop} · jeszcze ~{m} m¦{stop} · ještě ~{m} m¦{stop} · még ~{m} m¦{stop} · encore ~{m} m¦{stop} · ещё ~{m} m
 NEXT STOP BRIEFING¦DURAK ÖN BRİFİNGİ¦Nächster Halt¦Następny przystanek¦Příští zastávka¦Következő megálló¦Prochain arrêt¦Следующая остановка
 HEAVY TRAFFIC¦TRAFİK YOĞUNLUĞU¦Dichter Verkehr¦Duży ruch¦Hustý provoz¦Sűrű forgalom¦Trafic dense¦Плотное движение
-Traffic jam ahead · ~{m} m, average {v} km/h ({n} vehicles)¦İleride trafik sıkışık · ~{m} m önde ort. {v} km/h ({n} araç)¦Stau voraus · ~{m} m, im Schnitt {v} km/h ({n} Fahrzeuge)¦Korek przed tobą · ~{m} m, średnio {v} km/h ({n} pojazdów)¦Kolona vpředu · ~{m} m, průměr {v} km/h ({n} vozidel)¦Dugó előtted · ~{m} m, átlag {v} km/h ({n} jármű)¦Bouchon devant · ~{m} m, moyenne {v} km/h ({n} véhicules)¦Впереди затор · ~{m} m, в среднем {v} km/h (машин: {n})
+Traffic jam ahead · ~{m} m, average {v} km/h ({n} vehicles)¦İleride trafik sıkışık · ~{m} m önde ort. {v} km/h ({n} araç)¦Stau voraus · ~{m} m, im Schnitt {v} km/h ({n} Fahrzeuge)¦Korek przed tobą · ~{m} m, średnio {v} km/h (pojazdy: {n})¦Kolona vpředu · ~{m} m, průměr {v} km/h (vozidla: {n})¦Dugó előtted · ~{m} m, átlag {v} km/h ({n} jármű)¦Bouchon devant · ~{m} m, moyenne {v} km/h ({n} véhicules)¦Впереди затор · ~{m} m, в среднем {v} km/h (машин: {n})
 CONNECTION¦AKTARMA KORUMASI¦Anschluss¦Przesiadka¦Přípoj¦Csatlakozás¦Correspondance¦Пересадка
 Line {line} has arrived at {stop} · A short wait is advised¦Aktarma: {stop} durağına Hat {line} giriş yaptı · kısa bekleme önerilir¦Linie {line} ist am Halt {stop} · Kurz warten empfohlen¦Linia {line} dotarła na przystanek {stop} · Zaczekaj chwilę¦Linka {line} přijela na {stop} · Doporučeno krátce počkat¦A(z) {line} vonal megérkezett: {stop} · Várj egy kicsit¦Ligne {line} arrivée à {stop} · Courte attente conseillée¦Линия {line} прибыла: {stop} · Лучше немного подождать
 Line {line} will be at {stop} in ~{s} s¦Aktarma: Hat {line} ~{s} sn içinde {stop} durağında olacak¦Linie {line} ist in ~{s} s am Halt {stop}¦Linia {line} będzie na przystanku {stop} za ~{s} s¦Linka {line} bude na {stop} za ~{s} s¦A(z) {line} vonal ~{s} mp múlva itt lesz: {stop}¦Ligne {line} à {stop} dans ~{s} s¦Линия {line} будет на {stop} через ~{s} с
@@ -515,6 +532,12 @@ Zoom out¦Uzaklaştır¦Verkleinern¦Oddal¦Oddálit¦Kicsinyítés¦Dézoomer¦
 VEHICLE¦ARAÇ¦FAHRZEUG¦POJAZD¦VOZIDLO¦JÁRMŰ¦VÉHICULE¦МАШИНА
 Follow this object¦Bu nesneyi takip et¦Diesem Objekt folgen¦Śledź ten obiekt¦Sledovat tento objekt¦Ennek követése¦Suivre cet objet¦Следить за объектом
 Follow¦Takip¦Folgen¦Śledź¦Sledovat¦Követés¦Suivre¦Следить
+Remove¦Sil¦Entfernen¦Usuń¦Odstranit¦Törlés¦Retirer¦Убрать
+Remove this vehicle from the road (Del)¦Bu aracı yoldan sil (Del)¦Dieses Fahrzeug von der Straße nehmen (Entf)¦Usuń ten pojazd z drogi (Del)¦Odstranit toto vozidlo ze silnice (Del)¦Jármű eltávolítása az útról (Del)¦Retirer ce véhicule de la route (Suppr)¦Убрать эту машину с дороги (Del)
+Removing...¦Siliniyor...¦Wird entfernt...¦Usuwanie...¦Odstraňuje se...¦Törlés...¦Retrait...¦Убираем...
+Could not be removed¦Silinemedi¦Konnte nicht entfernt werden¦Nie udało się usunąć¦Nelze odstranit¦Nem sikerült törölni¦Retrait impossible¦Не удалось убрать
+No answer from the game¦Oyundan cevap gelmedi¦Keine Antwort vom Spiel¦Brak odpowiedzi z gry¦Hra neodpovídá¦A játék nem válaszol¦Pas de réponse du jeu¦Игра не отвечает
+Standing for a long time¦Uzun süredir duruyor¦Steht schon lange¦Stoi od dawna¦Stojí už dlouho¦Régóta áll¦Arrêté depuis longtemps¦Давно стоит
 YOUR BUS¦OYUNCU OTOBÜSÜ¦DEIN BUS¦TWÓJ AUTOBUS¦VÁŠ AUTOBUS¦SAJÁT BUSZ¦VOTRE BUS¦ВАШ АВТОБУС
 Delay:¦Rötar:¦Verspätung:¦Opóźnienie:¦Zpoždění:¦Késés:¦Retard :¦Опоздание:
 DOOR¦KAPI¦TÜR¦DRZWI¦DVEŘE¦AJTÓ¦PORTE¦ДВЕРЬ
@@ -551,7 +574,8 @@ No fleet buses to show¦Gösterilecek filo otobüsü yok¦Keine Busse vorhanden�
 Tour {x}¦Tur {x}¦Umlauf {x}¦Brygada {x}¦Oběh {x}¦{x}. forda¦Service {x}¦Выход {x}
 DONE¦BİTTİ¦ENDE¦KONIEC¦HOTOVO¦VÉGE¦FINI¦КОНЕЦ
 JOINT {x}¦KÖRÜK {x}¦GELENK {x}¦PRZEGUB {x}¦KLOUB {x}¦CSUKLÓ {x}¦SOUFFLET {x}¦ГАРМОШКА {x}
-{n} passengers¦{n} yolcu¦{n} Fahrgäste¦{n} pasażerów¦{n} cestujících¦{n} utas¦{n} voyageurs¦{n} пасс.
+{n} passengers¦{n} yolcu¦{n} Fahrgäste¦{n} pasażerów¦Cestující: {n}¦{n} utas¦{n} voyageurs¦{n} пасс.
+1 passenger¦1 yolcu¦1 Fahrgast¦1 pasażer¦1 cestující¦1 utas¦1 voyageur¦1 пасс.
 0 crashes¦0 kaza¦0 Unfälle¦0 kolizji¦0 nehod¦0 baleset¦0 choc¦0 аварий
 RADIO¦TELSİZ¦FUNK¦RADIO¦RADIO¦RÁDIÓ¦RADIO¦РАЦИЯ
 Line / destination¦Hat / Hedef¦Linie / Ziel¦Linia / cel¦Linka / cíl¦Vonal / cél¦Ligne / destination¦Линия / цель
@@ -592,3 +616,78 @@ ON AIR¦YAYINDA¦AUF SENDUNG¦NA ANTENIE¦VYSÍLÁ¦ADÁSBAN¦À L'ANTENNE¦В �
 Playing...¦Çalınıyor...¦Wird abgespielt...¦Odtwarzanie...¦Přehrává se...¦Lejátszás...¦Lecture...¦Воспроизведение...
 Test request failed¦Test isteği başarısız¦Test fehlgeschlagen¦Test nie powiódł się¦Test selhal¦A teszt nem sikerült¦Échec du test¦Проверка не удалась
 Shared channel test failed¦Ortak frekans testi başarısız¦Test des Gemeinschaftskanals fehlgeschlagen¦Test wspólnego kanału nie powiódł się¦Test společného kanálu selhal¦A közös csatorna tesztje nem sikerült¦Échec du test du canal commun¦Проверка общего канала не удалась
+# --- separate switches, warning without cockpit
+All assistants¦Bütün asistanlar¦Alle Assistenten¦Wszyscy asystenci¦Všichni asistenti¦Minden segéd¦Toutes les aides¦Все помощники
+Silent¦Sessiz¦Stumm¦Bez dźwięku¦Bez zvuku¦Néma¦Muet¦Без звука
+Blind spot warning¦Kör nokta uyarısı¦Totwinkelwarnung¦Martwe pole¦Mrtvý úhel¦Holttérjelzés¦Alerte angle mort¦Слепая зона
+Lane warning¦Şerit uyarısı¦Spurwarnung¦Pas ruchu¦Jízdní pruh¦Sávjelzés¦Alerte de voie¦Полоса движения
+Guide lines¦Dönüş çizgileri¦Hilfslinien¦Linie pomocnicze¦Pomocné čáry¦Segédvonalak¦Lignes de guidage¦Линии поворота
+Traffic light advice¦Trafik ışığı bilgisi¦Ampelhinweis¦Podpowiedź świateł¦Rada k semaforu¦Lámpatanács¦Conseil feux¦Подсказка светофора
+Blind spot warning: on → silent → off¦Kör nokta uyarısı: Açık → Sessiz → Kapalı¦Totwinkelwarnung: an → stumm → aus¦Martwe pole: wł. → bez dźwięku → wył.¦Mrtvý úhel: zap. → bez zvuku → vyp.¦Holttérjelzés: be → néma → ki¦Angle mort : actif → muet → coupé¦Слепая зона: вкл. → без звука → выкл.
+Lane warning: on → silent → off¦Şerit uyarısı: Açık → Sessiz → Kapalı¦Spurwarnung: an → stumm → aus¦Pas ruchu: wł. → bez dźwięku → wył.¦Jízdní pruh: zap. → bez zvuku → vyp.¦Sávjelzés: be → néma → ki¦Voie : actif → muet → coupé¦Полоса: вкл. → без звука → выкл.
+Guide lines on / off¦Dönüş çizgilerini aç / kapat¦Hilfslinien ein / aus¦Linie pomocnicze wł. / wył.¦Pomocné čáry zap. / vyp.¦Segédvonalak be / ki¦Lignes de guidage marche / arrêt¦Линии поворота вкл. / выкл.
+Traffic light advice on / off¦Trafik ışığı bilgisini aç / kapat¦Ampelhinweis ein / aus¦Podpowiedź świateł wł. / wył.¦Rada k semaforu zap. / vyp.¦Lámpatanács be / ki¦Conseil feux marche / arrêt¦Подсказка светофора вкл. / выкл.
+Arc¦Yay¦Bogen¦Łuk¦Oblouk¦Ív¦Arc¦Дуга
+Pill¦Hap¦Leiste¦Pasek¦Lišta¦Sáv¦Bandeau¦Плашка
+Warning without cockpit¦Kokpit kapalıyken uyarı¦Warnung ohne Cockpit¦Ostrzeżenie bez kokpitu¦Varování bez kokpitu¦Jelzés kokpit nélkül¦Alerte sans cockpit¦Сигнал без кокпита
+Warning without cockpit: %s¦Kokpit kapalıyken uyarı: %s¦Warnung ohne Cockpit: %s¦Ostrzeżenie bez kokpitu: %s¦Varování bez kokpitu: %s¦Jelzés kokpit nélkül: %s¦Alerte sans cockpit : %s¦Сигнал без кокпита: %s
+Warning without cockpit: arc → pill → off¦Kokpit kapalıyken uyarı: Yay → Hap → Kapalı¦Warnung ohne Cockpit: Bogen → Leiste → aus¦Ostrzeżenie bez kokpitu: łuk → pasek → wył.¦Varování bez kokpitu: oblouk → lišta → vyp.¦Jelzés kokpit nélkül: ív → sáv → ki¦Alerte sans cockpit : arc → bandeau → coupé¦Сигнал без кокпита: дуга → плашка → выкл.
+Silent: the picture stays, only the sound is off.¦Sessiz: Görüntü kalır, yalnızca ses kapanır.¦Stumm: Das Bild bleibt, nur der Ton ist aus.¦Bez dźwięku: obraz zostaje, wyłączony jest tylko dźwięk.¦Bez zvuku: obraz zůstává, vypnutý je jen zvuk.¦Néma: a kép marad, csak a hang némul el.¦Muet : l'image reste, seul le son est coupé.¦Без звука: картинка остаётся, выключен только звук.
+Without cockpit: a warning over the road while the cockpit is switched off.¦Kokpit kapalıyken: Uyarı yolun üstünde çıkar.¦Ohne Cockpit: Warnung über der Straße, solange das Cockpit aus ist.¦Bez kokpitu: ostrzeżenie nad drogą, gdy kokpit jest wyłączony.¦Bez kokpitu: varování nad silnicí, když je kokpit vypnutý.¦Kokpit nélkül: jelzés az út fölött, ha a kokpit ki van kapcsolva.¦Sans cockpit : alerte au-dessus de la route quand le cockpit est coupé.¦Без кокпита: сигнал над дорогой, пока кокпит выключен.
+Keys for these¦Bunların tuşları¦Tasten dafür¦Klawisze do nich¦Klávesy pro ně¦Billentyűk ezekhez¦Touches associées¦Клавиши для них
+%d more have no key, see the settings menu¦%d işlevin tuşu yok, ayar menüsünden verebilirsin¦%d weitere ohne Taste, siehe Einstellungsmenü¦%d kolejnych bez klawisza, zob. menu ustawień¦%d dalších bez klávesy, viz menu nastavení¦További %d billentyű nélkül, lásd a beállítómenüt¦%d autres sans touche, voir le menu des réglages¦Ещё %d без клавиши, см. меню настроек
+Keep your distance¦Mesafeni koru¦Abstand halten¦Zachowaj odstęp¦Udržujte odstup¦Tarts távolságot¦Gardez vos distances¦Держите дистанцию
+# --- aegis_navi
+Navigation¦Navigasyon¦Navigation¦Nawigacja¦Navigace¦Navigáció¦Navigation¦Навигация
+Navigation on / off¦Navigasyonu aç / kapat¦Navigation ein / aus¦Nawigacja wł. / wył.¦Navigace zap. / vyp.¦Navigáció be / ki¦Navigation marche / arrêt¦Навигация вкл. / выкл.
+Navigation: next position¦Navigasyon: sıradaki konum¦Navigation: nächste Position¦Nawigacja: następna pozycja¦Navigace: další pozice¦Navigáció: következő hely¦Navigation : position suivante¦Навигация: следующее место
+Navigation: next design¦Navigasyon: sıradaki tasarım¦Navigation: nächstes Design¦Nawigacja: następny wygląd¦Navigace: další vzhled¦Navigáció: következő kinézet¦Navigation : design suivant¦Навигация: следующий дизайн
+Design¦Tasarım¦Design¦Wygląd¦Vzhled¦Kinézet¦Design¦Дизайн
+Runway¦Pist¦Piste¦Pas startowy¦Dráha¦Kifutó¦Piste¦Полоса
+Thin line¦Çizgi¦Linie¦Cienka linia¦Linka¦Vonal¦Ligne fine¦Линия
+Position¦Konum¦Position¦Pozycja¦Pozice¦Hely¦Position¦Место
+Top left¦Sol üst¦Oben links¦Lewy górny¦Vlevo nahoře¦Bal felső¦En haut à gauche¦Сверху слева
+Top middle¦Üst orta¦Oben Mitte¦Góra¦Nahoře¦Felül középen¦En haut au centre¦Сверху
+Top right¦Sağ üst¦Oben rechts¦Prawy górny¦Vpravo nahoře¦Jobb felső¦En haut à droite¦Сверху справа
+Bottom left¦Sol alt¦Unten links¦Lewy dolny¦Vlevo dole¦Bal alsó¦En bas à gauche¦Снизу слева
+Bottom middle¦Alt orta¦Unten Mitte¦Dół¦Dole¦Alul középen¦En bas au centre¦Снизу
+Bottom right¦Sağ alt¦Unten rechts¦Prawy dolny¦Vpravo dole¦Jobb alsó¦En bas à droite¦Снизу справа
+Small¦Küçük¦Klein¦Mały¦Malá¦Kicsi¦Petite¦Маленький
+Large¦Büyük¦Groß¦Duży¦Velká¦Nagy¦Grande¦Большой
+Colour by day: %s¦Gündüz rengi: %s¦Farbe am Tag: %s¦Kolor w dzień: %s¦Barva ve dne: %s¦Nappali szín: %s¦Couleur de jour : %s¦Цвет днём: %s
+Colour at night: %s¦Gece rengi: %s¦Farbe in der Nacht: %s¦Kolor w nocy: %s¦Barva v noci: %s¦Éjszakai szín: %s¦Couleur de nuit : %s¦Цвет ночью: %s
+At sunrise and sunset the colours flow into each other.¦Gün doğumunda ve batımında renkler birbirine karışır.¦Bei Sonnenauf- und -untergang gehen die Farben ineinander über.¦O wschodzie i zachodzie słońca kolory przechodzą jeden w drugi.¦Při východu a západu slunce barvy přecházejí jedna v druhou.¦Napkeltekor és napnyugtakor a színek egymásba olvadnak.¦Au lever et au coucher du soleil, les couleurs se fondent l'une dans l'autre.¦На рассвете и закате цвета переходят друг в друга.
+Takes the place of the cockpit while it is on.¦Açıkken kokpitin yerine geçer.¦Ersetzt das Cockpit, solange sie an ist.¦Zastępuje kokpit, gdy jest włączona.¦Když je zapnutá, nahrazuje kokpit.¦Amíg be van kapcsolva, a műszerfal helyén van.¦Remplace le cockpit tant qu'elle est allumée.¦Пока включена, заменяет кокпит.
+The cockpit program is not running yet¦Kokpit programı henüz çalışmıyor¦Das Cockpit-Programm läuft noch nicht¦Program kokpitu jeszcze nie działa¦Program kokpitu ještě neběží¦A műszerfal programja még nem fut¦Le programme du cockpit ne tourne pas encore¦Программа кокпита ещё не запущена
+Amber¦Amber¦Bernstein¦Bursztyn¦Jantar¦Borostyán¦Ambre¦Янтарный
+Coral¦Mercan¦Koralle¦Koral¦Korál¦Korall¦Corail¦Коралловый
+Rose¦Gül¦Rosé¦Róża¦Růže¦Rózsa¦Rosé¦Розовый
+Pink¦Pembe¦Pink¦Różowy¦Růžová¦Pink¦Fuchsia¦Малиновый
+Purple¦Mor¦Lila¦Fioletowy¦Fialová¦Lila¦Violet¦Фиолетовый
+Indigo¦Çivit¦Indigo¦Indygo¦Indigo¦Indigó¦Indigo¦Индиго
+Blue¦Mavi¦Blau¦Niebieski¦Modrá¦Kék¦Bleu¦Синий
+Turquoise¦Turkuaz¦Türkis¦Turkusowy¦Tyrkysová¦Türkiz¦Turquoise¦Бирюзовый
+Mint¦Nane¦Minze¦Miętowy¦Mátová¦Menta¦Menthe¦Мятный
+Green¦Yeşil¦Grün¦Zielony¦Zelená¦Zöld¦Vert¦Зелёный
+Gold¦Altın¦Gold¦Złoty¦Zlatá¦Arany¦Or¦Золотой
+Silver¦Gümüş¦Silber¦Srebrny¦Stříbrná¦Ezüst¦Argent¦Серебряный
+# --- warning sounds, one by one
+Warning sounds¦Uyarı sesleri¦Warntöne¦Dźwięki ostrzeżeń¦Varovné zvuky¦Figyelmeztető hangok¦Sons d'alerte¦Звуки предупреждений
+All warning sounds¦Bütün uyarı sesleri¦Alle Warntöne¦Wszystkie dźwięki ostrzeżeń¦Všechny varovné zvuky¦Minden figyelmeztető hang¦Tous les sons d'alerte¦Все звуки предупреждений
+All warning sounds are off¦Bütün uyarı sesleri kapalı¦Alle Warntöne sind aus¦Wszystkie dźwięki ostrzeżeń są wyłączone¦Všechny varovné zvuky jsou vypnuté¦Minden figyelmeztető hang ki van kapcsolva¦Tous les sons d'alerte sont coupés¦Все звуки предупреждений выключены
+Over the speed limit¦Hız sınırı aşımı¦Tempolimit überschritten¦Przekroczenie prędkości¦Překročená rychlost¦Sebességtúllépés¦Limite de vitesse dépassée¦Превышение скорости
+Wrong direction¦Yanlış yön¦Falsche Richtung¦Zły kierunek¦Špatný směr¦Rossz irány¦Mauvaise direction¦Неверное направление
+Driving with an open door¦Kapı açıkken hareket¦Fahrt mit offener Tür¦Jazda z otwartymi drzwiami¦Jízda s otevřenými dveřmi¦Menet nyitott ajtóval¦Conduite porte ouverte¦Движение с открытой дверью
+Stop request close to the stop¦Durağa yaklaşınca inecek yolcu¦Haltewunsch kurz vor der Haltestelle¦Żądanie postoju tuż przed przystankiem¦Žádost o zastavení těsně před zastávkou¦Leszállásjelzés a megálló előtt¦Arrêt demandé, arrêt proche¦Требование остановки перед остановкой
+Low brake pressure¦Fren basıncı düşük¦Bremsdruck niedrig¦Niskie ciśnienie hamulców¦Nízký tlak brzd¦Alacsony féknyomás¦Pression de frein basse¦Низкое давление тормозов
+Engine too hot¦Motor çok sıcak¦Motor zu heiß¦Silnik za gorący¦Přehřátý motor¦Túl meleg motor¦Moteur trop chaud¦Перегрев двигателя
+Turbo under heavy load¦Turbo zorlanıyor¦Turbo stark belastet¦Turbo mocno obciążone¦Turbo přetížené¦Túlterhelt turbó¦Turbo très sollicité¦Турбина перегружена
+Low fuel¦Yakıt az¦Wenig Kraftstoff¦Mało paliwa¦Málo paliva¦Kevés üzemanyag¦Carburant bas¦Мало топлива
+Too cold in the cabin¦Klima: içerisi soğuk¦Innenraum zu kalt¦Za zimno w środku¦Uvnitř je zima¦Túl hideg az utastér¦Trop froid à l'intérieur¦В салоне холодно
+Too warm in the cabin¦Klima: içerisi sıcak¦Innenraum zu warm¦Za ciepło w środku¦Uvnitř je horko¦Túl meleg az utastér¦Trop chaud à l'intérieur¦В салоне жарко
+Voice of the dispatcher¦Telsiz konuşması¦Stimme der Leitstelle¦Głos dyspozytora¦Hlas dispečera¦A diszpécser hangja¦Voix du régulateur¦Голос диспетчера
+Chime for messages without a voice¦Konuşmasız telsiz mesajının zili¦Gong bei Meldungen ohne Stimme¦Gong komunikatów bez głosu¦Gong u zpráv bez hlasu¦Gong a hang nélküli üzenetnél¦Carillon des messages sans voix¦Сигнал для сообщений без голоса
+Only the sound goes, the picture of the warning stays. Click a key to change it.¦Yalnızca ses kapanır, uyarının görüntüsü kalır. Değiştirmek için tuşa tıkla.¦Nur der Ton geht aus, das Bild der Warnung bleibt. Zum Ändern auf eine Taste klicken.¦Wyłącza się tylko dźwięk, obraz ostrzeżenia zostaje. Kliknij klawisz, aby go zmienić.¦Vypne se jen zvuk, obraz varování zůstane. Klávesu změníte kliknutím.¦Csak a hang marad el, a kép megmarad. Kattints egy billentyűre a módosításhoz.¦Seul le son est coupé, l'image de l'alerte reste. Cliquez sur une touche pour la changer.¦Отключается только звук, картинка остаётся. Нажмите на клавишу, чтобы изменить.
+Sound of the collision warning¦Çarpışma uyarısının sesi¦Ton der Kollisionswarnung¦Dźwięk ostrzeżenia o kolizji¦Zvuk varování před kolizí¦Az ütközésjelzés hangja¦Son de l'alerte de collision¦Звук угрозы столкновения
+Sound of the emergency brake¦Acil frenin sesi¦Ton der Notbremse¦Dźwięk hamulca awaryjnego¦Zvuk nouzové brzdy¦A vészfék hangja¦Son du freinage d'urgence¦Звук экстренного тормоза
+The sounds of the assistants are on their own page.¦Asistanların sesleri kendi sayfasında.¦Die Töne der Assistenten sind auf ihrer eigenen Seite.¦Dźwięki asystentów są na ich własnej stronie.¦Zvuky asistentů jsou na jejich vlastní stránce.¦A segédek hangjai a saját oldalukon vannak.¦Les sons des aides sont sur leur propre page.¦Звуки помощников — на их странице.

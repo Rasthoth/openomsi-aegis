@@ -1,5 +1,6 @@
 -- aegis_fm.lua - radio / spotify / youtube music with 3d cabin sound
 -- SPDX-License-Identifier: GPL-3.0-or-later
+-- Copyright (C) 2026 Rasthoth
 -- udp bridge: 127.0.0.1:19860 (or the next free port) <-> aegis_fm.data/aegis_fm_bridge.exe, it answers with state.json
 -- stations: aegis_fm.data/stations.json, add your own there
 -- keys: Ctrl+R panel, Ctrl+E play/pause, Ctrl+C source, Ctrl+A/D prev/next, Ctrl+Z/X volume
@@ -114,7 +115,7 @@ function HK.hook(a)
     pcall(omsi.warn, "[aegis] hotkey failed (" .. a.key .. "): " .. tostring(hid))
   end
 end
--- new action: id for the settings file, group (1 cockpit, 2 assistants, 3 climate, 4 music), default key, text, function
+-- new action: id for the settings file, group (1 cockpit, 2 assistants, 3 climate, 4 music, 5 warning sounds), default key, text, function
 function HK.add(id, group, key, text, fn)
   local a = { id = id, group = group, key = key, def = key, text = text, fn = fn }
   HK.list[#HK.list + 1] = a
@@ -652,12 +653,18 @@ local function push_udp_telemetry()
 end
 
 -- ---- read state.json: song, station, sound info ----
+-- the writer changes this file in memory while we read. the counters at both ends are equal only if the text is whole
+local function whole(s)
+  local n = type(s) == "string" and str_match(s, '^{"sq":"(%d+)"')
+  return not n or str_match(s:sub(-20), '"sq2":"(%d+)"}%s*$') == n
+end
+
 local function poll_bridge_state()
   if (not ST.has_files) or (not omsi) or type(omsi.files) ~= "table" or type(omsi.files.read) ~= "function" then
     return
   end
   local ok_r, raw = pcall(omsi.files.read, CFG.STATE_FILE)
-  if (not ok_r) or type(raw) ~= "string" or raw == "" then
+  if (not ok_r) or type(raw) ~= "string" or raw == "" or not whole(raw) then
     ST.state_stale_s = ST.state_stale_s + CFG.DT_STATE_POLL
     if ST.state_stale_s > 2.5 then ST.bridge_alive = false end
     return

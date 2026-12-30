@@ -14,14 +14,23 @@ function FS.send(e, map)
     FS.seq, e.t, e.x + e.fx * BUS.axle, e.y + e.fy * BUS.axle, atan(e.fx, e.fy) * 57.29578, e.v, e.ind or "", concat(v, ",")))
 end
 
--- text: "H <time>", then "R x y x y ..." our way and "L <id> x y ..." one possible way of a vehicle
+-- text: "H <time>", then "R x y x y ..." our way and "L <id> x y ..." one possible way of a vehicle.
+-- "T x y kind ..." the traffic lights on our way, kind 2 is a helper that is never red
 function FS.hear(s, now)
-  local t = tonumber(type(s) == "string" and s:match("^H (%S+)") or nil)
-  if not t or t == FS.t or not s:find("\nE", -3, true) then return end
-  local lanes, way = {}, nil
+  if type(s) ~= "string" then return end
+  -- the cockpit changes this file while we read, the counters at both ends are equal only if the text is whole
+  local n = s:match("^S (%d+)\n")
+  if not n or n == FS.n or s:match("\nE (%d+)%s*$", -20) ~= n then return end
+  FS.n = n
+  local t = tonumber(s:match("^S %d+\nH (%S+)"))
+  if not t or t == FS.t then return end
+  local lanes, way, lights = {}, nil, nil
   for line in s:gmatch("[^\n]+") do
     local c = line:sub(1, 1)
-    if c == "R" or c == "L" then
+    if c == "T" then
+      lights = {}
+      for w in line:gmatch("%S+", 2) do lights[#lights + 1] = tonumber(w) end
+    elseif c == "R" or c == "L" then
       local pt, id, x = {}, nil, nil
       for w in line:gmatch("%S+", 3) do
         local q = tonumber(w)
@@ -30,7 +39,17 @@ function FS.hear(s, now)
       if c == "R" then way = pt elseif #pt > 1 then lanes[id] = lanes[id] or {}; table.insert(lanes[id], pt) end
     end
   end
-  FS.t, FS.lanes, FS.way = t, lanes, way
+  FS.t, FS.lanes, FS.way, FS.lights = t, lanes, way, lights
+end
+
+-- aegis_adas needs our own way for the traffic light. without a trip there is none while we stand, the last one still fits
+function FS.tell(t)
+  if FS.way and #FS.way > 1 then
+    local p = {}
+    for i = 1, #FS.way do p[i * 2 - 1], p[i * 2] = FS.way[i][1], FS.way[i][2] end
+    FS.told = t
+    call("plugin.send", "aegis_adas", "adas_way", { p = p, l = FS.lights })
+  elseif FS.told and t - FS.told > 90 then FS.told = nil; call("plugin.send", "aegis_adas", "adas_way", {}) end
 end
 
 function FS.fresh(t) return t - FS.t < 1.2 and t >= FS.t - 0.1 end

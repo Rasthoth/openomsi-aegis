@@ -16,6 +16,19 @@ std::string assistLine(const Telemetry::Adas& a) {
     if (a.brain >= 1 && a.brain <= 3) t += std::string(" \u00b7 ") + brain[a.brain - 1] + " \u00b7 " + dist[std::clamp(a.dist, 1, 3) - 1];
     return t;
 }
+void assistText(Gfx& g, const Telemetry::Adas& a, Font f, float x, float y, float up, float w, Col c) {
+    const std::string t = assistLine(a), dot = " \u00b7 ";
+    const size_t cut = t.find(dot);
+    auto row = [&](const std::string& s, float yy) {
+        Font k = f;
+        k.size *= std::min(1.f, w / std::max(1.f, g.width(s, k)));
+        g.text(s, k, x, yy, c, CENTER);
+    };
+    if (cut == std::string::npos || g.width(t, f) <= w) return row(t, y);
+    f.size *= 0.94f;
+    row(t.substr(0, cut), y - up);
+    row(t.substr(cut + dot.size()), y - up + 10.2f);
+}
 
 namespace {
 constexpr float CX = 768, L = 102, DY = 44, PI = 3.14159265f;    // L: line height, DY: top of the notch
@@ -161,15 +174,14 @@ void Kubbe::nav(Gfx& g, const CockpitFrame& f, const Scene& s) {
         g.text(t, {t.size() > 2 ? 10.f : 12.5f, 700, true}, lx, 130, rgb(0x141414), CENTER);
     }
     if (wave) {
-        const int c = std::clamp(gs.code, 1, 4);
-        const bool rec = gs.vrec > 0;
-        const Col k = c == 1 || (c == 3 && rec) ? pal::green : c == 4 ? pal::red : pal::amber;
+        const int c = std::clamp(gs.code, 1, 6);
+        const Col k = c == 1 ? pal::green : c == 2 ? pal::amber : c < 5 ? pal::red : pal::white;
         const float x = lim ? lx + 18 : sx - 16;
         g.emit = 0.45f;
-        g.text(rec ? num(gs.vrec) + " km/h" : gs.sec >= 0 ? sfmt("%d %s", gs.sec, say("s")) : sfmt("%d m", gs.dist), {13.5f, 600, true}, x, 125, k);
+        g.text(gs.sec >= 0 ? sfmt("%d %s", gs.sec, say("s")) : sfmt("%d m", gs.dist), {13.5f, 600, true}, x, 125, k);
         g.emit = 0;
         // traffic light advice
-        g.text(c == 1 ? say("green light") : c == 2 ? say("green ends") : c == 4 ? say("red light") : rec ? say("advised speed") : say("lift the gas"), {9, 500, true}, x, 138, op(k, 0.95f));
+        g.text(c == 1 ? say("green light") : c == 2 ? say("green ends") : c < 5 ? say("red light") : c == 5 ? say("light ahead") : say("barrier"), {9, 500, true}, x, 138, op(k, 0.95f));
     }
 
     // next turn and distance, below that the distance to the stop
@@ -213,10 +225,7 @@ void Kubbe::nav(Gfx& g, const CockpitFrame& f, const Scene& s) {
     if (f.adas.on) {
         // brake assist mode (Alt+F8), who decides (Shift+F8) and distance (Ctrl+F8)
         const int m = std::clamp(f.adas.mode, 1, 3);
-        const std::string line = assistLine(f.adas);
-        Font lf = kUnit;
-        lf.size *= std::min(1.f, 190 / std::max(1.f, g.width(line, lf)));     // long languages stay in their column
-        g.text(line, lf, rx, 129, op(soft_, m == 3 ? 0.7f : 1), CENTER);
+        assistText(g, f.adas, kUnit, rx, 129, 4.2f, 160, op(soft_, m == 3 ? 0.7f : 1));
     }
     else if (f.adasOff) g.text(say("Assistants off"), kUnit, rx, 129, op(soft_, 0.7f), CENTER);
     warning(g, f, rx, 145);

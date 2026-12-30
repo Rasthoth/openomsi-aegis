@@ -107,6 +107,7 @@ void Demo::step(double T, unsigned long long now, Telemetry& tel, LinkState& lin
         A.ldw = in(q, 11, 13.5) ? 3 : in(q, 14, 16) ? 4 : 2;
         A.lvl = in(q, 17, 18.7) ? 1 : in(q, 18.7, 20) ? 2 : in(q, 20, 22) ? 3 : 0;
         A.kind = A.lvl ? 1 : 0; A.act = in(q, 20, 22) ? 1 : in(q, 22, 24.5) ? 3 : 0;
+        A.dir = A.lvl ? 14 : 0;
         A.ttc = A.lvl ? std::max(0.3, 2.4 - (q - 17) * 0.55) : NAN;
         tel.glosa = {};
         if (in(t, 26, 30)) tel.glosa = {1, (int)(190 - (t - 26) * 14), (int)(12 - (t - 26)), 0};

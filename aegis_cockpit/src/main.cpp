@@ -1,5 +1,6 @@
 // AEGIS COCKPIT - overlay + udp record/replay/verify
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Rasthoth
 // aegis_cockpit.exe [data_folder] [udp_port] [--game-exe name] [--seconds n] [--selftest] [--style name] [--diag] [--offscreen]
 // --demo           plays the demo on screen without the game, no network (Esc closes, F10 hides)
 // --audio-port n   local port of the radio speech state (8090, the real one is read from server.json)
@@ -83,21 +84,13 @@ void Log::put(const std::string& s) {
     std::lock_guard<std::mutex> lk(file_);
     if (FILE* fp = _wfopen(path.c_str(), L"ab")) { fwrite(s.data(), 1, s.size(), fp); fclose(fp); }
 }
-// replace a small file in one step
-static void replaceFile(const std::wstring& p, const std::string& s) {
-    const std::wstring t = p + L".tmp";
-    FILE* f = _wfopen(t.c_str(), L"wb");
-    if (!f) return;
-    const bool ok = fwrite(s.data(), 1, s.size(), f) == s.size();
-    if (fclose(f) == 0 && ok) MoveFileExW(t.c_str(), p.c_str(), MOVEFILE_REPLACE_EXISTING);
-}
 // only the newest state counts
 void Log::state(const std::wstring& file, std::string text) {
     {
         std::lock_guard<std::mutex> lk(mx_);
         if (bg_) { stateFile_ = file; state_ = std::move(text); cv_.notify_one(); return; }
     }
-    replaceFile(file, text);
+    live_.json(file, text);
 }
 void Log::background(bool on) {
     if (on == th_.joinable()) return;
@@ -117,7 +110,7 @@ void Log::run() {
         const std::wstring file = stateFile_;
         lk.unlock();
         if (!a.empty()) put(a);
-        if (!b.empty()) replaceFile(file, b);
+        if (!b.empty()) live_.json(file, b);
         lk.lock();
         if (last) return;
     }
@@ -152,7 +145,7 @@ static std::string jsonEsc(const std::string& s) {
 }
 
 // state.json for the lua side
-static void writeState(const std::wstring& dir, const HudView& v, bool visible, unsigned focusChanges, bool alive, bool ready, double silent, const std::string& profile, int port) {
+static void writeState(const std::wstring& dir, const HudView& v, bool visible, unsigned focusChanges, bool alive, bool ready, double silent, const std::string& profile, int port, const omsi::NavState* nav = nullptr) {
     if (dir.empty()) return;
     char b[1200];                                    // the profile is added after it, it can be long
     snprintf(b, sizeof b, "{\"alive\":%s,\"ready\":%s,\"port\":%d,\"lang\":\"%s\",\"radio_silent\":%.0f,\"ts\":%llu,\"fps\":%.1f,\"frame_ms\":%.2f,\"frame_max_ms\":%.2f,\"draw_ms\":%.3f,\"gpu_ms\":%.3f,\"target\":%d,"
@@ -160,7 +153,9 @@ static void writeState(const std::wstring& dir, const HudView& v, bool visible, 
             alive ? "true" : "false", ready ? "true" : "false", port, langCode(), silent, (unsigned long long)GetTickCount64(), v.fps, v.frameMs, v.frameMaxMs, v.drawMs, v.gpuMs, v.target,
             v.focused ? "true" : "false", visible ? "true" : "false", v.paused ? "true" : "false",
             v.hbHz, v.hbLost, focusChanges, v.lost, v.bad, v.checks, v.diffs, jsonEsc(toUtf8(v.gpu)).c_str());
-    g_log.state(dir + L"\\state.json", b + (profile.empty() ? std::string() : ",\"profile\":" + profile) + "}");
+    // 1 on the route, 2 left it or turned around, 0 not known. motor_hud asks this before it says wrong way
+    const int route = !nav || !nav->route ? 0 : nav->onRoute && !nav->uturn ? 1 : 2;
+    g_log.state(dir + L"\\state.json", b + sfmt(",\"route\":%d", route) + (profile.empty() ? std::string() : ",\"profile\":" + profile) + "}");
 }
 
 // check a recording against the texts of the old hud
@@ -218,7 +213,7 @@ static void feedMap(omsi::MapService& ms, const Telemetry& t, const MapArgs& a) 
     ms.trip(q);
 }
 
-struct ShotArgs { MapArgs map; std::wstring dir, at, replay; int w = 1920, h = 245, look = 0; bool glass = false; double swap = -1; };
+struct ShotArgs { int alert = 0; bool navi = false; Telemetry::Navi nav; MapArgs map; std::wstring dir, at, replay; int w = 1920, h = 245, look = 0; bool glass = false; double swap = -1; };
 // runs demo or recording in 1/60 s steps of virtual time and saves pictures at the given times
 static int shots(Renderer& ren, const ShotArgs& a, omsi::MapService& maps) {
     std::vector<double> at;
@@ -235,6 +230,8 @@ static int shots(Renderer& ren, const ShotArgs& a, omsi::MapService& maps) {
     v.alpha = 1;
     size_t ri = 0, n = 0;
     std::vector<uint32_t> px;
+    ren.setNavi(a.navi);
+    if (a.navi) { ren.navi.look(a.nav.style, a.nav.pos, (float)a.nav.size); ren.navi.place(a.w / (float)a.nav.size / (std::min(a.w / 1536.f, a.h / 864.f)), a.h / (float)a.nav.size / std::min(a.w / 1536.f, a.h / 864.f)); ren.navi.whole = true; }
     for (double t = 0; n < at.size(); t += 1 / 60.0) {
         const unsigned long long ms = 100000 + (unsigned long long)(t * 1000);
         if (ride) ride->step(t, ms, sh.tel, sh.link, sh.audio);
@@ -252,6 +249,8 @@ static int shots(Renderer& ren, const ShotArgs& a, omsi::MapService& maps) {
         if (map) maps.reroute(mo.reroute());
         if (a.swap >= 0 && t >= a.swap) ren.setStyle("yarim_ay");
         ren.step(mo.frame());
+        if (a.navi) ren.navi.step(mo.frame(), a.nav, true);
+        ren.setAlert(a.alert);
         while (n < at.size() && t >= at[n]) {
             if (FAILED(ren.snapshot(mo.frame(), v, px))) return 1;
             wchar_t b[64];
@@ -541,6 +540,13 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
         else if (a == L"--profiles" && i + 1 < argc) profOut = argv[++i];
         else if (a == L"--update-check" && i + 1 < argc) updUrl = argv[++i];   // only asks this address, for tests
         else if (a == L"--glass") shot.glass = true;
+        else if (a == L"--alert" && i + 1 < argc) shot.alert = std::clamp(_wtoi(argv[++i]), 0, 2);   // 1 arc, 2 pill, use --size 650x145
+        else if (a == L"--navi" && i + 1 < argc) {                       // style,pos,size,day,night,sun: the navigation, with --shot the size is the whole screen
+            double q[6] = {1, 4, 1, 0, 6, 30};
+            swscanf(argv[++i], L"%lf,%lf,%lf,%lf,%lf,%lf", q, q + 1, q + 2, q + 3, q + 4, q + 5);
+            shot.navi = true;
+            shot.nav = {true, std::clamp((int)q[0], 0, 1), std::clamp((int)q[1], 0, 5), (int)q[3], (int)q[4], std::clamp(q[2], 0.5, 1.5), q[5], 0};
+        }
         else if (a == L"--swap" && i + 1 < argc) shot.swap = _wtof(argv[++i]);
         else if (a == L"--look" && i + 1 < argc) shot.look = _wtoi(argv[++i]);
         else if (pos == 0) { dir = a; ++pos; }
@@ -638,6 +644,8 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
                GetCurrentProcessId(), net.port(), toUtf8(ren.gpu()).c_str(), win.width(), win.height(), win.scale(),
                (unsigned long)ex, parent ? "yes" : "no");
 
+    NaviBox navBox{};
+    float navSize = 1;
     HudView v;
     v.gpu = ren.gpu();
     v.diag = diag;
@@ -749,13 +757,36 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
         if (audioOn) audio.want(model.radio().wantAudio());
         const CockpitFrame& fr = model.frame();
         if (!fr.stale) ren.step(fr);
+        // the navigation takes the place of the cockpit. when it is switched off it goes out of the picture first
+        if (shot.navi) tel.navi = shot.nav;
+        const bool navOn = tel.navi.on && L.userShow && (shot.navi || L.paused || GetTickCount64() - tel.navi.ms < 6000);
+        if (!fr.stale) ren.navi.step(fr, tel.navi, navOn && win.navi);
+        const bool navGoal = navOn || (win.navi && ren.navi.visible() && visible);
+        const NaviBox nb = ren.navi.box();
+        if (win.navi && (nb.x != navBox.x || nb.y != navBox.y || nb.w != navBox.w || ren.navi.size() != navSize)) { tPlace = 0; navSize = ren.navi.size(); }
+        navBox = nb;
         // fades out when the game is in the background or data stops. the process stays and comes back where it was
-        bool want = L.userShow && (f || t - focusLostAt < 300) && !(v.hbStale && t - staleSince > 1000) && !fr.stale;
+        // cockpit switched off: when it is gone the window goes up for the warnings, and back down when it is on again
+        const int  alert = L.userShow ? 0 : L.alert;
+        const bool up = alert > 0 && !navGoal;
+        win.topY = L.alertY >= 0 && L.alertY <= 0.6 ? (float)L.alertY : kAlertY;
+        if (up == win.top && navGoal == !!win.navi) { if (up) ren.setAlert(alert); }
+        else if (v.alpha <= 0 || ((win.top || win.navi) && !visible)) {
+            v.alpha = 0;
+            if (visible) { visible = false; win.show(false); }
+            win.top = up;
+            win.navi = navGoal ? &ren.navi : nullptr;
+            ren.setNavi(navGoal);
+            ren.setAlert(up ? alert : 0);
+            tPlace = 0;
+            g_log.line("window: %s", navGoal ? "navigation" : up ? "up, warnings only" : "down, cockpit");
+        }
+        bool want = navGoal == !!win.navi && (win.navi || ((L.userShow != win.top) && (L.userShow || up))) && (f || t - focusLostAt < 300) && !(v.hbStale && t - staleSince > 1000) && !fr.stale;
         if (focus.game() && (!IsWindow(focus.game()) || IsIconic(focus.game()))) want = false;
         float goal = !want ? 0.f : v.paused ? 0.55f : 1.f;
         v.alpha += (goal - v.alpha) * (float)(1 - std::exp(-dt / 110.0));
-        if (std::fabs(goal - v.alpha) < 0.01f) v.alpha = goal;
-        bool show = v.alpha > 0.f && ren.visible();
+        if (std::fabs(goal - v.alpha) < 0.01f || (win.top && goal > 0)) v.alpha = goal;       // the warning has its own soft start
+        bool show = v.alpha > 0.f && (win.navi ? ren.navi.visible() : win.top ? alertLevel(fr) > 0.01f : ren.visible());
         if (t - tPlace > 500) {
             tPlace = t;
             if (win.place(focus.game()) && !devLost && FAILED(ren.resize(win.width(), win.height()))) devLost = true;
@@ -765,6 +796,12 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
             visible = show;
             prevFrame = 0;
             win.show(show);
+            if (win.top) {
+                const bool ahead = fr.lit.fcw + fr.lit.brake > 0.02f;      // else the numbers are from the last warning
+                if (show && ahead) g_log.line("warning shows: front %d kind %d %.1f s, %.0f deg, blind %d %d, %s", fr.warn, fr.warnKind, fr.ttc, fr.warnDir, tel.adas.bl, tel.adas.br, alert == 1 ? "arc" : "pill");
+                else if (show) g_log.line("warning shows: blind %d %d, lane %d, %s", tel.adas.bl, tel.adas.br, tel.adas.ldw, alert == 1 ? "arc" : "pill");
+                else g_log.line("warning gone");
+            }
         }
 
         // -- drawing --
@@ -813,7 +850,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
             tHz = t;
         }
         // lua hides the old ui only while we say "ready"
-        if (t - tState >= 500 && !v.replay) { writeState(dir, v, visible, focusChanges, true, v.everHb && !v.hbStale && !devLost, model.radio().silentId(), prof.state(), net.port()); tState = t; }
+        if (t - tState >= 500 && !v.replay) { writeState(dir, v, visible, focusChanges, true, v.everHb && !v.hbStale && !devLost, model.radio().silentId(), prof.state(), net.port(), &fr.nav); tState = t; }
         if (t - tSum >= 10000) {
             if (sumFrames > 30)
                 g_log.line("last 10 s: overlay %.1f FPS, frame avg %.2f / max %.2f ms, draw CPU %.2f / GPU %.2f ms, share of 60 FPS %.0f%%, HB %.1f Hz, game %.0f FPS",
@@ -830,7 +867,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
         if (fr.lively || ren.busy() || std::fabs(goal - v.alpha) > 0.01f) calmAt = t + 700;
         if (v.gameFps > 0) slowGame = v.gameFps < (slowGame ? 48 : 40);
         v.target = t < calmAt && !slowGame && v.gpuMs < 11 ? 60 : 30;
-        double step = !visible ? 100.0 : v.paused ? 1000.0 / (ren.busy() || fr.radio.speaking ? 60 : 15) : 1000.0 / v.target;
+        double step = !visible ? ((win.top || win.navi) && f ? 33.0 : 100.0) : v.paused ? 1000.0 / (ren.busy() || fr.radio.speaking ? 60 : 15) : 1000.0 / v.target;
         next += step;
         double n = nowMs();
         if (next < n || next > n + step) next = std::max(n, std::min(next, n + step));

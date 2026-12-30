@@ -1,7 +1,7 @@
 // welcome and trip briefing: one line under the main line, no background. letters and fields appear one by one
 #include "lang.h"
 #include "icons.h"
-#include "style.h"
+#include "navi.h"
 #include <algorithm>
 
 static bool blank(const std::string& s) { return s.empty() || s == "-" || s == "--" || s == "?" || s == "---"; }
@@ -38,23 +38,20 @@ static void hello(Gfx& g, const Scene& s, float lineY) {
     g.alpha = keep; g.emit = 0;
 }
 
-// draw welcome + briefing
-void drawIbisView(Gfx& g, const CockpitFrame& f, const Scene& s, const LineAt& lineAt, bool trace, float inset) {
-    hello(g, s, lineAt(CX));
-    float any = 0;
-    for (float x : s.field) any = std::max(any, x);
-    if (any < 0.004f) return;
+// what the ibis knows, in the order of the briefing. half: while driving the left side goes up to there
+std::vector<IbisCell> ibisCells(const CockpitFrame& f, size_t& half) {
     const auto& b = f.ibisData;
-    struct Cell { std::string l, v; float cap; bool hot; };
-    std::vector<Cell> cells;
-    auto add = [&](const char* l, const std::string& v, float cap = 150, bool hot = false) { if (!blank(v)) cells.push_back({l, v, cap, hot}); };
-    if (!b.duty && !b.search) add(say("Trip"), say("No active trip"));
-    add(say("Line"), blank(b.hat) ? b.line : b.hat, 90, true);
-    add(say("Route"), b.rota);
-    add(say("Destination"), b.ziel);
-    add(say("Block (Umlauf)"), blank(b.umlauf) ? b.tour : b.umlauf);
-    size_t half = cells.size();                      // while driving the left side goes up to here
-    if (!blank(b.from) && !blank(b.to)) add(say("Direction"), b.from + "  \u2192  " + b.to, 300);
+    std::vector<IbisCell> cells;
+    auto add = [&](char kind, const char* l, const std::string& v, float cap = 150) { if (!blank(v)) cells.push_back({l, v, cap, kind == 'L', kind}); };
+    if (!b.duty && !b.search) add('N', say("Trip"), say("No active trip"));
+    const bool known = b.duty && !b.search && !b.q.empty();       // the plugin is done looking
+    add('L', say("Line"), blank(b.hat) && !known ? b.line : b.hat, 90);
+    add('R', say("Route"), known && blank(b.rota) ? say("none") : b.rota);
+    add('D', say("Destination"), b.ziel);
+    add('B', say("Block (Umlauf)"), blank(b.umlauf) ? b.tour : b.umlauf);
+    half = cells.size();                      // while driving the left side goes up to here
+    if (blank(b.hint) && !blank(b.from) && !blank(b.to)) add('W', say("Direction"), b.from + "  \u2192  " + b.to, 300);
+    add('H', say("Hint"), b.hint, 400);                           // no clear route in the depot file: what to enter, needs the room of the direction
     // "Şoför No: 21052 | PIN: 15067" -> separate fields, any other format stays as it is
     const std::string& p = b.primary;
     for (size_t i = 0; i <= p.size();) {
@@ -66,21 +63,31 @@ void drawIbisView(Gfx& g, const CockpitFrame& f, const Scene& s, const LineAt& l
             if (c != std::string::npos && c < 20 && t.find('(') == std::string::npos) {
                 const std::string k = trim(t.substr(0, c));
                 auto has = [&](const char* w) { return k.find(w) != std::string::npos; };
-                add(k == "PIN" ? "PIN" : has("PIN") || has("ID") || has("Pers") || has("Dienst") ? say("IBIS login") : say("Driver no."), trim(t.substr(c + 2)));
-            } else add(say("IBIS login"), t, 240);
+                add('I', k == "PIN" ? "PIN" : k == say("Service no.") ? say("Service no.") : has("PIN") || has("ID") || has("Pers") || has("Dienst") ? say("IBIS login") : say("Driver no."), trim(t.substr(c + 2)));
+            } else add('I', say("IBIS login"), t, 240);
         }
         i = e + 1;
     }
     if (half == cells.size()) half = (half + 1) / 2;
-    add(say("Device"), b.device);
-    if (f.slow.clock.size() >= 5) add(say("Time"), f.slow.clock.substr(0, 5));
+    add('V', say("Device"), b.device);
+    if (f.slow.clock.size() >= 5) add('T', say("Time"), f.slow.clock.substr(0, 5));
     if (cells.size() > (size_t)Scene::kFields) cells.resize(Scene::kFields);
     half = std::min(half, cells.size());
+    return cells;
+}
 
+// draw welcome + briefing
+void drawIbisView(Gfx& g, const CockpitFrame& f, const Scene& s, const LineAt& lineAt, bool trace, float inset) {
+    hello(g, s, lineAt(CX));
+    float any = 0;
+    for (float x : s.field) any = std::max(any, x);
+    if (any < 0.004f) return;
+    size_t half = 0;
+    std::vector<IbisCell> cells = ibisCells(f, half);
     const Font val{17, 600, true}, lab{10.2f, 400, true};
     const Col soft = mix(rgb(0xC2BFBA), rgb(0xE6E4E0), f.glass);
     const float keep = g.alpha;
-    auto width = [&](const Cell& c) { return std::max(g.width(c.l, lab), g.width(c.v, val, c.cap)); };
+    auto width = [&](const IbisCell& c) { return std::max(g.width(c.l, lab), g.width(c.v, val, c.cap)); };
     auto row = [&](size_t a, size_t e, float x0, float x1) {
         if (a >= e) return;
         const float gaps = (float)(e - a) - 1;

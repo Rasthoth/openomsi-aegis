@@ -11,6 +11,24 @@ window.AEGIS_LANG = {
 "ru": "Русский"
 },
 "texts": {
+"1 passenger": {
+"tr": "1 yolcu",
+"de": "1 Fahrgast",
+"pl": "1 pasażer",
+"cs": "1 cestující",
+"hu": "1 utas",
+"fr": "1 voyageur",
+"ru": "1 пасс."
+},
+"{n} passengers": {
+"tr": "{n} yolcu",
+"de": "{n} Fahrgäste",
+"pl": "{n} pasażerów",
+"cs": "Cestující: {n}",
+"hu": "{n} utas",
+"fr": "{n} voyageurs",
+"ru": "{n} пасс."
+},
 "Fleet control centre": {
 "tr": "Filo Kontrol Merkezi",
 "de": "Flottenzentrale",
@@ -245,15 +263,6 @@ window.AEGIS_LANG = {
 "fr": "SOUFFLET {x}",
 "ru": "ГАРМОШКА {x}"
 },
-"{n} passengers": {
-"tr": "{n} yolcu",
-"de": "{n} Fahrgäste",
-"pl": "{n} pasażerów",
-"cs": "{n} cestujících",
-"hu": "{n} utas",
-"fr": "{n} voyageurs",
-"ru": "{n} пасс."
-},
 "0 crashes": {
 "tr": "0 kaza",
 "de": "0 Unfälle",
@@ -470,6 +479,15 @@ window.AEGIS_LANG = {
 "fr": "Non",
 "ru": "Нет"
 },
+"Standing for a long time": {
+"tr": "Uzun süredir duruyor",
+"de": "Steht schon lange",
+"pl": "Stoi od dawna",
+"cs": "Stojí už dlouho",
+"hu": "Régóta áll",
+"fr": "Arrêté depuis longtemps",
+"ru": "Давно стоит"
+},
 "Size": {
 "tr": "Boyut",
 "de": "Größe",
@@ -604,6 +622,33 @@ window.AEGIS_LANG = {
 "hu": "Oszlopok száma",
 "fr": "Nombre de mâts",
 "ru": "Число столбов"
+},
+"Removing...": {
+"tr": "Siliniyor...",
+"de": "Wird entfernt...",
+"pl": "Usuwanie...",
+"cs": "Odstraňuje se...",
+"hu": "Törlés...",
+"fr": "Retrait...",
+"ru": "Убираем..."
+},
+"Could not be removed": {
+"tr": "Silinemedi",
+"de": "Konnte nicht entfernt werden",
+"pl": "Nie udało się usunąć",
+"cs": "Nelze odstranit",
+"hu": "Nem sikerült törölni",
+"fr": "Retrait impossible",
+"ru": "Не удалось убрать"
+},
+"No answer from the game": {
+"tr": "Oyundan cevap gelmedi",
+"de": "Keine Antwort vom Spiel",
+"pl": "Brak odpowiedzi z gry",
+"cs": "Hra neodpovídá",
+"hu": "A játék nem válaszol",
+"fr": "Pas de réponse du jeu",
+"ru": "Игра не отвечает"
 },
 "READY": {
 "tr": "HAZIR",
@@ -1387,6 +1432,24 @@ window.AEGIS_LANG = {
 "hu": "Követés",
 "fr": "Suivre",
 "ru": "Следить"
+},
+"Remove this vehicle from the road (Del)": {
+"tr": "Bu aracı yoldan sil (Del)",
+"de": "Dieses Fahrzeug von der Straße nehmen (Entf)",
+"pl": "Usuń ten pojazd z drogi (Del)",
+"cs": "Odstranit toto vozidlo ze silnice (Del)",
+"hu": "Jármű eltávolítása az útról (Del)",
+"fr": "Retirer ce véhicule de la route (Suppr)",
+"ru": "Убрать эту машину с дороги (Del)"
+},
+"Remove": {
+"tr": "Sil",
+"de": "Entfernen",
+"pl": "Usuń",
+"cs": "Odstranit",
+"hu": "Törlés",
+"fr": "Retirer",
+"ru": "Убрать"
 },
 "Close": {
 "tr": "Kapat",

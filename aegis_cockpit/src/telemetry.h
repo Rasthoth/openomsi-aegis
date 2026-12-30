@@ -33,19 +33,21 @@ struct Telemetry {
     struct Alert { int radar = 0, door = 0, ww = 0, appr = 0, eng = 0, air = 0, turbo = 0, cabin = 0, fuel = 0, stop = 0; } alert;
     struct Adas {
         bool on = false, asr = false, ar = false;
-        int  lvl = 0, kind = 0, act = 0, mode = 1, target = 1, dist = 1, brain = 0, bl = 0, br = 0, tl = 0, tr = 0, ldw = 0, comf = 0, art = -1;   // tl/tr: next to the rear part
+        int  lvl = 0, kind = 0, act = 0, mode = 1, target = 1, dist = 1, brain = 0, bl = 0, br = 0, tl = 0, tr = 0, ldw = 0, comf = 0, art = -1, dir = 0;   // dir: where the danger is, degrees, left is minus. tl/tr: next to the rear part
         double ttc = NAN, g = NAN;
     } adas;
     struct Glosa { int code = 0, dist = 0, sec = -1, vrec = 0; } glosa;
     struct Ibis {
         bool veh = false, login = false, duty = false, search = false;
-        std::string vis, bus, device, kind, primary, note, line, tour, trip, hof, q, hat, rota, ziel, umlauf, from, to, alt;
+        std::string vis, bus, device, kind, primary, note, line, tour, trip, hof, q, hat, rota, ziel, umlauf, from, to, alt, hint;
     } ibis;
     struct Ego { double x = NAN, y = NAN, z = 0, hdg = 0, steer = 0, kj = 0; int crashes = 0; std::vector<double> artic; } ego;
     struct Radio { bool muted = false, tts = false; std::vector<Card> cards; } radio;
     // map and trip told by the game, feeds the map engine
     struct World { std::string map; int date = 0; double tile = 0; std::string bus; unsigned rev = 0; } world;
     struct Trip { std::string name, track; bool reverse = false; struct Stop { int id = 0; double x = NAN, y = NAN; }; std::vector<Stop> stops; unsigned rev = 0; } trip;
+    // AEGIS Navi, told by aegis_navi.lua. style 0 Pist 1 Cizgi, pos 0..5 like reading: top left .. bottom right, day/night: hue (navi_colors.h), sun: height in degrees
+    struct Navi { bool on = false; int style = 1, pos = 4, day = 0, night = 6; double size = 1, sun = NAN; unsigned long long ms = 0; } navi;
     std::vector<Car> cars;
     unsigned carsRev = 0, fastRev = 0, egoRev = 0, radioRev = 0;   // goes up with every new packet
 

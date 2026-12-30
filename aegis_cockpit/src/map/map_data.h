@@ -8,7 +8,7 @@
 namespace omsi {
 struct Pt { double x = 0, y = 0; };
 // one lane. spline: x = offset from the center. junction: arc relative to the object
-struct PathDef { float x, y, hdg, rad, len, width; uint8_t type, dir, turn, pad; };   // type 0 car 1 people 2 rail, dir 0 forward 1 back 2 both, turn 1 straight 2 left 3 right
+struct PathDef { float x, y, hdg, rad, len, width; uint8_t type, dir, turn, light; };   // light 1 traffic light at the start, 2 one that is never red (helper, no lamp), 3 a gate or bollard, 4 wired to the light of the cars by mistake. type 0 car 1 people 2 rail, dir 0 forward 1 back 2 both, turn 1 straight 2 left 3 right
 struct Asset { uint32_t first, count; float left, right, reach; uint8_t spline, cars, pad[2]; };   // left/right: road edges, reach: junction radius
 struct Elem { int32_t id; uint32_t asset; float x, y, hdg, len, rad; uint32_t mirror; };
 struct Tile { int32_t tx, ty; uint32_t first, count; };       // parts are sorted by id

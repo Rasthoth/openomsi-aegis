@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Rasthoth
 """AEGIS dispatch server
 web page (http + sse), udp receiver on 127.0.0.1, analytics and radio alerts
 ports are picked by net_setup.py: first 8090 and 19850, the next free ones if they are taken
@@ -13,6 +14,7 @@ import mimetypes
 import os
 import queue
 import random
+import re
 import signal
 import socket
 import sys
@@ -210,8 +212,10 @@ class RadioAlertEngine:
 
     def __init__(self, default_data_dir: Path):
         self.data_dir = default_data_dir
+        self.file = None                   # net_setup.LiveFile of alerts.json
         self.next_id = 1
         self.history = deque(maxlen=5)     # last 5 alerts
+        self.removals = deque(maxlen=8)    # vehicles the web page wants off the road
         self.pending = []                  # (prio, ts, alert)
         self.cooldowns = {}                # (category, key) -> end time
         self.last_emit_ts = 0.0
@@ -231,6 +235,8 @@ class RadioAlertEngine:
         self.trip = None                   # (line, tour, terminus) and the first stop of it
         self.trip_first = None
         self.trip_running = False          # True after the first stop
+        self.clock_last = None             # (game clock, real time) of the last check
+        self.clock_jump_ts = -1e9          # when the player last moved the game clock
         self.air_was_ok = False            # tank was full once with this bus
 
     def new_bus(self):
@@ -269,21 +275,29 @@ class RadioAlertEngine:
     # write alerts.json in one go
     def _write_atomic(self):
         try:
-            self.data_dir.mkdir(parents=True, exist_ok=True)
             target = self.data_dir / "alerts.json"
-            tmp = self.data_dir / "alerts.json.tmp"
+            if self.file is None or self.file.path != target:
+                if self.file is not None:
+                    self.file.close()
+                self.file = net_setup.LiveFile(target)
             payload = {
                 "tz_offset_s": get_local_tz_offset_s(),
                 "updated_ts": round(time.time(), 2),
                 "tts_active": bool(self.tts_active),
                 "bus_cap": self.bus_cap,
                 "alerts": list(self.history),
+                "remove": [r for r in self.removals if time.time() - r["ts"] < 12.0],
             }
-            tmp.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-            os.replace(tmp, target)
+            self.file.write(payload)
             return True
         except Exception:
             return False
+
+    # lua takes the vehicle off the road and tells us if it worked
+    def remove_vehicle(self, vid):
+        now = time.time()
+        self.removals.append({"k": f"{int(now * 1000)}-{vid}", "id": vid, "ts": round(now, 2)})
+        return self._write_atomic()
 
     # add an alert if it is not on cooldown
     def enqueue(self, now, level, category, target_key, title, message, cooldown_s, ttl=RADIO_DEFAULT_TTL_S, x=None, y=None, speech_meta=None):
@@ -416,6 +430,16 @@ class RadioAlertEngine:
         next_dist = ego.get("next_dist")
         at_stop = bool(ego.get("at_stop"))
 
+        # after a jump of the game clock the game needs up to a minute to put the people out
+        m = re.match(r"(\d+):(\d+):(\d+)", str(ego.get("clock") or ""))
+        if m:
+            clock = int(m[1]) * 3600 + int(m[2]) * 60 + int(m[3])
+            if self.clock_last is not None:
+                gone = (clock - self.clock_last[0] + 43200) % 86400 - 43200
+                if abs(gone - (now - self.clock_last[1])) > 60:
+                    self.clock_jump_ts = now
+            self.clock_last = (clock, now)
+
         # no "you are early" while we wait for the departure
         trip = (ego_line, ego.get("tour"), ego_term)
         if trip != self.trip:
@@ -446,6 +470,10 @@ class RadioAlertEngine:
         if next_stop and (not at_stop) and next_dist is not None and 150.0 <= next_dist <= 220.0 and spd >= 3.0:
             sx, sy, waiting = find_stop_coords(next_id, next_stop)
             dist_i = int(round(next_dist))
+            if ego.get("next_wait") is not None:
+                waiting = int(ego["next_wait"])     # asked just now, the list is up to 5 s old
+            if waiting == 0 and now - self.clock_jump_ts < 75.0:
+                waiting = None                      # nobody there yet, that does not mean nobody comes
             if waiting is not None:
                 if waiting >= CROWD_WARN_PAX:
                     lvl = "WARN"
@@ -454,7 +482,8 @@ class RadioAlertEngine:
                 elif waiting > 0:
                     lvl = "INFO"
                     subtype = "waiting"
-                    msg = tr("{stop} · {n} passengers waiting", stop=next_stop, n=waiting)
+                    msg = (tr("{stop} · 1 passenger waiting", stop=next_stop) if waiting == 1
+                           else tr("{stop} · {n} passengers waiting", stop=next_stop, n=waiting))
                 else:
                     lvl = "INFO"
                     subtype = "empty"
@@ -545,28 +574,12 @@ class RadioAlertEngine:
         else:
             self.traffic_jam_sec = max(0.0, self.traffic_jam_sec - 1.0)
 
-        # ---- 3. transfer, next stop or 300 m around ----
+        # ---- 3. transfer, only at our own next stop. any other stop nearby can be a break place, nobody changes there ----
         target_stops = []  # (id, name, x, y)
         if next_stop and (at_stop or (next_dist is not None and next_dist <= 350.0)):
             sx, sy, _ = find_stop_coords(next_id, next_stop)
             if sx is not None:
                 target_stops.append((next_id, next_stop, sx, sy))
-        if not target_stops:
-            # closest stop ahead within 300 m
-            best_s = None
-            best_d = 300.0
-            for ls in hub.stops_live.values():
-                lx, ly = ls.get("x"), ls.get("y")
-                if lx is None or ly is None:
-                    continue
-                dx, dy = lx - ex, ly - ey
-                fwd = dx * fx + dy * fy
-                d = math.hypot(dx, dy)
-                if -20.0 <= fwd <= 300.0 and d < best_d:
-                    best_d = d
-                    best_s = (ls["id"], ls.get("n") or tr("Stop #{x}", x=ls["id"]), lx, ly)
-            if best_s:
-                target_stops.append(best_s)
 
         if (target_stops and hub.fleet and now - self.last_transfer_ts >= TRANSFER_PAUSE_S
                 and not any(it["category"] == "transfer" for _, _, it in self.pending)):
@@ -1434,6 +1447,7 @@ class DispatchHub:
 
         # udp counters
         self.udp_pkts = 0
+        self.removed = deque(maxlen=8)     # answers of the game: {id, ok, ts}
         self.udp_bytes = 0
         self.udp_last_ts = 0.0
         self.udp_rate_window = deque()
@@ -1621,6 +1635,10 @@ class DispatchHub:
         hr = math.radians(hdg)
         px = ex + dist * math.sin(hr)
         py = ey + dist * math.cos(hr)
+        # stop line on our own lane, if the cockpit knows it. the junction itself is only its middle, often another road
+        own = isinstance(tl.get("x"), (int, float)) and isinstance(tl.get("y"), (int, float))
+        if own:
+            px, py = float(tl["x"]), float(tl["y"])
 
         # closest known light within 42 m
         matched_id = None
@@ -1633,7 +1651,8 @@ class DispatchHub:
             if d2 < best_d2:
                 best_d2 = d2
                 matched_id = lid
-                mx, my = lx, ly
+                if not own:
+                    mx, my = lx, ly
 
         self.live_light = {
             "id": matched_id,
@@ -1767,6 +1786,13 @@ class DispatchHub:
                                 "w": int(s.get("w") or 0),
                                 "ts": now,
                             }
+
+            elif ptype == "removed":
+                vid, ok = pkt.get("id"), bool(pkt.get("ok"))
+                self.removed.append({"id": vid, "ok": ok, "ts": round(now, 2)})
+                if ok:
+                    self.traffic = [v for v in self.traffic if v.get("id") != vid]
+                    self.fleet = [b for b in self.fleet if b.get("id") != vid]
 
             elif ptype == "event":
                 kind = pkt.get("kind") or "info"
@@ -2097,6 +2123,7 @@ class DispatchHub:
                 "live_light": self.live_light,
                 "congestion": self.congestion_view,
                 "alerts": self.alerts,
+                "removed": [r for r in self.removed if now - r["ts"] < 6.0],
             }
             if include_bulk:
                 snap["breadcrumbs"] = list(self.breadcrumbs)
@@ -2313,10 +2340,32 @@ class LeitstelleHandler(BaseHTTPRequestHandler):
         except Exception:
             return {}
 
+    # only the page on this computer may change the game, no other device and no other web site
+    def _from_here(self):
+        host = (self.headers.get("Host") or "").rsplit(":", 1)[0].lower()
+        origin = self.headers.get("Origin")
+        return (
+            self.client_address[0] == "127.0.0.1"
+            and host in ("localhost", "127.0.0.1")
+            and (not origin or urlparse(origin).netloc.lower() == (self.headers.get("Host") or "").lower())
+            and "json" in (self.headers.get("Content-Type") or "")
+        )
+
     # settings, test buttons
     def do_POST(self):
         parsed = urlparse(self.path)
         path = parsed.path
+
+        if path == "/api/traffic/remove":
+            vid = self._read_json_body().get("id")
+            if not self._from_here():
+                self._send_bytes(403, "application/json; charset=utf-8", b'{"ok":false}')
+                return
+            ok = isinstance(vid, int) and not isinstance(vid, bool) and vid > 0
+            with HUB.lock:
+                ok = ok and HUB.radio.remove_vehicle(vid)
+            self._send_bytes(200, "application/json; charset=utf-8", b'{"ok":true}' if ok else b'{"ok":false}')
+            return
 
         if path == "/api/audio/prefs":
             body = self._read_json_body()

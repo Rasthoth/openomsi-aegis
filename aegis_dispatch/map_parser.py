@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Rasthoth
 """AEGIS dispatch map reader
 reads tiles, splines, junctions, stops, traffic lights and TTData of an OMSI 2 map (read only)
 the result is cached 2d json. x = east, y = north, heading clockwise"""
@@ -13,7 +14,7 @@ from pathlib import Path
 
 from net_setup import steam_omsi_dirs
 
-CACHE_SCHEMA_VERSION = 4
+CACHE_SCHEMA_VERSION = 6
 
 ROAD_SLI_HINTS = (
     "str_", "street", "strasse", "road", "asphalt", "landstr", "autobahn",
@@ -323,6 +324,7 @@ class AssetClassifier:
         has_tl = any(h in key for h in TL_SCO_HINTS)
         is_busstop = False
         road_paths = []  # (lx, ly, lhdg, radius, length)
+        tags = set()
 
         p = resolve_asset(rel_path, self.roots)
         if p is None:
@@ -334,6 +336,8 @@ class AssetClassifier:
                 i = 0
                 while i < n:
                     tag = lines[i].strip().lower()
+                    if tag[:1] == "[":
+                        tags.add(tag)
                     if tag in ("[traffic_lights_group]", "[traffic_light]"):
                         has_tl = True
                     elif tag == "[busstop]":
@@ -357,6 +361,10 @@ class AssetClassifier:
             except Exception:
                 pass
 
+        # a gate or bollard has a light program too, but no lamp
+        if {"[traffic_light]", "[script]", "[newanim]"} <= tags and ("[trafficlight]" in tags or "[surface]" not in tags):
+            has_tl = False
+
         # not too many paths per junction
         if len(road_paths) > MAX_JUNCTION_PATHS:
             road_paths = road_paths[:MAX_JUNCTION_PATHS]
@@ -368,6 +376,29 @@ class AssetClassifier:
         }
         self.sco_cache[key] = res
         return res
+
+
+def _show_lone_paths(roads, near=8.0, cell=16.0):
+    """some maps lay invisible streets over an aerial picture: they are the only road there, so draw them like one.
+    an invisible path right beside a visible road stays a helper line"""
+    grid = set()
+    for r in roads:
+        if r["i"]:
+            continue
+        for a, b in zip(r["p"], r["p"][1:]):
+            k = max(1, int(math.hypot(b[0] - a[0], b[1] - a[1]) / near))
+            for q in range(k + 1):
+                grid.add((int((a[0] + (b[0] - a[0]) * q / k) // cell), int((a[1] + (b[1] - a[1]) * q / k) // cell)))
+    for r in roads:
+        if not r["i"]:
+            continue
+        lone = 0
+        for x, y in r["p"]:
+            cx, cy = int(x // cell), int(y // cell)
+            hx, hy = (1 if x % cell > cell / 2 else -1), (1 if y % cell > cell / 2 else -1)
+            lone += not any(c in grid for c in ((cx, cy), (cx + hx, cy), (cx, cy + hy), (cx + hx, cy + hy)))
+        if lone * 2 > len(r["p"]):
+            r["i"] = 0
 
 
 def _cluster_traffic_lights(raw_lights, radius=24.0):
@@ -731,6 +762,7 @@ def parse_map_vector(map_name: str, map_path: str, map_friendly: str, tile_size:
                 }
                 expand_bounds([[wx, wy]])
 
+    _show_lone_paths(roads)
     lights = _cluster_traffic_lights(raw_lights, radius=24.0)
     stops = list(stops_map.values())
     bounds = None

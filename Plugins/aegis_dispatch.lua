@@ -1,7 +1,8 @@
 -- aegis_dispatch.lua - bridge from the game to the dispatch server, plus the radio card
 -- SPDX-License-Identifier: GPL-3.0-or-later
--- read only: never writes to the bus or the world
--- permissions: network_local, storage, ui, audio
+-- Copyright (C) 2026 Rasthoth
+-- never writes to the bus. the only thing it changes in the world: a vehicle you remove on the web map
+-- permissions: network_local, storage, ui, audio, traffic_write
 -- udp: 127.0.0.1:19850 server.py, 127.0.0.1:19870 cockpit (own quota)
 -- if a port is taken the server / cockpit picks the next free one and tells us (server.json, "cockpit" message)
 -- key: End mutes/unmutes the radio card and sound
@@ -25,13 +26,13 @@ local I18N = { cur = "en", list = { "en", "tr", "de", "pl", "cs", "hu", "fr", "r
   dec = { en = ".", tr = ",", de = ",", pl = ",", cs = ",", hu = ",", fr = ",", ru = "," },
   game = { ENG = "en", TUR = "tr", DEU = "de", GER = "de", POL = "pl", CZE = "cs", CES = "cs", HUN = "hu", FRA = "fr", FRE = "fr", RUS = "ru" },
   t = {
-    tr = { ["Hard braking %.1f m/s² (%.0f km/h)"] = "Sert fren %.1f m/s² (%.0f km/h)", ["High side force %.2fG (%.0f km/h)"] = "Yüksek yanal G %.2fG (%.0f km/h)", ["Crash recorded (%.1f kJ)"] = "Çarpışma kaydedildi (%.1f kJ)", ["TECHNICAL"] = "TEKNİK", ["TRANSFER"] = "AKTARMA", ["TRAFFIC"] = "TRAFİK", ["PACE"] = "TEMPO", ["TIMETABLE"] = "TARİFE", ["BRIEFING"] = "BRİFİNG", ["RADIO · %s"] = "TELSİZ · %s", ["DISPATCH"] = "LEITSTELLE", ["Crash: %.1f kJ (%.1f km/h)"] = "Çarpışma: %.1f kJ (%.1f km/h)", ["Red light violation detected"] = "Kırmızı ışık ihlali tespit edildi", ["Stop arrival: %s%s"] = "Durak varış: %s%s", [" · %.1fs stop time"] = " · %.1fs dwell", ["Stop departure: %s%s%s"] = "Durak kalkış: %s%s%s", ["Muted"] = "Sessize alındı", ["On"] = "Açık", ["Dispatch radio"] = "Telsiz", ["Mute / unmute dispatch radio"] = "Telsizi sessize al / aç" },
-    de = { ["Hard braking %.1f m/s² (%.0f km/h)"] = "Starke Bremsung %.1f m/s² (%.0f km/h)", ["High side force %.2fG (%.0f km/h)"] = "Hohe Querkraft %.2fG (%.0f km/h)", ["Crash recorded (%.1f kJ)"] = "Unfall erfasst (%.1f kJ)", ["TECHNICAL"] = "TECHNIK", ["TRANSFER"] = "ANSCHLUSS", ["TRAFFIC"] = "VERKEHR", ["PACE"] = "TEMPO", ["TIMETABLE"] = "FAHRPLAN", ["BRIEFING"] = "INFO", ["RADIO · %s"] = "FUNK · %s", ["DISPATCH"] = "LEITSTELLE", ["Crash: %.1f kJ (%.1f km/h)"] = "Unfall: %.1f kJ (%.1f km/h)", ["Red light violation detected"] = "Rotlichtverstoß erkannt", ["Stop arrival: %s%s"] = "Ankunft Halt: %s%s", [" · %.1fs stop time"] = " · %.1fs Haltezeit", ["Stop departure: %s%s%s"] = "Abfahrt Halt: %s%s%s", ["Muted"] = "Stumm", ["On"] = "An", ["Dispatch radio"] = "Funk", ["Mute / unmute dispatch radio"] = "Funk stumm / laut" },
-    pl = { ["Hard braking %.1f m/s² (%.0f km/h)"] = "Ostre hamowanie %.1f m/s² (%.0f km/h)", ["High side force %.2fG (%.0f km/h)"] = "Duże przeciążenie boczne %.2fG (%.0f km/h)", ["Crash recorded (%.1f kJ)"] = "Zarejestrowano kolizję (%.1f kJ)", ["TECHNICAL"] = "TECHNIKA", ["TRANSFER"] = "PRZESIADKA", ["TRAFFIC"] = "RUCH", ["PACE"] = "TEMPO", ["TIMETABLE"] = "ROZKŁAD", ["BRIEFING"] = "INFORMACJA", ["DISPATCH"] = "DYSPOZYTOR", ["Crash: %.1f kJ (%.1f km/h)"] = "Kolizja: %.1f kJ (%.1f km/h)", ["Red light violation detected"] = "Wykryto przejazd na czerwonym", ["Stop arrival: %s%s"] = "Przyjazd na przystanek: %s%s", [" · %.1fs stop time"] = " · postój %.1fs", ["Stop departure: %s%s%s"] = "Odjazd z przystanku: %s%s%s", ["Muted"] = "Wyciszono", ["On"] = "Wł.", ["Dispatch radio"] = "Radiotelefon", ["Mute / unmute dispatch radio"] = "Wycisz / włącz radiotelefon" },
-    cs = { ["Hard braking %.1f m/s² (%.0f km/h)"] = "Prudké brzdění %.1f m/s² (%.0f km/h)", ["High side force %.2fG (%.0f km/h)"] = "Velké boční přetížení %.2fG (%.0f km/h)", ["Crash recorded (%.1f kJ)"] = "Zaznamenána srážka (%.1f kJ)", ["TECHNICAL"] = "TECHNIKA", ["TRANSFER"] = "PŘESTUP", ["TRAFFIC"] = "DOPRAVA", ["PACE"] = "TEMPO", ["TIMETABLE"] = "JÍZDNÍ ŘÁD", ["BRIEFING"] = "INFORMACE", ["RADIO · %s"] = "VYSÍLAČKA · %s", ["DISPATCH"] = "DISPEČINK", ["Crash: %.1f kJ (%.1f km/h)"] = "Srážka: %.1f kJ (%.1f km/h)", ["Red light violation detected"] = "Zjištěna jízda na červenou", ["Stop arrival: %s%s"] = "Příjezd na zastávku: %s%s", [" · %.1fs stop time"] = " · stání %.1fs", ["Stop departure: %s%s%s"] = "Odjezd ze zastávky: %s%s%s", ["Muted"] = "Ztlumeno", ["On"] = "Zapnuto", ["Dispatch radio"] = "Vysílačka", ["Mute / unmute dispatch radio"] = "Ztlumit / zapnout vysílačku" },
-    hu = { ["Hard braking %.1f m/s² (%.0f km/h)"] = "Erős fékezés %.1f m/s² (%.0f km/h)", ["High side force %.2fG (%.0f km/h)"] = "Nagy oldalerő %.2fG (%.0f km/h)", ["Crash recorded (%.1f kJ)"] = "Ütközés rögzítve (%.1f kJ)", ["TECHNICAL"] = "MŰSZAKI", ["TRANSFER"] = "ÁTSZÁLLÁS", ["TRAFFIC"] = "FORGALOM", ["PACE"] = "TEMPÓ", ["TIMETABLE"] = "MENETREND", ["BRIEFING"] = "TÁJÉKOZTATÓ", ["RADIO · %s"] = "RÁDIÓ · %s", ["DISPATCH"] = "DISZPÉCSER", ["Crash: %.1f kJ (%.1f km/h)"] = "Ütközés: %.1f kJ (%.1f km/h)", ["Red light violation detected"] = "Áthajtás a piroson", ["Stop arrival: %s%s"] = "Érkezés: %s%s", [" · %.1fs stop time"] = " · %.1fs állás", ["Stop departure: %s%s%s"] = "Indulás: %s%s%s", ["Muted"] = "Némítva", ["On"] = "Be", ["Dispatch radio"] = "Diszpécserrádió", ["Mute / unmute dispatch radio"] = "Rádió némítása / visszakapcsolása" },
-    fr = { ["Hard braking %.1f m/s² (%.0f km/h)"] = "Freinage fort %.1f m/s² (%.0f km/h)", ["High side force %.2fG (%.0f km/h)"] = "Force latérale élevée %.2fG (%.0f km/h)", ["Crash recorded (%.1f kJ)"] = "Collision enregistrée (%.1f kJ)", ["TECHNICAL"] = "TECHNIQUE", ["TRANSFER"] = "CORRESPONDANCE", ["TRAFFIC"] = "TRAFIC", ["PACE"] = "RYTHME", ["TIMETABLE"] = "HORAIRE", ["BRIEFING"] = "INFO", ["DISPATCH"] = "RÉGULATION", ["Crash: %.1f kJ (%.1f km/h)"] = "Collision : %.1f kJ (%.1f km/h)", ["Red light violation detected"] = "Feu rouge grillé détecté", ["Stop arrival: %s%s"] = "Arrivée à l'arrêt : %s%s", [" · %.1fs stop time"] = " · %.1fs d'arrêt", ["Stop departure: %s%s%s"] = "Départ de l'arrêt : %s%s%s", ["Muted"] = "Muet", ["On"] = "Allumé", ["Dispatch radio"] = "Radio de service", ["Mute / unmute dispatch radio"] = "Couper / rétablir la radio" },
-    ru = { ["Hard braking %.1f m/s² (%.0f km/h)"] = "Резкое торможение %.1f m/s² (%.0f km/h)", ["High side force %.2fG (%.0f km/h)"] = "Боковая перегрузка %.2fG (%.0f km/h)", ["Crash recorded (%.1f kJ)"] = "Столкновение (%.1f kJ)", ["TECHNICAL"] = "ТЕХНИКА", ["TRANSFER"] = "ПЕРЕСАДКА", ["TRAFFIC"] = "ДВИЖЕНИЕ", ["PACE"] = "ТЕМП", ["TIMETABLE"] = "ГРАФИК", ["BRIEFING"] = "ИНФО", ["RADIO · %s"] = "РАЦИЯ · %s", ["DISPATCH"] = "ДИСПЕТЧЕР", ["%ds"] = "%dс", ["Crash: %.1f kJ (%.1f km/h)"] = "Столкновение: %.1f kJ (%.1f km/h)", ["Red light violation detected"] = "Проезд на красный свет", ["Stop arrival: %s%s"] = "Прибытие: %s%s", [" · %.1fs stop time"] = " · стоянка %.1fс", ["Stop departure: %s%s%s"] = "Отправление: %s%s%s", ["Muted"] = "Без звука", ["On"] = "Вкл.", ["Dispatch radio"] = "Рация", ["Mute / unmute dispatch radio"] = "Рация без звука / со звуком" },
+    tr = { ["All warning sounds are off"] = "Bütün uyarı sesleri kapalı", ["On"] = "Açık", ["Off"] = "Kapalı", ["Hard braking %.1f m/s² (%.0f km/h)"] = "Sert fren %.1f m/s² (%.0f km/h)", ["High side force %.2fG (%.0f km/h)"] = "Yüksek yanal G %.2fG (%.0f km/h)", ["Crash recorded (%.1f kJ)"] = "Çarpışma kaydedildi (%.1f kJ)", ["TECHNICAL"] = "TEKNİK", ["TRANSFER"] = "AKTARMA", ["TRAFFIC"] = "TRAFİK", ["PACE"] = "TEMPO", ["TIMETABLE"] = "TARİFE", ["BRIEFING"] = "BRİFİNG", ["RADIO · %s"] = "TELSİZ · %s", ["DISPATCH"] = "LEITSTELLE", ["Crash: %.1f kJ (%.1f km/h)"] = "Çarpışma: %.1f kJ (%.1f km/h)", ["Red light violation detected"] = "Kırmızı ışık ihlali tespit edildi", ["Stop arrival: %s%s"] = "Durak varış: %s%s", [" · %.1fs stop time"] = " · %.1fs dwell", ["Stop departure: %s%s%s"] = "Durak kalkış: %s%s%s", ["Muted"] = "Sessize alındı", ["Dispatch radio"] = "Telsiz", ["Mute / unmute dispatch radio"] = "Telsizi sessize al / aç", ["Voice of the dispatcher"] = "Telsiz konuşması", ["Chime for messages without a voice"] = "Konuşmasız telsiz mesajının zili" },
+    de = { ["All warning sounds are off"] = "Alle Warntöne sind aus", ["On"] = "An", ["Off"] = "Aus", ["Hard braking %.1f m/s² (%.0f km/h)"] = "Starke Bremsung %.1f m/s² (%.0f km/h)", ["High side force %.2fG (%.0f km/h)"] = "Hohe Querkraft %.2fG (%.0f km/h)", ["Crash recorded (%.1f kJ)"] = "Unfall erfasst (%.1f kJ)", ["TECHNICAL"] = "TECHNIK", ["TRANSFER"] = "ANSCHLUSS", ["TRAFFIC"] = "VERKEHR", ["PACE"] = "TEMPO", ["TIMETABLE"] = "FAHRPLAN", ["BRIEFING"] = "INFO", ["RADIO · %s"] = "FUNK · %s", ["DISPATCH"] = "LEITSTELLE", ["Crash: %.1f kJ (%.1f km/h)"] = "Unfall: %.1f kJ (%.1f km/h)", ["Red light violation detected"] = "Rotlichtverstoß erkannt", ["Stop arrival: %s%s"] = "Ankunft Halt: %s%s", [" · %.1fs stop time"] = " · %.1fs Haltezeit", ["Stop departure: %s%s%s"] = "Abfahrt Halt: %s%s%s", ["Muted"] = "Stumm", ["Dispatch radio"] = "Funk", ["Mute / unmute dispatch radio"] = "Funk stumm / laut", ["Voice of the dispatcher"] = "Stimme der Leitstelle", ["Chime for messages without a voice"] = "Gong bei Meldungen ohne Stimme" },
+    pl = { ["All warning sounds are off"] = "Wszystkie dźwięki ostrzeżeń są wyłączone", ["On"] = "Wł.", ["Off"] = "Wył.", ["Hard braking %.1f m/s² (%.0f km/h)"] = "Ostre hamowanie %.1f m/s² (%.0f km/h)", ["High side force %.2fG (%.0f km/h)"] = "Duże przeciążenie boczne %.2fG (%.0f km/h)", ["Crash recorded (%.1f kJ)"] = "Zarejestrowano kolizję (%.1f kJ)", ["TECHNICAL"] = "TECHNIKA", ["TRANSFER"] = "PRZESIADKA", ["TRAFFIC"] = "RUCH", ["PACE"] = "TEMPO", ["TIMETABLE"] = "ROZKŁAD", ["BRIEFING"] = "INFORMACJA", ["DISPATCH"] = "DYSPOZYTOR", ["Crash: %.1f kJ (%.1f km/h)"] = "Kolizja: %.1f kJ (%.1f km/h)", ["Red light violation detected"] = "Wykryto przejazd na czerwonym", ["Stop arrival: %s%s"] = "Przyjazd na przystanek: %s%s", [" · %.1fs stop time"] = " · postój %.1fs", ["Stop departure: %s%s%s"] = "Odjazd z przystanku: %s%s%s", ["Muted"] = "Wyciszono", ["Dispatch radio"] = "Radiotelefon", ["Mute / unmute dispatch radio"] = "Wycisz / włącz radiotelefon", ["Voice of the dispatcher"] = "Głos dyspozytora", ["Chime for messages without a voice"] = "Gong komunikatów bez głosu" },
+    cs = { ["All warning sounds are off"] = "Všechny varovné zvuky jsou vypnuté", ["On"] = "Zapnuto", ["Off"] = "Vypnuto", ["Hard braking %.1f m/s² (%.0f km/h)"] = "Prudké brzdění %.1f m/s² (%.0f km/h)", ["High side force %.2fG (%.0f km/h)"] = "Velké boční přetížení %.2fG (%.0f km/h)", ["Crash recorded (%.1f kJ)"] = "Zaznamenána srážka (%.1f kJ)", ["TECHNICAL"] = "TECHNIKA", ["TRANSFER"] = "PŘESTUP", ["TRAFFIC"] = "DOPRAVA", ["PACE"] = "TEMPO", ["TIMETABLE"] = "JÍZDNÍ ŘÁD", ["BRIEFING"] = "INFORMACE", ["RADIO · %s"] = "VYSÍLAČKA · %s", ["DISPATCH"] = "DISPEČINK", ["Crash: %.1f kJ (%.1f km/h)"] = "Srážka: %.1f kJ (%.1f km/h)", ["Red light violation detected"] = "Zjištěna jízda na červenou", ["Stop arrival: %s%s"] = "Příjezd na zastávku: %s%s", [" · %.1fs stop time"] = " · stání %.1fs", ["Stop departure: %s%s%s"] = "Odjezd ze zastávky: %s%s%s", ["Muted"] = "Ztlumeno", ["Dispatch radio"] = "Vysílačka", ["Mute / unmute dispatch radio"] = "Ztlumit / zapnout vysílačku", ["Voice of the dispatcher"] = "Hlas dispečera", ["Chime for messages without a voice"] = "Gong u zpráv bez hlasu" },
+    hu = { ["All warning sounds are off"] = "Minden figyelmeztető hang ki van kapcsolva", ["On"] = "Be", ["Off"] = "Ki", ["Hard braking %.1f m/s² (%.0f km/h)"] = "Erős fékezés %.1f m/s² (%.0f km/h)", ["High side force %.2fG (%.0f km/h)"] = "Nagy oldalerő %.2fG (%.0f km/h)", ["Crash recorded (%.1f kJ)"] = "Ütközés rögzítve (%.1f kJ)", ["TECHNICAL"] = "MŰSZAKI", ["TRANSFER"] = "ÁTSZÁLLÁS", ["TRAFFIC"] = "FORGALOM", ["PACE"] = "TEMPÓ", ["TIMETABLE"] = "MENETREND", ["BRIEFING"] = "TÁJÉKOZTATÓ", ["RADIO · %s"] = "RÁDIÓ · %s", ["DISPATCH"] = "DISZPÉCSER", ["Crash: %.1f kJ (%.1f km/h)"] = "Ütközés: %.1f kJ (%.1f km/h)", ["Red light violation detected"] = "Áthajtás a piroson", ["Stop arrival: %s%s"] = "Érkezés: %s%s", [" · %.1fs stop time"] = " · %.1fs állás", ["Stop departure: %s%s%s"] = "Indulás: %s%s%s", ["Muted"] = "Némítva", ["Dispatch radio"] = "Diszpécserrádió", ["Mute / unmute dispatch radio"] = "Rádió némítása / visszakapcsolása", ["Voice of the dispatcher"] = "A diszpécser hangja", ["Chime for messages without a voice"] = "Gong a hang nélküli üzenetnél" },
+    fr = { ["All warning sounds are off"] = "Tous les sons d'alerte sont coupés", ["On"] = "Allumé", ["Off"] = "Éteint", ["Hard braking %.1f m/s² (%.0f km/h)"] = "Freinage fort %.1f m/s² (%.0f km/h)", ["High side force %.2fG (%.0f km/h)"] = "Force latérale élevée %.2fG (%.0f km/h)", ["Crash recorded (%.1f kJ)"] = "Collision enregistrée (%.1f kJ)", ["TECHNICAL"] = "TECHNIQUE", ["TRANSFER"] = "CORRESPONDANCE", ["TRAFFIC"] = "TRAFIC", ["PACE"] = "RYTHME", ["TIMETABLE"] = "HORAIRE", ["BRIEFING"] = "INFO", ["DISPATCH"] = "RÉGULATION", ["Crash: %.1f kJ (%.1f km/h)"] = "Collision : %.1f kJ (%.1f km/h)", ["Red light violation detected"] = "Feu rouge grillé détecté", ["Stop arrival: %s%s"] = "Arrivée à l'arrêt : %s%s", [" · %.1fs stop time"] = " · %.1fs d'arrêt", ["Stop departure: %s%s%s"] = "Départ de l'arrêt : %s%s%s", ["Muted"] = "Muet", ["Dispatch radio"] = "Radio de service", ["Mute / unmute dispatch radio"] = "Couper / rétablir la radio", ["Voice of the dispatcher"] = "Voix du régulateur", ["Chime for messages without a voice"] = "Carillon des messages sans voix" },
+    ru = { ["All warning sounds are off"] = "Все звуки предупреждений выключены", ["On"] = "Вкл.", ["Off"] = "Выкл.", ["Hard braking %.1f m/s² (%.0f km/h)"] = "Резкое торможение %.1f m/s² (%.0f km/h)", ["High side force %.2fG (%.0f km/h)"] = "Боковая перегрузка %.2fG (%.0f km/h)", ["Crash recorded (%.1f kJ)"] = "Столкновение (%.1f kJ)", ["TECHNICAL"] = "ТЕХНИКА", ["TRANSFER"] = "ПЕРЕСАДКА", ["TRAFFIC"] = "ДВИЖЕНИЕ", ["PACE"] = "ТЕМП", ["TIMETABLE"] = "ГРАФИК", ["BRIEFING"] = "ИНФО", ["RADIO · %s"] = "РАЦИЯ · %s", ["DISPATCH"] = "ДИСПЕТЧЕР", ["%ds"] = "%dс", ["Crash: %.1f kJ (%.1f km/h)"] = "Столкновение: %.1f kJ (%.1f km/h)", ["Red light violation detected"] = "Проезд на красный свет", ["Stop arrival: %s%s"] = "Прибытие: %s%s", [" · %.1fs stop time"] = " · стоянка %.1fс", ["Stop departure: %s%s%s"] = "Отправление: %s%s%s", ["Muted"] = "Без звука", ["Dispatch radio"] = "Рация", ["Mute / unmute dispatch radio"] = "Рация без звука / со звуком", ["Voice of the dispatcher"] = "Голос диспетчера", ["Chime for messages without a voice"] = "Сигнал для сообщений без голоса" },
   } }
 -- text in the current language, extra values go into it like string.format
 local function T(key, ...)
@@ -113,7 +114,7 @@ function HK.hook(a)
     pcall(omsi.warn, "[aegis] hotkey failed (" .. a.key .. "): " .. tostring(hid))
   end
 end
--- new action: id for the settings file, group (1 cockpit, 2 assistants, 3 climate, 4 music), default key, text, function
+-- new action: id for the settings file, group (1 cockpit, 2 assistants, 3 climate, 4 music, 5 warning sounds), default key, text, function
 function HK.add(id, group, key, text, fn)
   local a = { id = id, group = group, key = key, def = key, text = text, fn = fn }
   HK.list[#HK.list + 1] = a
@@ -154,6 +155,73 @@ function HK.listen()
   end)
 end
 -- keys:end
+-- sounds:begin (made by tools/build_lang.py, edit tools/sounds.lua instead)
+-- every warning sound goes through HK.snd, so the player can switch each of them on the sounds page of the settings menu
+HK.snd = { list = {}, by = {}, off = {}, mute = false, file = "sounds.txt" }
+-- may this sound be heard
+function HK.snd.on(id)
+  local s = HK.snd.by[id]
+  if HK.snd.mute or s == nil then return not HK.snd.mute end
+  return not HK.snd.off[id]
+end
+-- new sound. part of the page (1 driving, 2 bus, 3 climate, 4 dispatch radio), text and
+-- o = { wav, vol: to listen to it, stop: ends it now }
+function HK.snd.add(id, part, text, o)
+  o.id, o.part, o.text = id, part, text
+  HK.snd.list[#HK.snd.list + 1], HK.snd.by[id] = o, o
+  HK.add("snd_" .. id, 5, "", text, function()
+    HK.snd.set(id, not HK.snd.state(o))
+    if type(omsi.ui) == "table" and type(omsi.ui.toast) == "function" then
+      pcall(omsi.ui.toast, HK.snd.mute and T("All warning sounds are off") or HK.snd.state(o) and T("On") or T("Off"), { title = T(text), seconds = 2 })
+    end
+  end)
+end
+-- its own switch, no matter if everything is muted
+function HK.snd.state(s)
+  return not HK.snd.off[s.id]
+end
+function HK.snd.set(id, on)
+  local s = HK.snd.by[id]
+  if s == nil then return end
+  HK.snd.off[id] = not on or nil
+  local out = {}
+  for k in pairs(HK.snd.off) do out[#out + 1] = k end
+  table.sort(out)
+  if type(omsi.files) == "table" and type(omsi.files.write) == "function" then
+    pcall(omsi.files.write, HK.snd.file, "off " .. table.concat(out, " ") .. "\n")
+  end
+  if not on and s.stop then pcall(s.stop) end
+end
+function HK.snd.listen()
+  if not omsi or type(omsi.on) ~= "function" then return end
+  if type(omsi.files) == "table" and type(omsi.files.read) == "function" then
+    local ok, text = pcall(omsi.files.read, HK.snd.file)
+    for id in string.gmatch(ok and type(text) == "string" and string.match(text, "^off([^\r\n]*)") or "", "[%w_]+") do HK.snd.off[id] = true end
+  end
+  pcall(omsi.on, "message", function(from, topic, data)
+    if type(data) ~= "table" then return end
+    if topic == "aegis_hotkeys" then
+      local mute = data.mute == true
+      if mute and not HK.snd.mute then
+        for _, s in ipairs(HK.snd.list) do
+          if s.stop then pcall(s.stop) end
+        end
+      end
+      HK.snd.mute = mute
+    elseif topic == "aegis_sound" and HK.snd.by[data.id] then
+      local s = HK.snd.by[data.id]
+      if data.play == true then
+        if s.wav and type(omsi.audio) == "table" and type(omsi.audio.play) == "function" then pcall(omsi.audio.play, s.wav, { volume = s.vol }) end
+        return
+      end
+      HK.snd.set(data.id, data.on == true)
+    else return end
+    local out = {}
+    for i, s in ipairs(HK.snd.list) do out[i] = { id = s.id, part = s.part, text = T(s.text), on = HK.snd.state(s), wav = s.wav ~= nil } end
+    if type(omsi.plugin) == "table" and type(omsi.plugin.send) == "function" then pcall(omsi.plugin.send, from, "aegis_sounds", { list = out }) end
+  end)
+end
+-- sounds:end
 
 -- ---- config ----
 local CFG = {
@@ -220,6 +288,9 @@ local ST = {
   light_cache      = nil,   -- {aspect, chg, dist}
   air_bar          = nil,   -- brake air pressure, bar
   eng_temp         = nil,   -- engine temp, C
+  tr_known         = {},    -- vehicles that stand for long, the game stops telling us about them
+  removed          = {},    -- wishes of the web page we did already
+  tr_gone          = {},    -- vehicles that were taken off the road
   traffic_by_id    = {},    -- id -> {h, v}, used to enrich the fleet list
 
   -- radio card state
@@ -235,7 +306,6 @@ local ST = {
   speech_end       = 0.0,   -- estimated end of the radio speech, real clock
   last_chime_t     = -100.0,
   last_tz_sent     = nil,
-  last_cap_sig     = nil,
   active_cards     = {},    -- max 2 cards: {id, level, category, title, message, ttl, rem}
 
   -- event detection
@@ -322,7 +392,10 @@ local function trip_line()
     local ok, tour = false, nil
     if type(omsi.duty) == "table" and type(omsi.duty.tour) == "function" then ok, tour = pcall(omsi.duty.tour) end
     for _, tr in ipairs(ok and type(tour) == "table" and type(tour.trips) == "table" and tour.trips or {}) do
-      if tr.name == name and type(tr.line) == "string" and tr.line ~= "" then ST.line_own = tr.line break end
+      local own = type(tr.line) == "string" and tr.line or ""
+      if own ~= "" and tr.name == name then ST.line_own = own break end
+      -- "Monday - Thursday": the other trips have real lines, so this one is an empty run
+      if own ~= "" and own ~= line and not tostring(line):find("%d") then ST.line_own = "" end
     end
   end
   return ST.line_own or line
@@ -664,6 +737,33 @@ local function emit_event(kind, val, msg, extra)
 end
 
 -- ---- 1. meta: on start, on bus change and every 5 s ----
+-- ids of the stops of our trip in order, the web map shows them in another colour
+local function trip_stops()
+  local d = type(omsi.duty) == "table" and omsi.duty or {}
+  if type(d.get) ~= "function" or type(d.tour) ~= "function" then return nil end
+  local ok, cur = pcall(d.get)
+  if not ok or type(cur) ~= "table" then return nil end
+  local name = tostring(cur.trip_name or "")
+  local key = tostring(cur.tour) .. "|" .. tostring(cur.trip) .. "|" .. name
+  if ST.stops_key == key then return ST.stops_ids end
+  local ok2, tour = pcall(d.tour)
+  local best = nil
+  for _, tr in ipairs(ok2 and type(tour) == "table" and type(tour.trips) == "table" and tour.trips or {}) do
+    if name == "" or tostring(tr.name or "") == name then
+      if tr.number == cur.trip then best = tr break end
+      if name ~= "" then best = best or tr end
+    end
+  end
+  local ids = {}
+  for _, s in ipairs(best and type(best.stops) == "table" and best.stops or {}) do
+    local id = finite(tonumber(s.id))
+    if id then ids[#ids + 1] = math_floor(id) end
+  end
+  if #ids == 0 then return nil end
+  ST.stops_key, ST.stops_ids = key, ids
+  return ids
+end
+
 local function send_meta()
   local minfo = nil
   if omsi and type(omsi.map) == "table" and type(omsi.map.info) == "function" then
@@ -738,6 +838,7 @@ local function send_meta()
     line         = trip_line(),
     tour         = safe_info("tour"),
     trip_name    = safe_info("trip_name"),
+    trip_stops   = trip_stops(),
     terminus     = safe_info("terminus") or safe_info("destination"),
     game_ver     = gver,
   }
@@ -797,6 +898,12 @@ local function tick_light()
     ST.light_cache = nil
     return
   end
+  -- aegis_adas knows which light stands on our own way, the game gives the nearest one of all streets
+  if ST.own_t and wall_time_now() - ST.own_t < 1.5 then
+    local o = ST.own_light
+    ST.light_cache = o and { aspect = o.aspect, chg = r1(o.change_in), dist = r1(o.distance), x = r1(finite(o.x)), y = r1(finite(o.y)) } or nil
+    return
+  end
   if type(omsi.traffic) == "table" and type(omsi.traffic.light_ahead) == "function" then
     local ok, tl = pcall(omsi.traffic.light_ahead, CFG.LIGHT_REACH)
     if ok and type(tl) == "table" and tl.aspect ~= nil then
@@ -809,6 +916,14 @@ local function tick_light()
     end
   end
   ST.light_cache = nil
+end
+
+-- people at our next stop right now, nil if the game does not tell
+local function waiting_at(id)
+  local people = omsi and omsi.people
+  if id == nil or type(people) ~= "table" or type(people.waiting) ~= "function" then return nil end
+  local ok, n = pcall(people.waiting, id)
+  return ok and finite(n) and r0(n) or nil
 end
 
 -- ---- 3. own bus telemetry 10 Hz + hard brake / crash events ----
@@ -976,12 +1091,13 @@ local function tick_ego()
     terminus  = safe_info("terminus") or safe_info("destination"),
     next_stop = safe_info("next_stop"),
     next_id   = safe_info("next_stop_id"),
+    next_wait = waiting_at(safe_info("next_stop_id")),
     next_dist = r1(safe_info("next_stop_distance_nav") or safe_info("next_stop_distance")),
     at_stop   = (safe_info("at_stop") == true),
     delay       = delay,
     clock       = clk,
     wt          = wt,
-    radio_muted = ST.radio_muted,
+    radio_muted = ST.radio_muted or not HK.snd.on("voice"),    -- the server then does not speak, the cards still come
   }
   send_obj(pkt, true)
   -- cockpit only gets what comes from here (speed, doors, delay come from motor_hud, light from aegis_adas)
@@ -992,7 +1108,8 @@ local function tick_ego()
   local now_g = game_time_now()
   if spd > 4.0 and ay <= CFG.HARD_BRAKE_MS2 and (now_g - ST.last_brake_ev_t) >= CFG.EVENT_DEBOUNCE_S then
     ST.last_brake_ev_t = now_g
-    emit_event("hard_brake", r2(ay), T("Hard braking %.1f m/s² (%.0f km/h)", ay, spd))
+    -- not the driver: the emergency brake is working or was a moment ago
+    if not (ST.adas_t and now_g >= ST.adas_t and now_g - ST.adas_t < (ST.adas_on and 15 or 1.5)) then emit_event("hard_brake", r2(ay), T("Hard braking %.1f m/s² (%.0f km/h)", ay, spd)) end
   end
   local lat_g = math_abs(ax) / G_ACCEL
   if spd > 6.0 and lat_g >= CFG.HIGH_LAT_G and (now_g - ST.last_latg_ev_t) >= CFG.EVENT_DEBOUNCE_S then
@@ -1003,6 +1120,56 @@ local function tick_ego()
     emit_event("crash_stat", impact_kj, T("Crash recorded (%.1f kJ)", impact_kj))
   end
   ST.last_crashes = crashes
+end
+
+-- a vehicle that stood for 200 s is not in the list of the game any more, but it still blocks the road.
+-- those stay on the map until somebody else stands there or we are far away
+local function add_hidden(items, cache)
+  local known, now = ST.tr_known, wall_time_now()
+  local okp, px, py = pcall(omsi.position)
+  for i = 1, #items do
+    local it = items[i]
+    known[it.id] = (it.v < 1.0 and (it.st or 0) >= 150) and { it = it, t = now } or nil
+    it.st = nil
+  end
+  local n = #items
+  for id, k in pairs(known) do
+    local it = k.it
+    if not cache[id] then
+      local gone = now - k.t > 900 or now < k.t or not okp or not px or math.abs(it.x - px) + math.abs(it.y - py) > 160
+      for i = 1, gone and 0 or n do
+        local o = items[i]
+        if math.abs(o.x - it.x) + math.abs(o.y - it.y) < 3.5 then gone = true break end
+      end
+      if gone then known[id] = nil
+      else
+        it.g, it.wf, it.b, it.i = 1, nil, nil, nil
+        items[#items + 1] = it
+      end
+    end
+  end
+end
+
+-- the web page wants a vehicle off the road. every wish comes once and only counts for 15 s
+local function tick_remove(list)
+  if type(list) ~= "table" then return end
+  local now = wall_time_now()
+  for i = 1, #list do
+    local r = list[i]
+    if type(r) == "table" and type(r.k) == "string" and not ST.removed[r.k] then
+      ST.removed[r.k] = true
+      if finite(r.id) ~= nil and math.abs(now - (finite(r.ts) or 0)) < 15 and type(omsi.traffic) == "table" and type(omsi.traffic.remove) == "function" then
+        local ok, res = pcall(omsi.traffic.remove, math.floor(r.id))
+        local id = math.floor(r.id)
+        ST.tr_known[id] = nil
+        if ok and res == true then
+          ST.tr_gone[id] = true
+          if type(omsi.plugin) == "table" and type(omsi.plugin.send) == "function" then pcall(omsi.plugin.send, "aegis_alltag", "aegis_removed", { id = id }) end
+        end
+        send_obj({ t = "removed", id = r.id, ok = ok and res == true }, true)
+      end
+    end
+  end
 end
 
 -- ---- 4. traffic around us, 5 Hz ----
@@ -1022,7 +1189,7 @@ local function tick_traffic()
 
   for i = 1, #list do
     local v = list[i]
-    if v and v.id ~= nil and finite(v.x) ~= nil and finite(v.y) ~= nil then
+    if v and v.id ~= nil and not ST.tr_gone[v.id] and finite(v.x) ~= nil and finite(v.y) ~= nil then
       local bb = v.bounding_box
       local w = (bb and r2(bb.width)) or nil
       local l = (bb and r2(bb.length)) or nil
@@ -1043,11 +1210,13 @@ local function tick_traffic()
         l  = l,
         wf = v.waiting_for,
         ln = v.line,
+        st = finite(v.standing),       -- only for us, add_hidden takes it out again
       }
       cache[v.id] = { h = h, v = sp }
     end
   end
   ST.traffic_by_id = cache
+  add_hidden(items, cache)
 
   send_chunked_list("traffic", ST.seq_traffic, items, 45)
 end
@@ -1166,7 +1335,7 @@ end
 -- play the radio chime
 local function play_radio_chime(no_speech)
   -- the server speaks the message itself, only chime when tts is off or failed
-  if ST.radio_muted or (ST.tts_active and not no_speech) or not ST.has_audio then return end
+  if ST.radio_muted or (ST.tts_active and not no_speech) or not ST.has_audio or not HK.snd.on("chime") then return end
   if not omsi or type(omsi.audio) ~= "table" or type(omsi.audio.play) ~= "function" then return end
   local now = wall_time_now()
   if (now - ST.last_chime_t) < CFG.RADIO_CHIME_CD then return end
@@ -1339,13 +1508,23 @@ local function is_new_alert(a)
   return ts > ST.last_alert_ts or (ts == ST.last_alert_ts and a.id > ST.last_alert_id)
 end
 
+-- the writer changes this file in memory while we read. the counters at both ends are equal only if the text is whole
+local function whole(s)
+  local n = type(s) == "string" and s:match('^{"sq":"(%d+)"')
+  return not n or s:sub(-20):match('"sq2":"(%d+)"}%s*$') == n
+end
+
 -- read alerts.json
 local function tick_radio_poll()
   if not ST.has_files or not ST.has_json_decode then return end
   if not omsi or type(omsi.files) ~= "table" or type(omsi.files.read) ~= "function" then return end
 
   local ok_r, raw = pcall(omsi.files.read, CFG.RADIO_FILE)
-  if not ok_r or type(raw) ~= "string" or #raw < 2 then return end
+  if not ok_r or type(raw) ~= "string" or #raw < 2 or not whole(raw) then return end
+  -- the same text again: only every 5 s, for a motor_hud that was loaded later
+  ST.radio_same = raw == ST.radio_raw and (ST.radio_same or 0) + 1 or 0
+  ST.radio_raw = raw
+  if ST.radio_same % 5 ~= 0 then return end
 
   local ok_d, data = pcall(omsi.json.decode, raw)
   if not ok_d or type(data) ~= "table" then return end
@@ -1360,14 +1539,10 @@ local function tick_radio_poll()
     pcall(omsi.plugin.send, "motor_hud", "sys_tz", tz)
   end
 
-  -- pass the bus capacity to motor_hud, on change and every 5 s
+  -- pass the bus capacity to motor_hud
   local bcap = data.bus_cap
   if type(bcap) == "table" and finite(bcap.total) ~= nil and bcap.total > 0 then
-    local sig = tostring(bcap.bus_file or "") .. "|" .. tostring(bcap.total)
-    ST.cap_resync_n = (ST.cap_resync_n or 0) + 1
-    if (sig ~= ST.last_cap_sig or ST.cap_resync_n >= 5) and type(omsi.plugin) == "table" and type(omsi.plugin.send) == "function" then
-      ST.last_cap_sig = sig
-      ST.cap_resync_n = 0
+    if type(omsi.plugin) == "table" and type(omsi.plugin.send) == "function" then
       pcall(omsi.plugin.send, "motor_hud", "bus_cap", {
         total    = bcap.total,
         seated   = bcap.seated,
@@ -1376,6 +1551,8 @@ local function tick_radio_poll()
       })
     end
   end
+
+  tick_remove(data.remove)
 
   local list = data.alerts
   if type(list) ~= "table" then return end
@@ -1410,6 +1587,7 @@ end
 local function tick_server()
   if not ST.has_files or not ST.has_json_decode then return end
   local ok, raw = pcall(omsi.files.read, CFG.SERVER_FILE)
+  if ok and not whole(raw) then return end
   local ok2, d = pcall(omsi.json.decode, ok and type(raw) == "string" and raw or "{}")
   if not ok2 or type(d) ~= "table" then return end
   -- the time in the file moves while the server is alive
@@ -1502,7 +1680,7 @@ local function init_plugin()
       ST.light_cache = nil
       ST.air_bar = nil
       ST.eng_temp = nil
-      ST.last_cap_sig = nil
+      ST.radio_raw = nil
       send_meta()
     end))
 
@@ -1516,6 +1694,20 @@ local function init_plugin()
         if type(omsi.plugin) == "table" and type(omsi.plugin.send) == "function" then
           pcall(omsi.plugin.send, "aegis_settings", "aegis_state", { name = "web", ok = ST.srv_ok == true, url = ST.srv_url })
         end
+        return
+      end
+      if topic == "aegis_removed" and type(data) == "table" and finite(data.id) then
+        ST.tr_gone[data.id], ST.tr_known[data.id] = true, nil
+        return
+      end
+      if topic == "adas_brake" and type(data) == "table" then
+        if data.on == true or ST.adas_on then ST.adas_t = game_time_now() end
+        ST.adas_on = data.on == true
+        return
+      end
+      if topic == "own_light" and type(data) == "table" then
+        ST.own_t, ST.own_light = wall_time_now(), type(data.aspect) == "string" and data or nil
+        if ST.own_light and string.sub(data.aspect, 1, 3) == "red" and (finite(data.distance) or 99) < 18 then ST.own_red = ST.own_t end
         return
       end
       if topic ~= "cockpit" or type(data) ~= "table" then return end
@@ -1540,6 +1732,9 @@ local function init_plugin()
     end))
 
     pcall(omsi.on, "red_light", safe_wrap("on_red_light", function()
+      -- the game means any light near us, count it only if our own one was red just now
+      local t = wall_time_now()
+      if ST.own_t and t - ST.own_t < 3 and not (ST.own_red and t - ST.own_red < 3) then return end
       emit_event("red_light", 1, T("Red light violation detected"))
     end))
 
@@ -1595,6 +1790,9 @@ local function init_plugin()
         )
       end
     end))
+    HK.snd.add("voice", 4, --[[T]] "Voice of the dispatcher", { stop = function() pcall(tick_ego) end })
+    HK.snd.add("chime", 4, --[[T]] "Chime for messages without a voice", { wav = CFG.RADIO_WAV, vol = CFG.RADIO_VOL })
+    HK.snd.listen()
     HK.listen()
   end
 
@@ -1607,8 +1805,11 @@ local function init_plugin()
     omsi.every(CFG.DT_FLEET,        safe_wrap("fleet",      tick_fleet))
     omsi.every(CFG.DT_META,         safe_wrap("meta",       send_meta))
     omsi.every(CFG.DT_STOPS,        safe_wrap("stops",      tick_stops))
-    omsi.every(CFG.DT_RADIO_POLL,   safe_wrap("radio_poll", tick_radio_poll))
-    omsi.every(CFG.DT_RADIO_POLL,   safe_wrap("server",     tick_server))
+    -- one of the two files per turn, never both in one frame
+    omsi.every(CFG.DT_RADIO_POLL * 0.5, safe_wrap("files",  function()
+      ST.files_turn = not ST.files_turn
+      if ST.files_turn then tick_radio_poll() else tick_server() end
+    end))
     omsi.every(CFG.DT_RADIO_UI,     safe_wrap("radio_ui",   function()
       if ST.hl > 0.0 then ST.hl = ST.hl - CFG.DT_RADIO_UI end
       tick_radio_ui()

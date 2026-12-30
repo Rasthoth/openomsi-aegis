@@ -1,7 +1,8 @@
 #pragma once
 #include "state.h"
+#include "navi.h"
 
-// click through window over the bottom of the game, never takes focus
+// click through window over the bottom of the game, never takes focus. with the cockpit off it moves up and gets small for the warnings
 class OverlayWindow {
 public:
     bool create(HINSTANCE inst);
@@ -14,6 +15,9 @@ public:
     int   width()  const { return w_; }
     int   height() const { return h_; }
     float scale()  const { return scale_; }
+    bool  top = false;             // place of the warnings, takes effect with the next place()
+    Navi* navi = nullptr;          // set: the place of the navigation, it knows it itself
+    float topY = kAlertY;          // its upper edge, part of the screen height
     bool  offscreen = false;       // --offscreen: runs outside the screen for measuring
 private:
     HWND  hwnd_ = nullptr;

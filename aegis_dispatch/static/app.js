@@ -14,6 +14,7 @@
     const text = (row && row[LANG_CODES[langIdx]]) || key;
     return vals ? text.replace(/\{(\w+)\}/g, (m, k) => (k in vals ? String(vals[k]) : m)) : text;
   }
+  const people = (n) => (n === 1 ? T("1 passenger") : T("{n} passengers", { n }));
   const big = (text) => text.toLocaleUpperCase(document.documentElement.lang);
 
   // true if it changed
@@ -115,6 +116,9 @@
   const elInspTitle = document.getElementById("insp-title");
   const elInspBody = document.getElementById("insp-body");
   const elInspFollow = document.getElementById("insp-follow");
+  const elInspRemove = document.getElementById("insp-remove");
+  const isHere = ["localhost", "127.0.0.1"].includes(location.hostname);   // other devices may only look
+  let removing = null;                                                      // {id, ts, fail} the vehicle we want off the road
 
   // ---- helpers ----
   // escape text for html
@@ -316,12 +320,20 @@
     state.connected = !!d.connected;
     state.udpPps = d.udp_pps || 0;
     if (d.meta) state.meta = d.meta;
+    // stops of our trip: id -> place in the trip
+    const own = (state.meta && state.meta.trip_stops) || [];
+    if (own.join() !== state.tripKey) {
+      state.tripKey = own.join();
+      state.tripStops = new Map(own.map((id, i) => [id, i]));
+    }
     if (d.ego !== undefined) state.ego = d.ego;
     if (d.traffic !== undefined) state.traffic = d.traffic;
     if (d.fleet !== undefined) state.fleet = d.fleet;
     if (d.live_light !== undefined) state.liveLight = d.live_light;
     if (d.congestion !== undefined) state.congestion = d.congestion;
     if (d.alerts !== undefined) state.alerts = d.alerts;
+    if (d.server_ts !== undefined) state.serverTs = d.server_ts;
+    checkRemoved(d.removed);
 
     if (d.stops !== undefined) {
       state.stopsLive = d.stops;
@@ -559,7 +571,7 @@
     // steering
     document.getElementById("m-steer").textContent = ego.steer != null ? `${ego.steer > 0 ? "+" : ""}${ego.steer.toFixed(1)}°` : "0.0°";
     // passengers and damage
-    const paxStr = ego.pax != null ? T("{n} passengers", { n: ego.pax }) : "--";
+    const paxStr = ego.pax != null ? people(ego.pax) : "--";
     const dmgStr = ego.crashes > 0 ? ` · ${ego.crashes} (${(ego.impact_kj || 0).toFixed(0)}kJ)` : ` · ${T("0 crashes")}`;
     document.getElementById("m-pax").textContent = paxStr + dmgStr;
 
@@ -766,7 +778,7 @@
       rows = [
         [T("Speed / heading"), `${(v.v || 0).toFixed(1)} km/h · ${(v.h || 0).toFixed(0)}°`],
         [T("Brake / indicator"), `${v.b ? T("BRAKING") : T("No")} · ${v.i || T("Off")}`],
-        [T("State"), v.wf || T("Driving")],
+        [T("State"), v.g ? T("Standing for a long time") : (v.wf || T("Driving"))],
         [T("Size"), v.w && v.l ? `${v.w.toFixed(2)}m × ${v.l.toFixed(2)}m` : "--"],
         [T("Coordinates"), `${v.x.toFixed(1)}, ${v.y.toFixed(1)}`],
       ];
@@ -779,7 +791,7 @@
       title = s.n || T("Stop #{x}", { x: s.id });
       rows = [
         [T("Stop ID"), `#${s.id}`],
-        [T("Waiting passengers"), stLive ? T("{n} passengers", { n: stLive.w }) : T("Out of range")],
+        [T("Waiting passengers"), stLive ? people(stLive.w) : T("Out of range")],
         [T("Lines"), (stStat && stStat.lines && stStat.lines.length) ? stStat.lines.join(", ") : "--"],
         [T("Coordinates"), `${s.x.toFixed(1)}, ${s.y.toFixed(1)}`],
       ];
@@ -801,7 +813,48 @@
     elInspTag.textContent = tag;
     elInspTitle.textContent = title;
     elInspFollow.classList.toggle("hidden", !canFollow);
-    elInspBody.innerHTML = rows.map(([k, v]) => `<span class="insp-k">${escHtml(k)}</span><span class="insp-v">${escHtml(v)}</span>`).join("");
+    const isCar = selected.type === "traffic" || selected.type === "fleet";
+    const mine = removing && isCar && removing.id === selected.id ? removing : null;
+    elInspRemove.classList.toggle("hidden", !isCar || !isHere);
+    elInspRemove.disabled = !!mine && !mine.fail;
+    elInspBody.innerHTML = rows.map(([k, v]) => `<span class="insp-k">${escHtml(k)}</span><span class="insp-v">${escHtml(v)}</span>`).join("")
+      + (mine ? `<span class="insp-note">${escHtml(mine.fail || T("Removing..."))}</span>` : "");
+  }
+
+  // take the selected vehicle off the road. the game answers a second later
+  async function removeSelected() {
+    if (!isHere || !selected || (selected.type !== "traffic" && selected.type !== "fleet")) return;
+    if (removing && !removing.fail) return;
+    const mine = removing = { id: selected.id, ts: state.serverTs || 0, fail: null };
+    renderInspector();
+    try {
+      const res = await fetch("/api/traffic/remove", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: mine.id }),
+      });
+      if (!(await res.json()).ok) mine.fail = T("Could not be removed");
+    } catch (_e) {
+      mine.fail = T("Could not be removed");
+    }
+    setTimeout(() => {
+      if (removing === mine && !mine.fail) { mine.fail = T("No answer from the game"); renderInspector(); }
+    }, 5000);
+    renderInspector();
+  }
+
+  function checkRemoved(list) {
+    if (!removing || removing.fail) return;
+    const r = (list || []).find((x) => x.id === removing.id && x.ts >= removing.ts);
+    if (!r) return;
+    if (r.ok) {
+      if (selected && selected.id === removing.id) {
+        selected = null;
+        if (cam.follow && typeof cam.follow === "object") setFollow(null);
+      }
+      removing = null;
+    } else {
+      removing.fail = T("Could not be removed");
+    }
+    renderInspector();
   }
 
   // ---- canvas drawing, 60 fps ----
@@ -860,6 +913,11 @@
     // background
     ctx.fillStyle = "#0c0f14";
     ctx.fillRect(0, 0, w, h);
+
+    // line numbers of the buses are the most important texts, they get their place first
+    taken.length = 0;
+    busTags.clear();
+    if (layers.fleet) reserveBusTags(vMinX, vMaxX, vMinY, vMaxY);
 
     // 1. grid
     drawGrid(w, h, vMinX, vMaxX, vMinY, vMaxY);
@@ -1029,6 +1087,12 @@
   function drawStops(vMinX, vMaxX, vMinY, vMaxY) {
     const z = cam.zoom;
     stopLabels.length = 0;
+    // often several stops lie at one place, those of our trip come last so nothing covers them
+    const ours = [];
+    const put = (x, y, n, w, id) => {
+      if (state.tripStops && state.tripStops.has(id)) ours.push([x, y, n, w, id, z]);
+      else drawSingleStop(x, y, n, w, id, z);
+    };
 
     // stops from the map
     const staticStops = (state.mapData && state.mapData.stops) || [];
@@ -1036,14 +1100,15 @@
       const live = state.stopsLiveById.get(s.id);
       if (live) continue; // drawn below, the game knows its place best
       if (s.x < vMinX || s.x > vMaxX || s.y < vMinY || s.y > vMaxY) continue;
-      drawSingleStop(s.x, s.y, s.n, 0, s.id, z);
+      put(s.x, s.y, s.n, 0, s.id);
     }
 
     // live stops, also those of a chrono event the map files do not show
     for (const s of state.stopsLive) {
       if (s.x < vMinX || s.x > vMaxX || s.y < vMinY || s.y > vMaxY) continue;
-      drawSingleStop(s.x, s.y, s.n, s.w, s.id, z);
+      put(s.x, s.y, s.n, s.w, s.id);
     }
+    for (const o of ours) drawSingleStop(...o);
     drawStopLabels();
   }
 
@@ -1051,15 +1116,28 @@
   const stopLabels = [];
   function drawStopLabels() {
     stopLabels.sort((a, b) => b.rank - a.rank);
-    const used = [];
-    ctx.font = "500 10px 'Segoe UI', sans-serif";
-    ctx.fillStyle = "#95a5bc";
     for (const l of stopLabels) {
-      const r = l.x + ctx.measureText(l.name).width;
-      if (used.some((u) => l.x < u.r && u.x < r && Math.abs(u.y - l.y) < 11)) continue;
-      used.push({ x: l.x, r, y: l.y });
-      ctx.fillText(l.name, l.x, l.y);
+      if (l.n > 0) {
+        ctx.font = "700 10px Consolas, monospace";
+        if (!takePlace(l.x, l.y - 9, ctx.measureText(`${l.n}`).width, 11)) continue;
+        ctx.fillStyle = l.n >= 12 ? "#f08c8c" : "#e8be74";
+        ctx.fillText(`${l.n}`, l.x, l.y);
+      }
+      if (!l.name) continue;
+      const x = l.x + (l.n > 0 ? 14 : 1);
+      ctx.font = "500 10px 'Segoe UI', sans-serif";
+      if (!takePlace(x, l.y - 9, ctx.measureText(l.name).width, 11)) continue;
+      ctx.fillStyle = "#95a5bc";
+      ctx.fillText(l.name, x, l.y);
     }
+  }
+
+  // places on the screen that already have a text in this frame. false = no room
+  const taken = [];
+  function takePlace(x, y, w, h) {
+    if (taken.some((u) => x < u.r && u.x < x + w && y < u.b && u.y < y + h)) return false;
+    taken.push({ x, y, r: x + w, b: y + h });
+    return true;
   }
 
   function drawSingleStop(wx, wy, name, waiting, id, z) {
@@ -1080,8 +1158,12 @@
 
     // stop square
     const isSel = selected && selected.type === "stop" && selected.id === id;
-    const sz = isSel ? 5.5 : (z >= 0.8 ? 4 : 2.8);
-    ctx.fillStyle = waiting > 0 ? "#d49a38" : "#5e7491";
+    const sz = (isSel ? 5.5 : (z >= 0.8 ? 4 : 2.8)) + (state.tripStops && state.tripStops.has(id) ? 1 : 0);
+    // green: on our trip, dark green: already behind us
+    const at = state.tripStops && state.tripStops.get(id);
+    const next = state.ego && state.tripStops ? state.tripStops.get(state.ego.next_id) : undefined;
+    const ours = at === undefined ? null : next !== undefined && at < next ? "#2f7a50" : "#4fe08a";
+    ctx.fillStyle = ours || (waiting > 0 ? "#d49a38" : "#5e7491");
     ctx.strokeStyle = isSel ? "#ffffff" : "#0c0f14";
     ctx.lineWidth = isSel ? 1.8 : 1;
     ctx.beginPath();
@@ -1090,32 +1172,24 @@
     ctx.stroke();
 
     // waiting people and name
-    if (waiting > 0 && z >= 0.35) {
-      ctx.font = "700 10px Consolas, monospace";
-      ctx.fillStyle = waiting >= 12 ? "#f08c8c" : "#e8be74";
-      ctx.fillText(`${waiting}`, sx + sz + 4, sy + 3);
-    }
-    if (name && (z >= 1.15 || (waiting >= 6 && z >= 0.55))) {
-      stopLabels.push({ name, x: sx + sz + (waiting > 0 ? 18 : 5), y: sy + 3, rank: isSel ? 1e6 : waiting });
-    }
+    const named = name && (z >= 1.15 || isSel || (waiting >= 6 && z >= 0.55));
+    const n = waiting > 0 && z >= 0.35 ? waiting : 0;
+    if (named || n) stopLabels.push({ name: named ? name : "", n, x: sx + sz + 4, y: sy + 3, rank: isSel ? 1e6 : waiting });
   }
 
   function drawTrafficLights(vMinX, vMaxX, vMinY, vMaxY) {
     const z = cam.zoom;
     const ll = state.liveLight;
     const staticLights = (state.mapData && state.mapData.lights) || [];
-    let liveDrawn = false;
 
     for (const lt of staticLights) {
       if (lt.x < vMinX || lt.x > vMaxX || lt.y < vMinY || lt.y > vMaxY) continue;
-      const isLive = ll && ll.id === lt.id;
-      if (isLive) liveDrawn = true;
-      if (!isLive && z < 0.25) continue;
-      drawSignalIcon(lt.x, lt.y, isLive ? ll.aspect : null, isLive ? ll.chg : null, isLive);
+      if (z < 0.25 || (ll && ll.x === lt.x && ll.y === lt.y)) continue;
+      drawSignalIcon(lt.x, lt.y, null, null, false);
     }
 
-    // active light without a known place: draw it at the guessed point
-    if (ll && !liveDrawn && ll.x != null && ll.y != null) {
+    // the active light stands on our own lane
+    if (ll && ll.x != null && ll.y != null) {
       drawSignalIcon(ll.x, ll.y, ll.aspect, ll.chg, true);
     }
   }
@@ -1155,13 +1229,15 @@
       const txt = `${Math.ceil(chg)}s`;
       ctx.font = "700 10px Consolas, monospace";
       const tw = ctx.measureText(txt).width;
+      // on the side away from our bus, else it covers the text
+      const bx = state.ego && state.ego.x > wx ? sx - 18 - tw : sx + 10;
       ctx.fillStyle = "rgba(18,22,29,0.92)";
-      ctx.fillRect(sx + 10, sy - 8, tw + 8, 15);
+      ctx.fillRect(bx, sy - 8, tw + 8, 15);
       ctx.strokeStyle = col;
       ctx.lineWidth = 1;
-      ctx.strokeRect(sx + 10, sy - 8, tw + 8, 15);
+      ctx.strokeRect(bx, sy - 8, tw + 8, 15);
       ctx.fillStyle = "#eef4fb";
-      ctx.fillText(txt, sx + 14, sy + 3);
+      ctx.fillText(txt, bx + 4, sy + 3);
     }
   }
 
@@ -1207,10 +1283,11 @@
   function drawAiTraffic(vMinX, vMaxX, vMinY, vMaxY) {
     const z = cam.zoom;
     const blinkOn = (Math.floor(performance.now() / 420) % 2) === 0;
+    const inFleet = new Set(state.fleet.map((b) => b.id));
     for (const v of state.traffic) {
       if (v.x < vMinX || v.x > vMaxX || v.y < vMinY || v.y > vMaxY) continue;
       // fleet layer draws these buses already
-      if (layers.fleet && v.k === "timetable_bus") continue;
+      if (layers.fleet && v.k === "timetable_bus" && inFleet.has(v.id)) continue;
 
       const [sx, sy] = worldToScreen(v.x, v.y);
       const isSel = selected && selected.type === "traffic" && selected.id === v.id;
@@ -1249,6 +1326,19 @@
         ctx.fill();
       }
       ctx.restore();
+    }
+  }
+
+  const busTags = new Set();
+  const busTag = (b) => (b.ln ? String(b.ln) : `#${b.id}`);
+  function reserveBusTags(vMinX, vMaxX, vMinY, vMaxY) {
+    ctx.font = "700 10px Consolas, monospace";
+    const picked = selected && selected.type === "fleet" ? selected.id : null;
+    const list = picked === null ? state.fleet : [...state.fleet].sort((a, b) => (b.id === picked) - (a.id === picked));
+    for (const b of list) {
+      if (b.x < vMinX || b.x > vMaxX || b.y < vMinY || b.y > vMaxY) continue;
+      const [sx, sy] = worldToScreen(b.x, b.y);
+      if (takePlace(sx + 9, sy - 12, ctx.measureText(busTag(b)).width + 8, 14)) busTags.add(b.id);
     }
   }
 
@@ -1297,9 +1387,14 @@
       ctx.closePath();
       ctx.fill();
       ctx.restore();
+    }
 
-      // line number
-      const lbl = b.ln ? String(b.ln) : `#${b.id}`;
+    // line numbers, after all buses so that none hides them
+    for (const b of state.fleet) {
+      if (!busTags.has(b.id)) continue;
+      const [sx, sy] = worldToScreen(b.x, b.y);
+      const col = delayColor(b.del, b.done);
+      const lbl = busTag(b);
       ctx.font = "700 10px Consolas, monospace";
       const tw = ctx.measureText(lbl).width;
       const bx = sx + 9;
@@ -1563,6 +1658,11 @@
     selected = null;
     if (cam.follow && typeof cam.follow === "object") setFollow(null);
     renderInspector();
+  });
+
+  elInspRemove.addEventListener("click", removeSelected);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Delete" && !/^(INPUT|SELECT|TEXTAREA)$/.test((e.target && e.target.tagName) || "")) removeSelected();
   });
 
   elInspFollow.addEventListener("click", () => {

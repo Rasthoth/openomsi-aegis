@@ -42,7 +42,7 @@ function HK.hook(a)
     pcall(omsi.warn, "[aegis] hotkey failed (" .. a.key .. "): " .. tostring(hid))
   end
 end
--- new action: id for the settings file, group (1 cockpit, 2 assistants, 3 climate, 4 music), default key, text, function
+-- new action: id for the settings file, group (1 cockpit, 2 assistants, 3 climate, 4 music, 5 warning sounds), default key, text, function
 function HK.add(id, group, key, text, fn)
   local a = { id = id, group = group, key = key, def = key, text = text, fn = fn }
   HK.list[#HK.list + 1] = a

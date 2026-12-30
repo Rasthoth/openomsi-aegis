@@ -1,6 +1,7 @@
 #include "map_data.h"
 #include "../state.h"
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cmath>
 #include <cstring>
@@ -8,7 +9,7 @@
 
 namespace omsi {
 constexpr double PI = 3.14159265358979323846, RAD = PI / 180;
-constexpr uint32_t kVersion = 4;                               // raise when the format or the parser changes
+constexpr uint32_t kVersion = 6;                               // raise when the format or the parser changes
 
 // tile size for world coordinate maps, else 300 m
 double tileSize(bool world, int ty) { return world ? 40075016.686 / 65536 / std::cosh(PI * (ty + 1.5) / 32768) : 300; }
@@ -133,6 +134,29 @@ void parseTile(const Text& t, bool diff, std::vector<RawElem>& out, std::vector<
     }
 }
 
+// a bus lane goes helper -> bus light. a few junctions have the light of the cars behind the helper by mistake:
+// that light belongs to lanes without a helper too, and the junction has another one that is only used behind this helper
+void wrongLights(std::vector<PathDef>& p, const std::vector<std::pair<size_t, int>>& uses) {
+    std::vector<std::array<int, 3>> u;                        // lane, light, helper before it (-1 none)
+    for (auto& [k, l] : uses) {
+        if (p[k].light != 1) continue;
+        int h = -1;
+        for (auto& [k2, l2] : uses) {
+            const PathDef& a = p[k2];
+            if (a.light != 2 || a.type != p[k].type) continue;
+            const double q = a.hdg * RAD, r = a.rad, e = std::fabs(r) > 1e-4 ? q + a.len / r : q;
+            const double x = a.x + (e != q ? r * (std::cos(q) - std::cos(e)) : a.len * std::sin(q)), y = a.y + (e != q ? r * (std::sin(e) - std::sin(q)) : a.len * std::cos(q));
+            if (std::hypot(x - p[k].x, y - p[k].y) < 1) h = l2;
+        }
+        u.push_back({(int)k, l, h});
+    }
+    auto only = [&](int l) { for (auto& q : u) if (q[1] == l && q[2] < 0) return false; return true; };
+    for (auto& q : u) {
+        if (q[2] < 0 || only(q[1])) continue;
+        for (auto& w : u) if (w[2] == q[2] && only(w[1])) { p[q[0]].light = 4; break; }
+    }
+}
+
 struct RawAsset { std::vector<PathDef> p; bool found = false; Stamp st; };
 // read the lanes of a spline or junction
 void parseAsset(const std::string& rel, const Roots& roots, RawAsset& o) {
@@ -141,7 +165,17 @@ void parseAsset(const std::string& rel, const Roots& roots, RawAsset& o) {
     if (p.empty() || !t.load(p)) return;
     o.found = true; o.st = stamp(p);
     const bool sco = rel.size() > 4 && rel.compare(rel.size() - 4, 4, ".sco") == 0;
+    std::vector<uint8_t> red;                                 // per light of the junction: is it ever red
+    std::vector<std::pair<size_t, int>> uses;                 // lane, light
+    bool script = false, anim = false, reads = false, ground = false;
     for (size_t i = 0; i < t.size(); ++i) {
+        if (sco && t.is(i, "[script]")) script = true;
+        else if (sco && t.is(i, "[newanim]")) anim = true;
+        else if (sco && t.is(i, "[trafficlight]")) reads = true;
+        else if (sco && t.is(i, "[surface]")) ground = true;
+        if (sco && t.is(i, "[traffic_light]")) red.push_back(0);
+        else if (sco && t.is(i, "[phase]") && !red.empty()) { if (t.n(i + 1, 9) < 6) red.back() = 1; }
+        else if (sco && t.is(i, "[use_traffic_light]") && !o.p.empty()) uses.push_back({o.p.size() - 1, (int)t.n(i + 1, -1)});
         if (!t.is(i, "[path]") && !t.is(i, "[path_2]")) continue;
         if (!t[i + 1].empty() && t[i + 1][0] == '{') continue; // format help inside the file ("{type}"), not a lane
         // keep broken entries too, routes use the lane number
@@ -160,6 +194,11 @@ void parseAsset(const std::string& rel, const Roots& roots, RawAsset& o) {
         }
         o.p.push_back(d);
     }
+    // bus lanes often have a hidden light before the real one, it only feels the bus and is always green
+    // an object that moves something with its own light program is a gate or a bollard, there is no lamp
+    const bool gate = script && anim && (reads || !ground);
+    for (auto& [k, l] : uses) if (l >= 0 && l < (int)red.size()) o.p[k].light = gate ? 3 : red[l] ? 1 : 2;
+    if (!gate) wrongLights(o.p, uses);
 }
 
 // run fn for 0..n on a few threads

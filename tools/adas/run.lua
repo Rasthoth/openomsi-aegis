@@ -16,6 +16,22 @@ local function sense(t)
     ST.a = ST.a + ((abs(e.v) - abs(ST.v)) / dt - ST.a) * f
   else ST.rate, ST.a = 0, 0 end
   ST.last, ST.steer, ST.v, e.rate, e.a = t, e.steer, e.v, ST.rate, ST.a
+  -- on the keyboard the brake is all or nothing, people tap it. between two taps the bus rolls, but the driver is braking:
+  -- then the average counts for the warnings. the brake itself always looks at the moment
+  local tap = ST.tap or { am = 0, t = -9, t0 = -9, t1 = -9 }
+  ST.tap = tap
+  if ST.helped and t < ST.helped then tap.am, tap.t, tap.t0, tap.t1, tap.on = 0, -9, -9, -9, true
+  elseif dt > 0 and dt < 0.5 then
+    local on = e.brk > 0.05
+    if on and not tap.on then
+      if t - tap.t > 1.2 then tap.am, tap.t0 = 0, -9 end
+      tap.t1, tap.t0 = tap.t0, t
+    end
+    if on then tap.t = t end
+    tap.on = on
+    tap.am = tap.am + (min(0, ST.a) - tap.am) * min(1, dt / 0.8)
+    if t - tap.t1 < 2.5 and t - tap.t < 0.6 then e.aw = max(tap.am, -3.5) end
+  end
   if BUS.tail then
     local tx, ty, _, _, _, _, gx, gy = call("body_frame", 1)
     if tx and gx then e.tail = { x = tx, y = ty, fx = gx, fy = gy } end
@@ -87,6 +103,19 @@ local function note(s)
   call("files.append", "events.txt", (type(d) == "string" and d or fmt("%.0f", ST.t)) .. "  " .. s .. "\n")
 end
 
+-- where the thing is now, seen from the front of the bus: degrees, left is minus. only for the picture
+local function bearing(e, w)
+  local x, y
+  if w.kind == "solid" or w.kind == "parked" then x, y = w.o and w.o.x, w.o and w.o.y
+  else for i = 1, #e.list do local o = e.list[i]; if o.id == w.id and (o.ped == true) == (w.kind == "person") then x, y = o.bx, o.by; break end end end
+  if type(x) ~= "number" or type(y) ~= "number" then return nil end
+  local n, dx, dy = math.sqrt(e.fx ^ 2 + e.fy ^ 2), x - e.x, y - e.y
+  if n < 0.1 then return nil end
+  local lat, lon = (dx * e.fy - dy * e.fx) / n, (dx * e.fx + dy * e.fy) / n
+  if e.v < 0 then return nil end                         -- going back: it is behind us
+  return math.deg(math.atan(lat, math.max(2, lon - BUS.front + 2)))
+end
+
 -- ---- main loop ----
 local function tick()
   local t = call("util.now") or os.clock()
@@ -107,8 +136,9 @@ local function tick()
     for k, o in pairs(MV) do if t - o.t > 5 then MV[k] = nil end end
   end
   if FS then
-    if t - (FS.sent or -9) >= 0.2 then FS.sent = t; FS.send(e) end
-    if t - (FS.read or -9) >= 0.1 then FS.read = t; FS.hear(call("files.read", "hints.txt"), t) end
+    -- ask, and read the answer a bit later. never both in one frame
+    if t - (FS.sent or -9) >= 0.2 then FS.sent = t; FS.send(e)
+    elseif FS.read ~= FS.sent and t - FS.sent >= 0.08 then FS.read = FS.sent; FS.hear(call("files.read", "hints.txt"), t); FS.tell(t) end
   end
   if OB.ok then
     if OB.cap and t - (PK.t or -9) >= 1 then PK.t = t; park_step(e.x, e.y) end
@@ -123,7 +153,7 @@ local function tick()
   if r >= (ST.ref or 0) then ST.ref, ST.reft = r, t elseif t - ST.reft > CFG.HOLD then ST.ref, ST.reft = r, t end
   -- aegis_adas does the sound, the brake and the hud
   local y = ST.lvl > 0 and ST.why or {}
-  call("plugin.send", "aegis_adas", "adas_brain", { n = BRAIN.n, lvl = ST.lvl, ref = BRAIN.ref and ST.ref or nil, kind = y.kind, id = y.id, d = y.d, t = y.t, need = y.need })
+  call("plugin.send", "aegis_adas", "adas_brain", { n = BRAIN.n, lvl = ST.lvl, ref = BRAIN.ref and ST.ref or nil, kind = y.kind, id = y.id, d = y.d, t = y.t, need = y.need, dir = y.kind and bearing(e, y) or nil })
   if ST.lvl >= 2 and before < 2 then
     local w = ST.why or {}
     ST.warned = t
@@ -133,6 +163,7 @@ local function tick()
   local n = floor(CFG.BOX_S / CFG.DT)
   ST.rn = ST.rn % n + 1
   ST.ring[ST.rn] = pack_frame(e)
+  if ST.box_at and t >= ST.box_at then ST.box_at = nil; box_write("brake") end
   local ms = (os.clock() - c0) * 1000
   ST.ms, ST.looks, ST.msmax = ST.ms + ms, ST.looks + 1, max(ST.msmax, ms)
   if ST.looks >= 6000 then
@@ -157,6 +188,7 @@ call("on", "message", function(_, topic, data)
     set_shift(clamp(tonumber(data.shift) or 0, -0.5, 1))
     ST.helped = data.helped and ST.t + 0.6 or nil
   elseif topic == "cockpit" and type(data) == "table" and FS then FS.port = tonumber(data.port) or FS.port
+  elseif topic == "adas_box" then ST.box_at = ST.box_at or (ST.t or 0) + 4 + BRAIN.n * 0.3      -- a bit later, so what came after is in it too
   elseif topic == "adas_mark" then note("marked by the driver, level " .. ST.lvl); box_write("mark") end
 end)
 call("on", "vehicle", function() BUS.file, BUS.tail, ST.last, MV = nil, nil, nil, {} end)

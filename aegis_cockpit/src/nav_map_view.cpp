@@ -173,11 +173,11 @@ bool NavMapView::draw(Gfx& g, const CockpitFrame& f, const NavLayout& l) {
             const auto c = k.at(q.x, q.y);
             const float u = std::hypot((c.x - k.cx) / l.fadeX, (c.y - k.ey) / l.fadeY), a = 1 - smooth(0.62f, 0.95f, u);
             if (a < 0.02f) continue;
-            const float w = std::clamp(k.per(q.y) * 1.15f, 1.5f, 4.6f) * (next ? 1.f : 0.72f), flat = std::clamp((k.ey - k.hor) * k.dist / (k.depth(q.y) * k.depth(q.y)) / k.per(q.y) * 1.6f, 0.45f, 0.85f);
+            const float w = std::clamp(k.per(q.y) * 1.9f, 2.6f, 6.5f) * (next ? 1.f : 0.8f), flat = std::clamp((k.ey - k.hor) * k.dist / (k.depth(q.y) * k.depth(q.y)) / k.per(q.y) * 1.6f, 0.45f, 0.85f);
             g.emit = next ? 0.45f * a : 0;
-            g.oval(c.x, c.y, w, w * flat, op(l.col.stop, a * (next ? 1 : 0.8f)));
+            g.oval(c.x, c.y, w, w * flat, op(l.col.stop, a * (next ? 1 : 0.85f)));
             g.emit = 0;
-            if (w > 2.2f) g.oval(c.x, c.y, w * 0.46f, w * flat * 0.46f, op(l.col.route, a));
+            if (w > 2.2f) g.oval(c.x, c.y, w * 0.46f, w * flat * 0.46f, op(l.col.self, a));
         }
     }
     // traffic at real positions

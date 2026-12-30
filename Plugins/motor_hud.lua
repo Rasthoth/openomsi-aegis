@@ -1,5 +1,6 @@
 -- motor_hud.lua - classic bottom bar: trip, stops, warnings, engine, doors, clocks
 -- SPDX-License-Identifier: GPL-3.0-or-later
+-- Copyright (C) 2026 Rasthoth
 -- sits right of the navigator up to the right screen edge
 -- key: F10 show/hide. also the main data source of aegis_cockpit
 
@@ -8,13 +9,13 @@ local I18N = { cur = "en", list = { "en", "tr", "de", "pl", "cs", "hu", "fr", "r
   dec = { en = ".", tr = ",", de = ",", pl = ",", cs = ",", hu = ",", fr = ",", ru = "," },
   game = { ENG = "en", TUR = "tr", DEU = "de", GER = "de", POL = "pl", CZE = "cs", CES = "cs", HUN = "hu", FRA = "fr", FRE = "fr", RUS = "ru" },
   t = {
-    tr = { ["Off"] = "Kapalı", ["AC"] = "Klima", ["HVAC auto"] = "HVAC Oto", ["Heat fan"] = "Isı", ["Heater on"] = "Isıtma", ["Trip finished"] = "Sefer Tamamlandı", ["Trip active"] = "Sefer Aktif", ["Free drive"] = "Serbest Sürüş", ["WRONG WAY"] = "YANLIŞ YÖN", ["%d/%d · %d left"] = "%d/%d · Kalan %d", ["READY"] = "HAZIR", ["%d hp"] = "%d HP", ["INT"] = "İÇ", ["Cockpit on / off"] = "Kokpiti aç / kapat" },
-    de = { ["Fan %d%%"] = "Lüfter %d%%", ["Fan %d"] = "Lüfter %d", ["Off"] = "Aus", ["AC"] = "Klima", ["HVAC auto"] = "HVAC Auto", ["Heat fan"] = "Heizung", ["Heater on"] = "Heizung", ["Trip finished"] = "Fahrt beendet", ["Trip active"] = "Fahrt aktiv", ["Free drive"] = "Freie Fahrt", ["WRONG WAY"] = "FALSCHE RICHTUNG", ["%d/%d · %d left"] = "%d/%d · noch %d", ["READY"] = "BEREIT", ["%d hp"] = "%d PS", ["INT"] = "IN", ["Cockpit on / off"] = "Cockpit ein / aus" },
-    pl = { ["Fan %d%%"] = "Nawiew %d%%", ["Fan %d"] = "Nawiew %d", ["Off"] = "Wył.", ["AC"] = "Klima", ["Heat fan"] = "Ogrzew.", ["Heater on"] = "Ogrzewanie", ["Trip finished"] = "Kurs zakończony", ["Trip active"] = "Kurs aktywny", ["Free drive"] = "Jazda swobodna", ["WRONG WAY"] = "ZŁY KIERUNEK", ["%d/%d · %d left"] = "%d/%d · zostało %d", ["READY"] = "GOTÓW", ["%d hp"] = "%d KM", ["INT"] = "WN", ["Cockpit on / off"] = "Kokpit wł. / wył." },
-    cs = { ["Fan %d%%"] = "Ventil. %d%%", ["Fan %d"] = "Ventil. %d", ["Off"] = "Vypnuto", ["AC"] = "Klima", ["Heat fan"] = "Topení", ["Heater on"] = "Topení", ["Trip finished"] = "Jízda dokončena", ["Trip active"] = "Jízda aktivní", ["Free drive"] = "Volná jízda", ["WRONG WAY"] = "ŠPATNÝ SMĚR", ["%d/%d · %d left"] = "%d/%d · zbývá %d", ["READY"] = "PŘIPR.", ["%d hp"] = "%d k", ["Cockpit on / off"] = "Kokpit zap. / vyp." },
-    hu = { ["Fan %d%%"] = "Vent. %d%%", ["Fan %d"] = "Vent. %d", ["Off"] = "Ki", ["AC"] = "Klíma", ["Heat fan"] = "Fűtés", ["Heater on"] = "Fűtés", ["Trip finished"] = "Járat befejezve", ["Trip active"] = "Járat aktív", ["Free drive"] = "Szabad vezetés", ["WRONG WAY"] = "ROSSZ IRÁNY", ["%d/%d · %d left"] = "%d/%d · még %d", ["READY"] = "KÉSZ", ["%d hp"] = "%d LE", ["INT"] = "BEL", ["Cockpit on / off"] = "Műszerfal be / ki" },
-    fr = { ["Fan %d%%"] = "Vent. %d%%", ["Fan %d"] = "Vent. %d", ["Off"] = "Éteint", ["AC"] = "Clim", ["Heat fan"] = "Chauff.", ["Heater on"] = "Chauffage", ["Trip finished"] = "Course terminée", ["Trip active"] = "Course active", ["Free drive"] = "Conduite libre", ["WRONG WAY"] = "MAUVAIS SENS", ["%d/%d · %d left"] = "%d/%d · reste %d", ["READY"] = "PRÊT", ["%d hp"] = "%d ch", ["Cockpit on / off"] = "Cockpit marche / arrêt" },
-    ru = { ["Fan %d%%"] = "Вент. %d%%", ["Fan %d"] = "Вент. %d", ["Off"] = "Выкл.", ["AC"] = "Климат", ["HVAC auto"] = "HVAC авто", ["Heat fan"] = "Печка", ["Heater on"] = "Отопление", ["Trip finished"] = "Рейс завершён", ["Trip active"] = "Рейс активен", ["Free drive"] = "Свободная езда", ["WRONG WAY"] = "НЕ ТУДА", ["%d/%d · %d left"] = "%d/%d · осталось %d", ["READY"] = "ГОТОВ", ["%d hp"] = "%d л.с.", ["INT"] = "СЛ", ["Cockpit on / off"] = "Кокпит вкл. / выкл." },
+    tr = { ["All warning sounds are off"] = "Bütün uyarı sesleri kapalı", ["On"] = "Açık", ["Off"] = "Kapalı", ["AC"] = "Klima", ["HVAC auto"] = "HVAC Oto", ["Heat fan"] = "Isı", ["Heater on"] = "Isıtma", ["Trip finished"] = "Sefer Tamamlandı", ["Trip active"] = "Sefer Aktif", ["Free drive"] = "Serbest Sürüş", ["WRONG WAY"] = "YANLIŞ YÖN", ["%d/%d · %d left"] = "%d/%d · Kalan %d", ["READY"] = "HAZIR", ["%d hp"] = "%d HP", ["INT"] = "İÇ", ["Cockpit on / off"] = "Kokpiti aç / kapat", ["Over the speed limit"] = "Hız sınırı aşımı", ["Wrong direction"] = "Yanlış yön", ["Driving with an open door"] = "Kapı açıkken hareket", ["Stop request close to the stop"] = "Durağa yaklaşınca inecek yolcu", ["Low brake pressure"] = "Fren basıncı düşük", ["Engine too hot"] = "Motor çok sıcak", ["Turbo under heavy load"] = "Turbo zorlanıyor", ["Low fuel"] = "Yakıt az", ["Too cold in the cabin"] = "Klima: içerisi soğuk", ["Too warm in the cabin"] = "Klima: içerisi sıcak" },
+    de = { ["All warning sounds are off"] = "Alle Warntöne sind aus", ["On"] = "An", ["Off"] = "Aus", ["Fan %d%%"] = "Lüfter %d%%", ["Fan %d"] = "Lüfter %d", ["AC"] = "Klima", ["HVAC auto"] = "HVAC Auto", ["Heat fan"] = "Heizung", ["Heater on"] = "Heizung", ["Trip finished"] = "Fahrt beendet", ["Trip active"] = "Fahrt aktiv", ["Free drive"] = "Freie Fahrt", ["WRONG WAY"] = "FALSCHE RICHTUNG", ["%d/%d · %d left"] = "%d/%d · noch %d", ["READY"] = "BEREIT", ["%d hp"] = "%d PS", ["INT"] = "IN", ["Cockpit on / off"] = "Cockpit ein / aus", ["Over the speed limit"] = "Tempolimit überschritten", ["Wrong direction"] = "Falsche Richtung", ["Driving with an open door"] = "Fahrt mit offener Tür", ["Stop request close to the stop"] = "Haltewunsch kurz vor der Haltestelle", ["Low brake pressure"] = "Bremsdruck niedrig", ["Engine too hot"] = "Motor zu heiß", ["Turbo under heavy load"] = "Turbo stark belastet", ["Low fuel"] = "Wenig Kraftstoff", ["Too cold in the cabin"] = "Innenraum zu kalt", ["Too warm in the cabin"] = "Innenraum zu warm" },
+    pl = { ["All warning sounds are off"] = "Wszystkie dźwięki ostrzeżeń są wyłączone", ["On"] = "Wł.", ["Off"] = "Wył.", ["Fan %d%%"] = "Nawiew %d%%", ["Fan %d"] = "Nawiew %d", ["AC"] = "Klima", ["Heat fan"] = "Ogrzew.", ["Heater on"] = "Ogrzewanie", ["Trip finished"] = "Kurs zakończony", ["Trip active"] = "Kurs aktywny", ["Free drive"] = "Jazda swobodna", ["WRONG WAY"] = "ZŁY KIERUNEK", ["%d/%d · %d left"] = "%d/%d · zostało %d", ["READY"] = "GOTÓW", ["%d hp"] = "%d KM", ["INT"] = "WN", ["Cockpit on / off"] = "Kokpit wł. / wył.", ["Over the speed limit"] = "Przekroczenie prędkości", ["Wrong direction"] = "Zły kierunek", ["Driving with an open door"] = "Jazda z otwartymi drzwiami", ["Stop request close to the stop"] = "Żądanie postoju tuż przed przystankiem", ["Low brake pressure"] = "Niskie ciśnienie hamulców", ["Engine too hot"] = "Silnik za gorący", ["Turbo under heavy load"] = "Turbo mocno obciążone", ["Low fuel"] = "Mało paliwa", ["Too cold in the cabin"] = "Za zimno w środku", ["Too warm in the cabin"] = "Za ciepło w środku" },
+    cs = { ["All warning sounds are off"] = "Všechny varovné zvuky jsou vypnuté", ["On"] = "Zapnuto", ["Off"] = "Vypnuto", ["Fan %d%%"] = "Ventil. %d%%", ["Fan %d"] = "Ventil. %d", ["AC"] = "Klima", ["Heat fan"] = "Topení", ["Heater on"] = "Topení", ["Trip finished"] = "Jízda dokončena", ["Trip active"] = "Jízda aktivní", ["Free drive"] = "Volná jízda", ["WRONG WAY"] = "ŠPATNÝ SMĚR", ["%d/%d · %d left"] = "%d/%d · zbývá %d", ["READY"] = "PŘIPR.", ["%d hp"] = "%d k", ["Cockpit on / off"] = "Kokpit zap. / vyp.", ["Over the speed limit"] = "Překročená rychlost", ["Wrong direction"] = "Špatný směr", ["Driving with an open door"] = "Jízda s otevřenými dveřmi", ["Stop request close to the stop"] = "Žádost o zastavení těsně před zastávkou", ["Low brake pressure"] = "Nízký tlak brzd", ["Engine too hot"] = "Přehřátý motor", ["Turbo under heavy load"] = "Turbo přetížené", ["Low fuel"] = "Málo paliva", ["Too cold in the cabin"] = "Uvnitř je zima", ["Too warm in the cabin"] = "Uvnitř je horko" },
+    hu = { ["All warning sounds are off"] = "Minden figyelmeztető hang ki van kapcsolva", ["On"] = "Be", ["Off"] = "Ki", ["Fan %d%%"] = "Vent. %d%%", ["Fan %d"] = "Vent. %d", ["AC"] = "Klíma", ["Heat fan"] = "Fűtés", ["Heater on"] = "Fűtés", ["Trip finished"] = "Járat befejezve", ["Trip active"] = "Járat aktív", ["Free drive"] = "Szabad vezetés", ["WRONG WAY"] = "ROSSZ IRÁNY", ["%d/%d · %d left"] = "%d/%d · még %d", ["READY"] = "KÉSZ", ["%d hp"] = "%d LE", ["INT"] = "BEL", ["Cockpit on / off"] = "Műszerfal be / ki", ["Over the speed limit"] = "Sebességtúllépés", ["Wrong direction"] = "Rossz irány", ["Driving with an open door"] = "Menet nyitott ajtóval", ["Stop request close to the stop"] = "Leszállásjelzés a megálló előtt", ["Low brake pressure"] = "Alacsony féknyomás", ["Engine too hot"] = "Túl meleg motor", ["Turbo under heavy load"] = "Túlterhelt turbó", ["Low fuel"] = "Kevés üzemanyag", ["Too cold in the cabin"] = "Túl hideg az utastér", ["Too warm in the cabin"] = "Túl meleg az utastér" },
+    fr = { ["All warning sounds are off"] = "Tous les sons d'alerte sont coupés", ["On"] = "Allumé", ["Off"] = "Éteint", ["Fan %d%%"] = "Vent. %d%%", ["Fan %d"] = "Vent. %d", ["AC"] = "Clim", ["Heat fan"] = "Chauff.", ["Heater on"] = "Chauffage", ["Trip finished"] = "Course terminée", ["Trip active"] = "Course active", ["Free drive"] = "Conduite libre", ["WRONG WAY"] = "MAUVAIS SENS", ["%d/%d · %d left"] = "%d/%d · reste %d", ["READY"] = "PRÊT", ["%d hp"] = "%d ch", ["Cockpit on / off"] = "Cockpit marche / arrêt", ["Over the speed limit"] = "Limite de vitesse dépassée", ["Wrong direction"] = "Mauvaise direction", ["Driving with an open door"] = "Conduite porte ouverte", ["Stop request close to the stop"] = "Arrêt demandé, arrêt proche", ["Low brake pressure"] = "Pression de frein basse", ["Engine too hot"] = "Moteur trop chaud", ["Turbo under heavy load"] = "Turbo très sollicité", ["Low fuel"] = "Carburant bas", ["Too cold in the cabin"] = "Trop froid à l'intérieur", ["Too warm in the cabin"] = "Trop chaud à l'intérieur" },
+    ru = { ["All warning sounds are off"] = "Все звуки предупреждений выключены", ["On"] = "Вкл.", ["Off"] = "Выкл.", ["Fan %d%%"] = "Вент. %d%%", ["Fan %d"] = "Вент. %d", ["AC"] = "Климат", ["HVAC auto"] = "HVAC авто", ["Heat fan"] = "Печка", ["Heater on"] = "Отопление", ["Trip finished"] = "Рейс завершён", ["Trip active"] = "Рейс активен", ["Free drive"] = "Свободная езда", ["WRONG WAY"] = "НЕ ТУДА", ["%d/%d · %d left"] = "%d/%d · осталось %d", ["READY"] = "ГОТОВ", ["%d hp"] = "%d л.с.", ["INT"] = "СЛ", ["Cockpit on / off"] = "Кокпит вкл. / выкл.", ["Over the speed limit"] = "Превышение скорости", ["Wrong direction"] = "Неверное направление", ["Driving with an open door"] = "Движение с открытой дверью", ["Stop request close to the stop"] = "Требование остановки перед остановкой", ["Low brake pressure"] = "Низкое давление тормозов", ["Engine too hot"] = "Перегрев двигателя", ["Turbo under heavy load"] = "Турбина перегружена", ["Low fuel"] = "Мало топлива", ["Too cold in the cabin"] = "В салоне холодно", ["Too warm in the cabin"] = "В салоне жарко" },
   } }
 -- text in the current language, extra values go into it like string.format
 local function T(key, ...)
@@ -96,7 +97,7 @@ function HK.hook(a)
     pcall(omsi.warn, "[aegis] hotkey failed (" .. a.key .. "): " .. tostring(hid))
   end
 end
--- new action: id for the settings file, group (1 cockpit, 2 assistants, 3 climate, 4 music), default key, text, function
+-- new action: id for the settings file, group (1 cockpit, 2 assistants, 3 climate, 4 music, 5 warning sounds), default key, text, function
 function HK.add(id, group, key, text, fn)
   local a = { id = id, group = group, key = key, def = key, text = text, fn = fn }
   HK.list[#HK.list + 1] = a
@@ -137,6 +138,73 @@ function HK.listen()
   end)
 end
 -- keys:end
+-- sounds:begin (made by tools/build_lang.py, edit tools/sounds.lua instead)
+-- every warning sound goes through HK.snd, so the player can switch each of them on the sounds page of the settings menu
+HK.snd = { list = {}, by = {}, off = {}, mute = false, file = "sounds.txt" }
+-- may this sound be heard
+function HK.snd.on(id)
+  local s = HK.snd.by[id]
+  if HK.snd.mute or s == nil then return not HK.snd.mute end
+  return not HK.snd.off[id]
+end
+-- new sound. part of the page (1 driving, 2 bus, 3 climate, 4 dispatch radio), text and
+-- o = { wav, vol: to listen to it, stop: ends it now }
+function HK.snd.add(id, part, text, o)
+  o.id, o.part, o.text = id, part, text
+  HK.snd.list[#HK.snd.list + 1], HK.snd.by[id] = o, o
+  HK.add("snd_" .. id, 5, "", text, function()
+    HK.snd.set(id, not HK.snd.state(o))
+    if type(omsi.ui) == "table" and type(omsi.ui.toast) == "function" then
+      pcall(omsi.ui.toast, HK.snd.mute and T("All warning sounds are off") or HK.snd.state(o) and T("On") or T("Off"), { title = T(text), seconds = 2 })
+    end
+  end)
+end
+-- its own switch, no matter if everything is muted
+function HK.snd.state(s)
+  return not HK.snd.off[s.id]
+end
+function HK.snd.set(id, on)
+  local s = HK.snd.by[id]
+  if s == nil then return end
+  HK.snd.off[id] = not on or nil
+  local out = {}
+  for k in pairs(HK.snd.off) do out[#out + 1] = k end
+  table.sort(out)
+  if type(omsi.files) == "table" and type(omsi.files.write) == "function" then
+    pcall(omsi.files.write, HK.snd.file, "off " .. table.concat(out, " ") .. "\n")
+  end
+  if not on and s.stop then pcall(s.stop) end
+end
+function HK.snd.listen()
+  if not omsi or type(omsi.on) ~= "function" then return end
+  if type(omsi.files) == "table" and type(omsi.files.read) == "function" then
+    local ok, text = pcall(omsi.files.read, HK.snd.file)
+    for id in string.gmatch(ok and type(text) == "string" and string.match(text, "^off([^\r\n]*)") or "", "[%w_]+") do HK.snd.off[id] = true end
+  end
+  pcall(omsi.on, "message", function(from, topic, data)
+    if type(data) ~= "table" then return end
+    if topic == "aegis_hotkeys" then
+      local mute = data.mute == true
+      if mute and not HK.snd.mute then
+        for _, s in ipairs(HK.snd.list) do
+          if s.stop then pcall(s.stop) end
+        end
+      end
+      HK.snd.mute = mute
+    elseif topic == "aegis_sound" and HK.snd.by[data.id] then
+      local s = HK.snd.by[data.id]
+      if data.play == true then
+        if s.wav and type(omsi.audio) == "table" and type(omsi.audio.play) == "function" then pcall(omsi.audio.play, s.wav, { volume = s.vol }) end
+        return
+      end
+      HK.snd.set(data.id, data.on == true)
+    else return end
+    local out = {}
+    for i, s in ipairs(HK.snd.list) do out[i] = { id = s.id, part = s.part, text = T(s.text), on = HK.snd.state(s), wav = s.wav ~= nil } end
+    if type(omsi.plugin) == "table" and type(omsi.plugin.send) == "function" then pcall(omsi.plugin.send, from, "aegis_sounds", { list = out }) end
+  end)
+end
+-- sounds:end
 
 local MAIN_PANEL_ID = "motor_hud"
 local LEGACY_STATS_ID = "motor_hud_stats"
@@ -164,6 +232,7 @@ local CD_RADAR_T2 = 2.5          -- +10..+14: clearer bong
 local CD_RADAR_T3 = 2.0          -- +15 and more: triple alarm
 local CD_DOOR_MOVE = 0.84        -- moving with open door
 local CD_WRONG_WAY = 5.5         -- wrong way
+local WRONG_WAY_LINE_METERS = 200.0 -- same for the straight line distance, it also grows in long bends
 local WRONG_WAY_METERS = 38.0    -- distance to the stop grows by this much = wrong way
 local APPROACH_METERS = 120.0    -- approach hint, m
 local CD_CABIN_URGENT = 4.5      -- below 10 or above 20 C
@@ -567,6 +636,7 @@ local cache = {
   door_req = { 0, 0, 0, 0, 0 },
   door_req_latch = { 0, 0, 0, 0, 0 },
   last_stop_req = false,
+  stop_hold = nil,      -- STOP lamp while people get off, see hold_stop
   slow_sig = "",
 }
 
@@ -1000,6 +1070,7 @@ end
 
 -- radar sound, 3 levels
 local function play_radar_siren(tier)
+  if not HK.snd.on("speed") then return false end
   local wav = WAV_RADAR_T1
   local vol = 0.34
   if tier == 2 then
@@ -1026,6 +1097,7 @@ end
 
 -- wrong way sound
 local function play_wrong_way_alarm()
+  if not HK.snd.on("wrong") then return false end
   if omsi and type(omsi.audio) == "table" and type(omsi.audio.play) == "function" then
     local ok, id, reason = pcall(omsi.audio.play, WAV_WRONG_WAY, { volume = 0.46 })
     if ok and id ~= nil then
@@ -1043,6 +1115,7 @@ end
 
 -- open door sound
 local function play_door_move_alarm()
+  if not HK.snd.on("door") then return false end
   if omsi and type(omsi.audio) == "table" and type(omsi.audio.play) == "function" then
     local ok, id, reason = pcall(omsi.audio.play, WAV_DOOR_MOVE, { volume = 0.86 })
     if ok and id ~= nil then
@@ -1059,8 +1132,8 @@ local function play_door_move_alarm()
 end
 
 -- soft chime, never two at once
-local function play_alert_sound(wav_name, vol)
-  if alerts.audio_stagger > 0 then
+local function play_alert_sound(wav_name, vol, id)
+  if alerts.audio_stagger > 0 or not HK.snd.on(id) then
     return false
   end
   alerts.audio_stagger = AUDIO_STAGGER
@@ -1272,10 +1345,13 @@ local function build_trip_cache()
           cache.line_key, cache.line_own = key, nil
           local tour = safe_call(duty_mod.tour)
           for _, tr in ipairs(type(tour) == "table" and type(tour.trips) == "table" and tour.trips or {}) do
-            if tr.name == d.trip_name and type(tr.line) == "string" and tr.line ~= "" then cache.line_own = tr.line break end
+            local own = type(tr.line) == "string" and tr.line or ""
+            if own ~= "" and tr.name == d.trip_name then cache.line_own = own break end
+            -- "Monday - Thursday": the other trips have real lines, so this one is an empty run
+            if own ~= "" and own ~= d.line and not tostring(d.line):find("%d") then cache.line_own = "" end
           end
         end
-        cache.line = utf8_truncate(cache.line_own or tostring(d.line), 7)
+        cache.line = cache.line_own ~= "" and utf8_truncate(cache.line_own or tostring(d.line), 7) or nil
       end
 
       local delay_val = finite(d.delay)
@@ -1475,6 +1551,17 @@ local function tick_alerts_and_nav(dt, signed_speed, is_reverse)
     return
   end
 
+  -- the cockpit sees us on the route: the road only bends away from the stop
+  local route = out.hl > 0 and out.route or nil
+  if route == 1 then
+    nav.wrong_way = false
+    stop_wrong_way_alarm()
+    nav.min_dist = dist
+    nav.peak_dist = dist
+    return
+  end
+  local limit = (src == "line" and route ~= 2) and WRONG_WAY_LINE_METERS or WRONG_WAY_METERS
+
   -- only while driving forward
   if not is_reverse and signed_speed > 2.5 then
     if nav.min_dist == nil or dist < nav.min_dist then
@@ -1492,7 +1579,7 @@ local function tick_alerts_and_nav(dt, signed_speed, is_reverse)
         nav.peak_dist = dist
       end
     else
-      if nav.min_dist ~= nil and (dist - nav.min_dist) >= WRONG_WAY_METERS then
+      if nav.min_dist ~= nil and (dist - nav.min_dist) >= limit then
         nav.wrong_way = true
         nav.peak_dist = dist
       end
@@ -1510,6 +1597,31 @@ local function is_req_on(tbl, ...)
     end
   end
   return false
+end
+
+-- most buses switch the stop lamp off when a door opens. we keep it on until everybody who wanted to get off is out
+local function hold_stop(req, open, spd)
+  local h, now = cache.stop_hold, omsi.util.now()
+  if req then
+    cache.stop_hold = { seen = now }
+    return true
+  end
+  if h == nil then return false end
+  if math.abs(spd) > 5.0 or (h.open and not open) or (not h.open and now - h.seen > 1.5) then   -- drives on, doors shut, or taken back by the driver
+    cache.stop_hold = nil
+    return false
+  end
+  if not open then return true end                    -- lamp went off just before the door moves
+  if not h.open then h.open, h.last, h.look = true, now + 1.0, 0 end      -- they need a moment to start walking
+  if now - h.look >= 0.4 then
+    h.look = now
+    local list = type(omsi.people) == "table" and type(omsi.people.list) == "function" and safe_call(omsi.people.list, 25) or nil
+    for _, q in ipairs(type(list) == "table" and list or {}) do
+      if q.aboard == true and q.state == "leaving" then h.last = now break end
+    end
+  end
+  if now - h.last > 1.0 then cache.stop_hold = nil return false end
+  return true
 end
 
 -- find out which request vars this bus uses
@@ -1838,6 +1950,8 @@ local function refresh_slow_cache(state)
   local vp_doors = vehicle_profile()
   if vp_doors ~= nil and vp_doors.pairs ~= nil and #vp_doors.pairs >= 1 then
     dc = math.min(#vp_doors.pairs, 5)
+  elseif vp_doors ~= nil and type(vp_doors.door_flags) == "table" and #vp_doors.door_flags >= 1 then
+    dc = math.min(#vp_doors.door_flags, 5)
   end
   cache.door_count = dc
 
@@ -2132,6 +2246,19 @@ end
 
 -- doors from leaf pairs: door_0/1 = door 1, door_2/3 = door 2 ...
 local function read_doors(fv)
+  -- leaves have other names in this bus: open / shut from the flags for the passengers
+  local fp = vehicle_profile()
+  if fp ~= nil and fp.pairs == nil and type(fp.door_flags) == "table" then
+    local names, doors = {}, {}
+    for _, d in ipairs(fp.door_flags) do for _, v in ipairs(d) do names[#names + 1] = v end end
+    local pv = read_vars_batch(names)
+    for i = 1, math.min(#fp.door_flags, 5) do
+      doors[i] = 0
+      for _, v in ipairs(fp.door_flags[i]) do if (pv[v] or 0) > 0.5 then doors[i] = 1 end end
+    end
+    if next(pv) ~= nil then return doors end
+  end
+
   -- count known: read the leaves directly
   local n = cache.door_count
   if n ~= nil then
@@ -2750,6 +2877,11 @@ local function update_hud()
     if hw ~= nil and hw >= 0.5 then
       stop_req = true
     end
+    -- other names in this bus, found in its scripts
+    local vp = vehicle_profile()
+    if not stop_req and vp ~= nil and type(vp.stop) == "table" then
+      for _, v in pairs(read_vars_batch(vp.stop)) do if v >= 0.5 then stop_req = true end end
+    end
   end
   if stop_req ~= cache.last_stop_req then
     cache.last_stop_req = stop_req
@@ -2763,6 +2895,8 @@ local function update_hud()
       end
     end
   end
+
+  stop_req = hold_stop(stop_req, any_door_open, spd)
 
   -- turbo
   local turbo_text, turbo_active, turbo_warn = read_turbo_fast()
@@ -2850,7 +2984,7 @@ local function update_hud()
 
   -- 2c) approach ding, once per stop and only if stop was pressed
   if nav.approaching and stop_req and can_sound and nav.stop_key ~= nil and nav.approach_chime_key ~= nav.stop_key then
-    if play_alert_sound(WAV_STOP_APPROACH, 0.34) then
+    if play_alert_sound(WAV_STOP_APPROACH, 0.34, "stop") then
       nav.approach_chime_key = nav.stop_key
     end
   end
@@ -2858,43 +2992,43 @@ local function update_hud()
   -- 3) soft warnings with their own wait times
   if can_sound then
     if engine_hot and alerts.cd_engine <= 0 then
-      if play_alert_sound(WAV_ENGINE_HOT, 0.38) then
+      if play_alert_sound(WAV_ENGINE_HOT, 0.38, "engine") then
         alerts.cd_engine = CD_ENGINE_HOT
       end
     end
 
     if air_low and alerts.cd_air <= 0 then
-      if play_alert_sound(WAV_AIR_LOW, 0.38) then
+      if play_alert_sound(WAV_AIR_LOW, 0.38, "air") then
         alerts.cd_air = CD_AIR_LOW
       end
     end
 
     if turbo_warn and alerts.cd_turbo <= 0 then
-      if play_alert_sound(WAV_TURBO_WARN, 0.34) then
+      if play_alert_sound(WAV_TURBO_WARN, 0.34, "turbo") then
         alerts.cd_turbo = CD_TURBO_WARN
       end
     end
 
     if cabin_cold_urgent and alerts.cd_cabin_urgent <= 0 then
-      if play_alert_sound(WAV_CABIN_COLD_URGENT, 0.32) then
+      if play_alert_sound(WAV_CABIN_COLD_URGENT, 0.32, "cold") then
         alerts.cd_cabin_urgent = CD_CABIN_URGENT
       end
     elseif cabin_hot_urgent and alerts.cd_cabin_urgent <= 0 then
-      if play_alert_sound(WAV_CABIN_HOT_URGENT, 0.32) then
+      if play_alert_sound(WAV_CABIN_HOT_URGENT, 0.32, "hot") then
         alerts.cd_cabin_urgent = CD_CABIN_URGENT
       end
     elseif cabin_cold_mild and alerts.cd_cabin_mild <= 0 then
-      if play_alert_sound(WAV_CABIN_COLD_MILD, 0.24) then
+      if play_alert_sound(WAV_CABIN_COLD_MILD, 0.24, "cold") then
         alerts.cd_cabin_mild = CD_CABIN_MILD
       end
     elseif cabin_warm_mild and alerts.cd_cabin_mild <= 0 then
-      if play_alert_sound(WAV_CABIN_WARM_MILD, 0.24) then
+      if play_alert_sound(WAV_CABIN_WARM_MILD, 0.24, "hot") then
         alerts.cd_cabin_mild = CD_CABIN_MILD
       end
     end
 
     if fuel_low and alerts.cd_fuel <= 0 then
-      if play_alert_sound(WAV_FUEL_LOW, 0.22) then
+      if play_alert_sound(WAV_FUEL_LOW, 0.22, "fuel") then
         alerts.cd_fuel = CD_FUEL_LOW
       end
     end
@@ -3406,6 +3540,7 @@ if omsi and type(omsi.on) == "function" then
     cache.door_req = { 0, 0, 0, 0, 0 }
     cache.door_req_latch = { 0, 0, 0, 0, 0 }
     cache.last_stop_req = false
+    cache.stop_hold = nil
     cache.slow_sig = ""
     last_ui_sig = nil
     slow_dirty = true
@@ -3449,6 +3584,7 @@ if omsi and type(omsi.on) == "function" then
     elseif topic == "cockpit" and type(data) == "table" then
       out.hl, out.hide = 3.0, data.hide == true
       out.port = tonumber(data.port) or out.port
+      out.route = tonumber(data.route)          -- 1 on the route, 2 left it, nil unknown
     elseif topic == "sys_tz" and finite(data) ~= nil then
       if cache.sys_tz_offset ~= data then
         cache.sys_tz_offset = data
@@ -3462,6 +3598,12 @@ if omsi and type(omsi.on) == "function" then
         cache.door_req_profile = nil
         cache.door_req_vars = nil
         slow_dirty = true
+      end
+      -- places on the bus out of its files. aegis_dispatch sends the same, but only while its server runs
+      if finite(data.cap) and data.cap > 0 and cache.pax_cap_bus ~= data.file then
+        cache.pax_cap, cache.pax_cap_bus = round(data.cap), data.file
+        slow_dirty = true
+        last_ui_sig = nil
       end
     elseif topic == "bus_cap" and type(data) == "table" then
       local tot = finite(data.total)
@@ -3488,6 +3630,18 @@ end
 HK.add("cockpit_show", 1, TOGGLE_KEY, --[[T]] "Cockpit on / off", function()
   if out.hl <= 0.0 then out.off = not out.off end
 end)
+-- the warning sounds, every one has its own switch
+HK.snd.add("speed", 1, --[[T]] "Over the speed limit", { wav = WAV_RADAR_T2, vol = 0.44, stop = stop_radar_alarm })
+HK.snd.add("wrong", 1, --[[T]] "Wrong direction", { wav = WAV_WRONG_WAY, vol = 0.46, stop = stop_wrong_way_alarm })
+HK.snd.add("door", 1, --[[T]] "Driving with an open door", { wav = WAV_DOOR_MOVE, vol = 0.86, stop = stop_door_alarm })
+HK.snd.add("stop", 1, --[[T]] "Stop request close to the stop", { wav = WAV_STOP_APPROACH, vol = 0.34 })
+HK.snd.add("air", 2, --[[T]] "Low brake pressure", { wav = WAV_AIR_LOW, vol = 0.38 })
+HK.snd.add("engine", 2, --[[T]] "Engine too hot", { wav = WAV_ENGINE_HOT, vol = 0.38 })
+HK.snd.add("turbo", 2, --[[T]] "Turbo under heavy load", { wav = WAV_TURBO_WARN, vol = 0.34 })
+HK.snd.add("fuel", 2, --[[T]] "Low fuel", { wav = WAV_FUEL_LOW, vol = 0.22 })
+HK.snd.add("cold", 3, --[[T]] "Too cold in the cabin", { wav = WAV_CABIN_COLD_URGENT, vol = 0.32 })
+HK.snd.add("hot", 3, --[[T]] "Too warm in the cabin", { wav = WAV_CABIN_HOT_URGENT, vol = 0.32 })
+HK.snd.listen()
 HK.listen()
 
 -- 25 fps loop

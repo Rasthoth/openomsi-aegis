@@ -13,7 +13,7 @@ struct NavCamera {
     float per(float y) const { return scale * dist / depth(y); }   // units per m
 };
 struct NavColors {
-    Col road = rgb(0xECEAE6, 0.40f), route = rgb(0xF0762B), routeOff = rgb(0xF0762B, 0.42f), stop = rgb(0xFFFFFF);
+    Col road = rgb(0xECEAE6, 0.40f), route = rgb(0xF0762B), routeOff = rgb(0xF0762B, 0.42f), stop = rgb(0x4FE08A);   // stops of our trip
     Col car = rgb(0xE4E3E0, 0.80f), bus = rgb(0xF0DFC4, 0.85f), brake = rgb(0xFF5A4E), self = rgb(0xFFFFFF), selfShade = rgb(0xCFCDC9);
 };
 // where and how to draw

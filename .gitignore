@@ -24,3 +24,6 @@ Plugins/aegis_*.data/map_cache/
 Plugins/aegis_fm.data/config.json
 Plugins/aegis_settings.data/
 Plugins/aegis_adas.data/
+Plugins/aegis_navi.data/
+Plugins/aegis_ibis.data/
+Plugins/motor_hud.data/

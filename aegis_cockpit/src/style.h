@@ -8,6 +8,7 @@
 // words of the assistants, the same in both styles
 const char* warnThing(int kind);                       // 1 vehicle, 2 person, 3 solid thing, 4 parking place
 std::string assistLine(const Telemetry::Adas& a);     // "Emergency brake · Mixed · Medium"
+void assistText(Gfx& g, const Telemetry::Adas& a, Font f, float x, float y, float up, float w, Col c);    // the same around x. wider than w: two rows, the first one this much above y
 
 class ICockpitStyle {
 public:
@@ -21,6 +22,10 @@ public:
     virtual void ambient(Gfx& g, const CockpitFrame& f, const Scene& s) = 0;
     virtual void draw(Gfx& g, const CockpitFrame& f, const Scene& s) = 0;
 };
+// warning while the cockpit is off, own small picture (alert_view.cpp)
+constexpr float kAlertW = 520, kAlertH = 116, kAlertY = 0.09f;       // design units, kAlertY: upper edge as part of the screen height, if the plugin does not say
+float alertLevel(const CockpitFrame& f);                             // 0 = nothing to show
+void drawAlert(Gfx& g, const CockpitFrame& f, int kind);             // 1 arc, 2 pill
 constexpr float kDesignW = 1536, kDesignH = 160, kDesignTop = 36;   // kDesignTop: room above the notch for radio and blind spot (y < 0)
 
 std::unique_ptr<ICockpitStyle> makeStyle(const std::string& name);   // unknown name: kubbe

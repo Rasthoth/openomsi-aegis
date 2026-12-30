@@ -1,5 +1,6 @@
 // AEGIS setup: copies the plugins into OpenOMSI, updates and removes them again
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Rasthoth
 // - finds the game by itself, needs no admin rights, sends nothing anywhere
 // - remembers a checksum of every file it installed. a file the player changed is never lost, it goes to aegis_backup
 // - settings live in files the setup does not install, so updates keep them
@@ -326,9 +327,9 @@ static void uninstall(const str& dir, bool settings) {
     }
     if (!list.empty()) {
         // only made by us while playing
-        removeTree(dir + L"\\aegis_dispatch\\cache"); removeTree(dir + L"\\aegis_dispatch\\__pycache__"); removeTree(dir + L"\\Plugins\\aegis_cockpit.data\\map_cache");
+        removeTree(dir + L"\\aegis_dispatch\\cache"); removeTree(dir + L"\\aegis_dispatch\\__pycache__"); removeTree(dir + L"\\Plugins\\aegis_cockpit.data\\map_cache"); removeTree(dir + L"\\Plugins\\aegis_ibis.data\\hof");
         if (settings) {
-            for (const wchar_t* n : {L"adas", L"adas1", L"adas2", L"cockpit", L"dispatch", L"fm", L"settings"}) removeTree(dir + L"\\Plugins\\aegis_" + n + L".data");
+            for (const wchar_t* n : {L"adas", L"adas1", L"adas2", L"cockpit", L"dispatch", L"fm", L"ibis", L"kerb", L"navi", L"settings"}) removeTree(dir + L"\\Plugins\\aegis_" + n + L".data");
             DeleteFileW((dir + L"\\aegis_dispatch\\audio_prefs.json").c_str());
         }
     }

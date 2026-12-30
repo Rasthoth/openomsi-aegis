@@ -48,9 +48,62 @@ const ProfileScanner::Script& ProfileScanner::script(const std::wstring& p) {
     Script& s = it->second;
     if (!fresh) return s;
     const Text& t = text(p);
+    int trig = 0;                                    // 1 = in a trigger, 2 = in the trigger of the stop request button
     for (size_t i = 0; i < t.size(); ++i) {
         std::string_view v = t[i];
         v = v.substr(0, v.find('\''));
+        if (!v.empty() && v[0] == '{') {
+            const std::string x = omsi::lower(v);
+            if (!x.compare(0, 9, "{trigger:")) trig = x.find("haltewunsch") != x.npos || x.find("stop_request") != x.npos || x.find("stopreq") != x.npos ? 2 : 1;
+            else if (!x.compare(0, 5, "{end}")) trig = 0;
+        }
+        if (v.size() < 80 && v.find("(S.L.") != v.npos) {        // "1 (S.L.name)" switches on, "0 (S.L.name)" off
+            const std::string x = omsi::lower(v);
+            const size_t k = x.find("(s.l."), e = x.find(')', k), d = x.find_last_not_of(" \t", k ? k - 1 : 0);
+            if (k && e != x.npos && d != x.npos && (d == 0 || x[d - 1] == ' ' || x[d - 1] == '\t')) {
+                const std::string n = x.substr(k + 5, e - k - 5);
+                if (x[d] == '0') s.off.insert(n);
+                if (x[d] == '1' && trig) { s.on.insert(n); if (trig == 2) s.stop.insert(n); }
+            }
+        }
+        if (v.size() < 120 && v.find("(L.L.") != v.npos && v.find('=') != v.npos) {      // "(L.L.x_LoginID) 1234 =": the login number this device wants
+            static const char* const kLogin[] = {"login", "fahrernummer", "driver", "matricul", "personalnummer", "persnr"};
+            const std::string x = omsi::lower(v);
+            for (size_t k = 0; (k = x.find("(l.l.", k)) != x.npos; ++k) {
+                const size_t e = x.find(')', k);
+                if (e == x.npos) break;
+                const std::string n = x.substr(k + 5, e - k - 5);
+                if (std::none_of(std::begin(kLogin), std::end(kLogin), [&](const char* w) { return n.find(w) != n.npos; })) continue;
+                size_t a = x.find_first_not_of(" \t", e + 1), b = a;
+                while (b < x.size() && isdigit((unsigned char)x[b])) ++b;
+                const size_t q = b < x.size() ? x.find_first_not_of(" \t", b) : x.npos;
+                if (a != x.npos && b - a >= 3 && b - a <= 8 && q != x.npos && q > b && x[q] == '=') s.login.emplace(n, x.substr(a, b - a));
+            }
+        }
+        if (v.find("C.L.") != v.npos || v.find("c.l.") != v.npos) {      // constants it reads, "(L.L.var) s0 (C.L.name) =" also tells which variable must be the same
+            const std::string x = omsi::lower(v);
+            for (size_t k = 0; (k = x.find("(c.l.", k)) != x.npos; ++k) {
+                const size_t e = x.find(')', k);
+                if (e == x.npos) break;
+                const std::string n = x.substr(k + 5, e - k - 5);
+                s.consts.insert(n);
+                size_t a = x.find_first_not_of(" \t", e + 1), b = k ? x.find_last_not_of(" \t", k - 1) : x.npos;
+                if (a == x.npos) continue;
+                if (x[a] == '=') {
+                    if (b != x.npos && b > 2 && isdigit((unsigned char)x[b]) && x[b - 1] == 's') b = x.find_last_not_of(" \t", b - 2);
+                    const size_t o = b != x.npos && x[b] == ')' ? x.rfind('(', b) : x.npos;
+                    if (o != x.npos && !x.compare(o, 5, "(l.l.")) s.asked.emplace(n, x.substr(o + 5, b - o - 5));
+                } else if (!x.compare(a, 5, "(l.l.")) {
+                    const size_t c = x.find(')', a), q = c == x.npos ? c : x.find_first_not_of(" \t", c + 1);
+                    if (q != x.npos && x[q] == '=') s.asked.emplace(n, x.substr(a + 5, c - a - 5));
+                }
+            }
+        }
+        if (s.service.empty() && v.size() < 120 && v.find("(S.L.") != v.npos) {          // it also asks for the number of the tour
+            const std::string x = omsi::lower(v);
+            const size_t k = x.find("(s.l."), e = x.find("_serviceid)");
+            if (k != x.npos && e != x.npos && e > k && x.find("keypad") < k) s.service = x.substr(k + 5, e + 10 - k - 5);
+        }
         const bool gate = v.find('>') != v.npos && v.find("_Open") != v.npos, el = v.find("(") != v.npos && v.size() > 30;
         if (!gate && !el) continue;
         const std::string x = omsi::lower(v);
@@ -73,6 +126,16 @@ const ProfileScanner::Script& ProfileScanner::script(const std::wstring& p) {
     return s;
 }
 
+// login numbers. makers keep them as [const] in the list of the device: a name like Fahrernummer, driver_id, Login_Agent_Code
+// is the number, one that ends with PIN or Pwd is the pin. only what the scripts of this bus really read counts
+static int loginWord(const std::string& n) {         // 0 no, 1 number, 2 pin
+    auto has = [&](const char* w) { return n.find(w) != n.npos; };
+    if (n == "pin" || (n.size() > 4 && !n.compare(n.size() - 4, 4, "_pin")) || (n.size() > 9 && (!n.compare(n.size() - 9, 9, "fahrerpin") || !n.compare(n.size() - 9, 9, "driverpin")))
+        || has("pwd") || has("passw") || has("kennwort")) return 2;
+    static const char* const kNo[] = {"fahrernummer", "fahrernr", "personalnummer", "persnr", "matricul", "driver_id", "driverid", "login", "agent"};
+    return std::any_of(std::begin(kNo), std::end(kNo), has);
+}
+
 // one .bus part: size (from the model origin), axles, moving door leaves, rear part
 const ProfileScanner::Section& ProfileScanner::section(const std::wstring& p) {
     auto [it, fresh] = sections_.try_emplace(p);
@@ -80,14 +143,16 @@ const ProfileScanner::Section& ProfileScanner::section(const std::wstring& p) {
     if (!fresh) return s;
     const Text& t = text(p);
     const std::wstring dir = omsi::parent(p);
-    bool box = false, model = false, back = false;
+    bool box = false, model = false, back = false; double last = 0;
     for (size_t i = 0; i + 1 < t.size(); ++i) {
         if (!box && t.is(i, "[boundingbox]")) {
             box = true;
             double b[6]; bool ok = true;
             for (int k = 0; k < 6; ++k) ok &= t.num(i + 1 + k, b[k]);
             if (ok && b[1] > 1 && b[1] < 25) { s.box = true; s.front = r3(b[4] + b[1] / 2); s.rear = r3(b[4] - b[1] / 2); }
-        } else if (double v; t.is(i, "achse_long") && t.num(i + 1, v)) s.axles.push_back(v);
+        } else if (double v; t.is(i, "achse_long") && t.num(i + 1, v)) { s.axles.push_back(v); s.tyres[last = v] = { 0, 0 }; }
+        else if (double v; t.is(i, "achse_minwidth") && !s.tyres.empty() && t.num(i + 1, v)) s.tyres[last].first = r3(v / 2);
+        else if (double v; t.is(i, "achse_maxwidth") && !s.tyres.empty() && t.num(i + 1, v)) s.tyres[last].second = r3(v / 2);
         else if (!model && t.is(i, "[model]")) {
             model = true;
             const Text& m = text(at(dir, t[i + 1]));
@@ -100,10 +165,46 @@ const ProfileScanner::Section& ProfileScanner::section(const std::wstring& p) {
                 const std::string e = y.substr(1);
                 if (e.empty() || e == "_x" || e == "_y" || e == "_positionx" || e == "_positiony") s.leaves.insert(y[0]);
             }
+        } else if (t.is(i, "[passengercabin]")) {            // places: x, y, z and the height of the seat, 0 is a place to stand
+            const Text& c = text(at(dir, t[i + 1]));
+            for (size_t k = 0; k < c.size(); ++k) if (c.is(k, "[passpos]")) {
+                double v, h = 0; int n = 0;
+                for (size_t m = k + 1; m < c.size() && n < 4 && (c[m].empty() || c[m][0] != '['); ++m) if (c.num(m, v)) { h = v; ++n; }
+                if (n == 4) ++(h > 0 ? s.seats : s.stands);
+            }
         } else if (!back && t.is(i, "[couple_back]")) { back = true; const std::wstring n = at(dir, t[i + 1]); if (omsi::stamp(n).ok()) s.next = n; }
     }
     std::sort(s.axles.rbegin(), s.axles.rend());
     return s;
+}
+
+// doorways from the points where people get in and out, front to back. the flags have the same names in every bus
+std::vector<std::set<std::string>> ProfileScanner::doorways(const Text& bus, const std::wstring& dir) {
+    std::wstring cab, way;
+    for (size_t i = 0; i + 1 < bus.size(); ++i) { if (bus.is(i, "[passengercabin]")) cab = at(dir, bus[i + 1]); if (bus.is(i, "[paths]")) way = at(dir, bus[i + 1]); }
+    std::vector<std::set<std::string>> o;
+    if (cab.empty() || way.empty()) return o;
+    std::vector<std::pair<double, double>> pt;
+    const Text& w = text(way);
+    for (size_t i = 0; i + 2 < w.size(); ++i) if (w.is(i, "[pathpnt]")) { double x = 0, y = 0; w.num(i + 1, x); w.num(i + 2, y); pt.push_back({y, x}); }
+    struct Point { double y, x; std::string flag; };
+    std::vector<Point> all;
+    const Text& c = text(cab);
+    int in = 0, out = 0;
+    for (size_t i = 0; i + 1 < c.size(); ++i) {
+        const bool a = c.is(i, "[entry]"), b = c.is(i, "[exit]");
+        if (!a && !b) continue;
+        const int n = a ? in++ : out++;
+        double k;
+        if (c.num(i + 1, k) && k >= 0 && k < (double)pt.size() && n < 8) all.push_back({pt[(size_t)k].first, pt[(size_t)k].second, (a ? "PAX_Entry" : "PAX_Exit") + std::to_string(n) + "_Open"});
+    }
+    std::sort(all.begin(), all.end(), [](const Point& a, const Point& b) { return a.y > b.y; });
+    const Point* first = nullptr;
+    for (auto& q : all) {
+        if (!first || first->y - q.y > 1.6 || first->x * q.x < 0) { first = &q; o.push_back({}); }
+        o.back().insert(q.flag);
+    }
+    return o;
 }
 
 // scan a whole bus
@@ -122,16 +223,50 @@ std::string ProfileScanner::scan(const std::string& rel) {
     std::vector<const Section*> parts;
     for (std::wstring q = p; !q.empty() && parts.size() < 4; q = parts.back()->next) parts.push_back(&section(q));
     std::map<int, std::set<int>> exits; std::map<std::string, int> prefix; bool electric = false;
+    std::set<std::string> stop, on, off;
+    std::string login, code, service;
+    std::set<std::string> read; std::map<std::string, std::string> asked;
     for (auto& f : listed(L, "[script]", dir)) {
         const Script& s = script(f);
         electric |= s.electric;
+        stop.insert(s.stop.begin(), s.stop.end()); on.insert(s.on.begin(), s.on.end()); off.insert(s.off.begin(), s.off.end());
+        for (auto& k : s.login) if (login.empty() && vars.count(k.first)) { login = vars[k.first]; code = k.second; service = vars.count(s.service) ? vars[s.service] : ""; }
+        read.insert(s.consts.begin(), s.consts.end()); asked.insert(s.asked.begin(), s.asked.end());
         for (auto& k : s.prefix) prefix[k.first] += k.second;
         for (auto& k : s.exits) exits[k.first].insert(k.second.begin(), k.second.end());
     }
     std::map<std::string, double> con;
+    std::string logins; std::set<std::string> dev;
     for (auto& f : listed(L, "[constfile]", dir)) {
         const Text& t = text(f);
         for (size_t i = 0; i + 2 < t.size(); ++i) if (double v; t.is(i, "[const]") && t.num(i + 2, v)) con[omsi::lower(t[i + 1])] = v;
+        std::string no[2], name[2], half;                // number and pin of this device
+        auto code_at = [&](size_t i) {
+            std::string c(t[i]);
+            if (const size_t q = c.find('.'); q != c.npos && c.find_first_not_of('0', q + 1) == c.npos) c.resize(q);
+            return !c.empty() && c.size() <= 8 && c.find_first_not_of("0123456789") == c.npos && c.find_first_not_of('0') != c.npos ? c : std::string();
+        };
+        for (int round = 0; round < 2; ++round)
+            for (size_t i = 0; i + 2 < t.size(); ++i) if (t.is(i, "[const]")) {
+                const std::string n = omsi::lower(t[i + 1]), c = code_at(i + 2);
+                if (c.empty() || !read.count(n)) continue;
+                const int w = round ? (no[0].empty() && !half.empty() && n == half + "id" ? 1 : 0) : loginWord(n);   // "x_ID" only next to "x_Pwd"
+                if (!w || !no[w - 1].empty()) continue;
+                no[w - 1] = c; name[w - 1] = n;
+                if (w == 2) for (const char* q : {"pin", "pwd"}) if (n.size() > 3 && !n.compare(n.size() - 3, 3, q)) half = n.substr(0, n.size() - 3);
+            }
+        if (no[0].empty() && no[1].empty()) continue;
+        std::string d = toUtf8(f.substr(f.find_last_of(L'\\') + 1));             // the file has the name of the device
+        d = d.substr(0, d.rfind('.'));
+        for (char& c : d) if (c == '_') c = ' ';
+        if (const size_t q = omsi::lower(d).rfind("const"); q != d.npos && q > 1) d.resize(q);
+        while (!d.empty() && d.back() == ' ') d.pop_back();
+        if (!dev.insert(no[0] + "/" + no[1]).second) continue;
+        std::string l = "{\"dev\":" + js(d);
+        if (!no[0].empty()) l += ",\"id\":" + js(no[0]);
+        if (!no[1].empty()) l += ",\"pin\":" + js(no[1]);
+        for (int w : {1, 0}) if (const auto a = asked.find(name[w]); !no[w].empty() && a != asked.end() && vars.count(a->second)) { l += ",\"var\":" + js(vars[a->second]) + ",\"want\":" + js(no[w]); break; }
+        logins += (logins.empty() ? "" : ",") + l + "}";
     }
     auto num = [&](const char* k) { const auto i = con.find(k); return i == con.end() ? 0.0 : i->second; };
     auto var = [&](const char* k) { const auto i = vars.find(k); return i == vars.end() ? std::string(k) : i->second; };
@@ -150,7 +285,29 @@ std::string ProfileScanner::scan(const std::string& rel) {
         std::string s;
         for (int v : pairs) s += (s.empty() ? "" : ",") + std::to_string(v);
         put("pairs", "[" + s + "]");
+    } else {
+        // leaves have other names here, use the flags for the passengers
+        std::string s;
+        for (auto& d : doorways(L, dir)) {
+            std::string q;
+            for (auto& f : d) q += (q.empty() ? "" : ",") + js(f);
+            s += (s.empty() ? "[" : ",[") + q + "]";
+        }
+        if (!s.empty()) put("door_flags", "[" + s + "]");
     }
+    // stop request: the usual name, else what the button for the passengers switches on (and something switches off again)
+    if (!vars.count("haltewunsch") && !vars.count("haltewunschlampe") && !vars.count("vdv_haltewunsch")) {
+        std::set<std::string> n;
+        for (auto& v : stop) if (off.count(v) && vars.count(v)) {
+            n.insert(vars[v]);
+            for (auto& x : on) if (x.size() > v.size() + 1 && !x.compare(0, v.size() + 1, v + "_") && off.count(x) && vars.count(x)) n.insert(vars[x]);   // stroller, wheelchair ...
+        }
+        std::string s;
+        for (auto& v : n) s += (s.empty() ? "" : ",") + js(v);
+        if (!s.empty()) put("stop", "[" + s + "]");
+    }
+    if (!login.empty()) put("login", "{\"var\":" + js(login) + ",\"code\":" + js(code) + (service.empty() ? "" : ",\"service\":" + js(service)) + "}");
+    if (!logins.empty()) put("logins", "[" + logins + "]");
     // PAX_ExitN -> door number (1 = front). an exit disabled in the script takes the door of its pair, else 0
     if (!exits.empty() && !pairs.empty()) {
         int m[8] = {}; bool any = false;
@@ -177,8 +334,14 @@ std::string ProfileScanner::scan(const std::string& rel) {
     std::string s;
     for (auto* q : parts) { if (!q->box) break; s += (s.empty() ? "{\"front\":" : ",{\"front\":") + js(q->front) + ",\"rear\":" + js(q->rear) + "}"; }
     if (!s.empty()) put("parts", "[" + s + "]");
+    int seats = 0, all = 0;
+    for (auto* q : parts) { seats += q->seats; all += q->seats + q->stands; }
+    if (all > 0) { put("cap", std::to_string(all)); put("seats", std::to_string(seats)); }
     const auto& ax = parts[0]->axles;
-    if (ax.size() >= 2 && ax[0] - ax[1] > 2) { put("axle_f", js(r3(ax[0]))); put("axle_r", js(r3(ax[1]))); }   // front + drive axle
+    if (ax.size() >= 2 && ax[0] - ax[1] > 2) { put("axle_f", js(r3(ax[0]))); put("axle_r", js(r3(ax[1])));   // front + drive axle
+        auto tyre = [&](const char* k, double a) { auto q = parts[0]->tyres.find(a); if (q != parts[0]->tyres.end() && q->second.second > q->second.first && q->second.first > 0) put(k, "[" + js(q->second.first) + "," + js(q->second.second) + "]"); };
+        tyre("tyre_f", ax[0]); tyre("tyre_r", ax[1]);          // inner and outer face, m from the middle
+    }
     return o.empty() ? o : o + "}";
 }
 

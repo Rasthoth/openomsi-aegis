@@ -15,7 +15,43 @@ bool RoadSnap::read(const Json& j, RoadSnap& o) {
     return true;
 }
 
-std::string foresee(const omsi::RoadGraph& g, const omsi::Route* route, const RoadSnap& s) {
+// lights of the lanes our way really uses: " x y kind" of every stop line, kind like PathDef.light
+static std::string lightsOn(const omsi::MapData& m, const std::vector<omsi::Pt>& way) {
+    std::string o;
+    // distance to our way, end: past its end. a: direction of the way there
+    auto off = [&](const omsi::Pt& q, bool& end, omsi::Pt& a) {
+        double best = 1e9;
+        for (size_t i = 0; i + 1 < way.size(); ++i) {
+            const double dx = way[i + 1].x - way[i].x, dy = way[i + 1].y - way[i].y, n = dx * dx + dy * dy;
+            if (n < 1e-6) continue;
+            const double u = ((q.x - way[i].x) * dx + (q.y - way[i].y) * dy) / n, c = std::clamp(u, 0.0, 1.0);
+            const double d = std::hypot(way[i].x + c * dx - q.x, way[i].y + c * dy - q.y);
+            if (d < best) { best = d; end = i + 2 == way.size() && u > 1; const double l = std::sqrt(n); a = {dx / l, dy / l}; }
+        }
+        return best;
+    };
+    const omsi::Pt mid = way[way.size() / 2];
+    omsi::MapData::Lane l;
+    m.nearby(mid.x, mid.y, 60, [&](uint32_t t, const omsi::Elem& e) {
+        const omsi::Asset& as = m.assets[e.asset];
+        if (as.spline) return;
+        for (uint32_t k = 0; k < as.count; ++k) {
+            const omsi::PathDef& d = m.paths[as.first + k];
+            if (!d.light || d.type != 0 || !m.lane(t, e, k, l, 2) || l.p.size() < 2) continue;
+            bool end = false; omsi::Pt a;
+            if (off(l.p[0], end, a) > 1.5 || end) continue;
+            const double dx = l.p[1].x - l.p[0].x, dy = l.p[1].y - l.p[0].y;
+            if (dx * a.x + dy * a.y < 0.77 * std::hypot(dx, dy)) continue;
+            bool ours = true;                                  // a turning lane starts at the same place but leaves our way
+            for (auto& q : l.p) if (off(q, end, a) > 1.5 && !end) { ours = false; break; }
+            char b[64];
+            if (ours) o.append(b, snprintf(b, sizeof b, " %.2f %.2f %d", l.p[0].x, l.p[0].y, d.light));
+        }
+    });
+    return o;
+}
+
+std::string foresee(const omsi::MapData& m, const omsi::RoadGraph& g, const omsi::Route* route, const RoadSnap& s) {
     char b[80];
     std::string o(b, snprintf(b, sizeof b, "H %.2f\n", s.t));
     auto put = [&](const std::vector<omsi::Pt>& p) { for (auto& q : p) o.append(b, snprintf(b, sizeof b, " %.2f %.2f", q.x, q.y)); o += '\n'; };
@@ -28,7 +64,7 @@ std::string foresee(const omsi::RoadGraph& g, const omsi::Route* route, const Ro
         if (at == at && d < 3) {
             std::vector<omsi::Pt> p;
             for (double q = std::max(0.0, at - 6); q <= std::min(route->length(), at + 75); q += 2) p.push_back(route->pos(q));
-            if (p.size() > 3) { o += 'R'; put(p); done = true; }
+            if (p.size() > 3) { o += 'R'; put(p); o += 'T' + lightsOn(m, p) + '\n'; done = true; }
         }
     }
     if (!done && s.v > 0.3) {
@@ -37,7 +73,7 @@ std::string foresee(const omsi::RoadGraph& g, const omsi::Route* route, const Ro
             size_t n = w[0].size();
             for (auto& q : w) { size_t i = 0; while (i < n && i < q.size() && std::hypot(q[i].x - w[0][i].x, q[i].y - w[0][i].y) < 0.5) ++i; n = i; }
             w[0].resize(n);
-            if (n > 3) { o += 'R'; put(w[0]); }
+            if (n > 3) { o += 'R'; put(w[0]); o += 'T' + lightsOn(m, w[0]) + '\n'; }
         }
     }
     for (auto& c : s.cars) {
@@ -104,7 +140,7 @@ void AdasBrain::run() {
         }
         if (work && map) {
             if (!graph) graph = std::make_unique<omsi::RoadGraph>(map);
-            omsi::writeAll(dir_ + L"\\..\\aegis_adas2.data\\hints.txt", foresee(*graph, nav.route.get(), s));
+            hints_.text(dir_ + L"\\..\\aegis_adas2.data\\hints.txt", foresee(*map, *graph, nav.route.get(), s));
         }
         lk.lock();
     }

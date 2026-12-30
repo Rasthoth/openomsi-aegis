@@ -60,16 +60,25 @@
 "tr": "{stop} · {n} yolcu bekliyor (Yoğun)",
 "de": "{stop} · {n} Fahrgäste warten (voll)",
 "pl": "{stop} · czeka {n} pasażerów (tłok)",
-"cs": "{stop} · čeká {n} cestujících (plno)",
+"cs": "{stop} · počet čekajících: {n} (plno)",
 "hu": "{stop} · {n} utas vár (zsúfolt)",
 "fr": "{stop} · {n} voyageurs attendent (affluence)",
 "ru": "{stop} · ждут {n} пасс. (много людей)"
+},
+"{stop} · 1 passenger waiting": {
+"tr": "{stop} · 1 yolcu bekliyor",
+"de": "{stop} · 1 Fahrgast wartet",
+"pl": "{stop} · czeka 1 pasażer",
+"cs": "{stop} · čeká 1 cestující",
+"hu": "{stop} · 1 utas vár",
+"fr": "{stop} · 1 voyageur attend",
+"ru": "{stop} · ждёт 1 пасс."
 },
 "{stop} · {n} passengers waiting": {
 "tr": "{stop} · {n} yolcu bekliyor",
 "de": "{stop} · {n} Fahrgäste warten",
 "pl": "{stop} · czeka {n} pasażerów",
-"cs": "{stop} · čeká {n} cestujících",
+"cs": "{stop} · počet čekajících: {n}",
 "hu": "{stop} · {n} utas vár",
 "fr": "{stop} · {n} voyageurs attendent",
 "ru": "{stop} · ждут {n} пасс."
@@ -113,20 +122,11 @@
 "Traffic jam ahead · ~{m} m, average {v} km/h ({n} vehicles)": {
 "tr": "İleride trafik sıkışık · ~{m} m önde ort. {v} km/h ({n} araç)",
 "de": "Stau voraus · ~{m} m, im Schnitt {v} km/h ({n} Fahrzeuge)",
-"pl": "Korek przed tobą · ~{m} m, średnio {v} km/h ({n} pojazdów)",
-"cs": "Kolona vpředu · ~{m} m, průměr {v} km/h ({n} vozidel)",
+"pl": "Korek przed tobą · ~{m} m, średnio {v} km/h (pojazdy: {n})",
+"cs": "Kolona vpředu · ~{m} m, průměr {v} km/h (vozidla: {n})",
 "hu": "Dugó előtted · ~{m} m, átlag {v} km/h ({n} jármű)",
 "fr": "Bouchon devant · ~{m} m, moyenne {v} km/h ({n} véhicules)",
 "ru": "Впереди затор · ~{m} m, в среднем {v} km/h (машин: {n})"
-},
-"Stop #{x}": {
-"tr": "Durak #{x}",
-"de": "Halt #{x}",
-"pl": "Przystanek #{x}",
-"cs": "Zastávka #{x}",
-"hu": "Megálló #{x}",
-"fr": "Arrêt #{x}",
-"ru": "Остановка #{x}"
 },
 "CONNECTION": {
 "tr": "AKTARMA KORUMASI",

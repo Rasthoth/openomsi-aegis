@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """puts the texts of lang/strings.txt into the plugins, the cockpit source, the server and the web page,
-and the shared shortcut code of tools/keys.lua into the plugins
+and the shared code of tools/keys.lua (shortcuts) and tools/sounds.lua (warning sounds) into the plugins
 
 python tools/build_lang.py          write everything
 python tools/build_lang.py --check  only check, exit code 1 if something is missing or old
@@ -151,10 +151,13 @@ def main():
     check = "--check" in sys.argv
     everything = set()
     hotkeys = (ROOT / "tools" / "keys.lua").read_text(encoding="utf-8")
+    sounds = (ROOT / "tools" / "sounds.lua").read_text(encoding="utf-8")
     for f in sorted((ROOT / "Plugins").glob("*.lua")):
         # shared code for the shortcuts, right after the language block
         whole = f.read_text(encoding="utf-8")
         src = re.sub(r"-- keys:begin.*?-- keys:end\n", lambda _: hotkeys, whole, flags=re.S)
+        # shared switches for the warning sounds, only in plugins that have some
+        src = re.sub(r"-- sounds:begin.*?-- sounds:end\n", lambda _: sounds, src, flags=re.S)
         m = re.search(r"-- lang:begin.*?-- lang:end", src, re.S)
         if not m:
             continue

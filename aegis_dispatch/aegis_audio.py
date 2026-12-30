@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Rasthoth
 """AEGIS audio: speaks the dispatch radio messages
 - turns alerts into natural sentences (tr / de / en)
 - edge-tts voices with a 100 MB disk cache

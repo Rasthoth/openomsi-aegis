@@ -14,7 +14,7 @@ struct RoadSnap {
     static bool read(const struct Json& j, RoadSnap& o);
 };
 // the answer as text, see tools/adas/foresight.lua. route: the way of the trip if we have one
-std::string foresee(const omsi::RoadGraph& g, const omsi::Route* route, const RoadSnap& s);
+std::string foresee(const omsi::MapData& m, const omsi::RoadGraph& g, const omsi::Route* route, const RoadSnap& s);
 
 class AdasBrain {
 public:
@@ -26,6 +26,7 @@ private:
     void run();
     void obstacles(const omsi::MapData& m, const std::string& name);
     std::wstring dir_;
+    LiveFile hints_{32768};
     const omsi::MapService* maps_ = nullptr;
     Shared* sh_ = nullptr;
     std::thread th_;

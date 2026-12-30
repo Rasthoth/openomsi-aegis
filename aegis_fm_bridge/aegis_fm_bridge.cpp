@@ -1,5 +1,6 @@
 // ============================================================================
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Rasthoth
 // aegis_fm_bridge.cpp — Zero-Console Native Windows Audio & SMTC/WASAPI Bridge
 // Part of AEGIS FM for OpenOMSI 0.3.59 (UDP 127.0.0.1:19860 <-> state.json)
 //
@@ -43,6 +44,7 @@
 #include <thread>
 #include <vector>
 #include <algorithm>
+#include "../aegis_cockpit/src/live_file.h"
 
 #ifndef M_PI
 #define M_PI 3.14159265358979323846
@@ -1222,18 +1224,11 @@ private:
 };
 
 // ============================================================================
-// ATOMIC STATE.JSON WRITER
+// STATE.JSON
 // ============================================================================
-static void write_state_atomic(const std::wstring& dir, const std::string& json_body) {
-    std::wstring tmp = dir + L"\\state.json.tmp";
-    std::wstring dst = dir + L"\\state.json";
-    HANDLE h = CreateFileW(tmp.c_str(), GENERIC_WRITE, FILE_SHARE_READ, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
-    if (h != INVALID_HANDLE_VALUE) {
-        DWORD wr = 0;
-        WriteFile(h, json_body.data(), (DWORD)json_body.size(), &wr, nullptr);
-        CloseHandle(h);
-        MoveFileExW(tmp.c_str(), dst.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
-    }
+static void write_state(const std::wstring& dir, const std::string& json_body) {
+    static LiveFile live;
+    live.json(dir + L"\\state.json", json_body);
 }
 
 // ============================================================================
@@ -1552,7 +1547,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
                 oss << "\"" << json_escape(stations[i].name) << "\"";
             }
             oss << "]}";
-            write_state_atomic(dataDir, oss.str());
+            write_state(dataDir, oss.str());
         }
 
         Sleep(16);
@@ -1566,7 +1561,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
     {
         std::ostringstream oss;
         oss << "{\"alive\":false,\"restored_sessions\":" << restored << ",\"ts\":" << now_ms() << "}";
-        write_state_atomic(dataDir, oss.str());
+        write_state(dataDir, oss.str());
     }
 
     closesocket(sock);

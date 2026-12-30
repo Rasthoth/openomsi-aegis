@@ -11,7 +11,8 @@
 
 namespace {
 constexpr float CX = kDesignW / 2, PI = 3.14159265f;
-constexpr float RX0 = 30, RX1 = 604;                             // start and end of the rpm fill
+constexpr float TIP = 84;                                        // the crescent ends this far from the screen edges
+constexpr float RX0 = TIP + 22, RX1 = 604;                           // start and end of the rpm fill
 constexpr float V1 = 133, V2 = 148.5f;                           // lower row: value and caption
 constexpr float XS = 545, XN = 991;                              // speed and direction columns (symmetric)
 constexpr Col pearl = rgb(0xEEF1F8), ice = rgb(0x6DB4FF), gold = rgb(0xFFC36B);
@@ -28,8 +29,9 @@ public:
     void draw(Gfx& g, const CockpitFrame& f, const Scene& s) override;
 private:
     // crescent: outer edge is a parabola, inner edge meets it at the tips
-    float rim(float x) const { const float u = (x - CX) / CX; return top_ + (end_ - top_) * u * u; }
-    float inner(float x) const { const float u = (x - CX) / CX; return rim(x) + thick_ * (1 - u * u); }
+    static float arm(float x) { return std::clamp((x - CX) / (CX - TIP), -1.f, 1.f); }      // -1 and 1 = tips
+    float rim(float x) const { const float u = arm(x); return top_ + (end_ - top_) * u * u; }
+    float inner(float x) const { const float u = arm(x); return rim(x) + thick_ * (1 - u * u); }
     float mid(float x) const { return (rim(x) + inner(x)) / 2; }
     void shape(const CockpitFrame& f, const Scene& s);
     Com<ID2D1PathGeometry> slice(Gfx& g, float x0, float x1, float gap, float part = 1) const;   // part: share of the thickness from the outer edge
@@ -46,14 +48,14 @@ private:
     void phase(Gfx& g, float x, float y, float r, float k);                          // moon phase: 0 new .. 1 full
     Com<ID2D1PathGeometry> rim_, film_, halo_[3];
     NavMapView map_;
-    float top_ = 22, end_ = 110, thick_ = 17, key_ = -1, base_ = 1;
+    float top_ = 36, end_ = 106, thick_ = 14, key_ = -1, base_ = 1;
     Col soft_, idle_;
 };
 
 // low and thin with the engine off, rises and gets thicker when running
 void YarimAy::shape(const CockpitFrame& f, const Scene& s) {
     const float q = s.notch * lerp(0.45f, 1, f.enter);
-    top_ = lerp(86, 22, q); end_ = lerp(108, 110, q); thick_ = lerp(4.5f, 17, q);
+    top_ = lerp(86, 36, q); end_ = 106; thick_ = lerp(4.5f, 14, q);
     if (key_ != q) { key_ = q; rim_.Reset(); film_.Reset(); for (auto& h : halo_) h.Reset(); }
 }
 // part of the crescent between two x
@@ -90,7 +92,8 @@ void YarimAy::ambient(Gfx& g, const CockpitFrame& f, const Scene& s) {
     g.dc->PushAxisAlignedClip({0, top_, kDesignW, kDesignH}, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
     for (int i = 0; i < 2; ++i) {
         const float r = std::max(0.62f * q.near_[i] * (1 - q.risk[i]), q.risk[i] * breath(f.now, 1.7f, 0.58f)) * in;
-        blob(i ? kDesignW : 0, lerp(96, 118, q.tail[i]), 190, 74, mix(pal::amber, pal::red, sat(q.risk[i] * 1.4f)), 0.42f * r);
+        const float y = lerp(96, 118, q.tail[i]);
+        blob(i ? kDesignW : 0, y, 190, std::min(74.f, y - top_), mix(pal::amber, pal::red, sat(q.risk[i] * 1.4f)), 0.42f * r);
         blob(CX + (i ? 152.f : -152.f), 112, 46, 62, pal::amber, 0.32f * q.lane[i] * breath(f.now, 1.5f, 0.55f) * in * (1 - 0.8f * std::max(q.brake, q.fcw)));
     }
     const float r = sat(q.brake * 1.3f);
@@ -100,8 +103,8 @@ void YarimAy::ambient(Gfx& g, const CockpitFrame& f, const Scene& s) {
 
 // ---- crescent ----
 void YarimAy::moon(Gfx& g, const CockpitFrame& f, const Scene& s) {
-    if (!rim_) rim_ = g.build(sfmt("M 0 %.3f Q %.1f %.3f 1536 %.3f", end_, CX, 2 * top_ - end_, end_));
-    if (!film_) film_ = slice(g, 0, kDesignW, 0);
+    if (!rim_) rim_ = g.build(sfmt("M %.1f %.3f Q %.1f %.3f %.1f %.3f", TIP, end_, CX, 2 * top_ - end_, kDesignW - TIP, end_));
+    if (!film_) film_ = slice(g, TIP, kDesignW - TIP, 0);
     if (!rim_ || !film_) return;
     g.alpha = f.fade * lerp(0.74f, 1, f.bright);
     const float r = 0.5f * s.line;
@@ -110,7 +113,7 @@ void YarimAy::moon(Gfx& g, const CockpitFrame& f, const Scene& s) {
     auto P = [&](float a) { return op(pearl, a); };
     const float b = lerp(0.075f, 0.11f, f.glass) * smooth(0.10f, 1, s.notch);
     for (int i = 0; i < 3; ++i) {
-        if (!halo_[i]) halo_[i] = slice(g, 0, kDesignW, 0, 0.22f + 0.24f * i);
+        if (!halo_[i]) halo_[i] = slice(g, TIP, kDesignW - TIP, 0, 0.22f + 0.24f * i);
         if (halo_[i]) g.fill(halo_[i].Get(), g.lin(0, 0, kDesignW, 0, {{0, P(0)}, {0.5f - r, P(0)}, {0.5f - r * 0.5f, P(b * 0.8f)}, {0.5f, P(b)}, {0.5f + r * 0.5f, P(b * 0.8f)}, {0.5f + r, P(0)}, {1, P(0)}}));
     }
     const float a = lerp(0.52f, 0.66f, f.glass);
@@ -187,15 +190,17 @@ void YarimAy::alerts(Gfx& g, const CockpitFrame& f, const Scene& s) {
         g.emit = 0;
     };
     for (int i = 0; i < 2; ++i) {
-        const float d = i ? -1.f : 1.f, e = i ? kDesignW : 0;
+        const float d = i ? -1.f : 1.f, e = i ? kDesignW : 0, b = e + d * TIP;
         const float near_ = q.near_[i], risk = q.risk[i], a = std::max(0.62f * near_ * (1 - risk), risk * breath(f.now, 1.7f, 0.58f)) * in;
         // indicator: green light at that tip
         if (const float k = f.lamp[i ? L_RIGHT : L_LEFT] * in * (1 - sat(a * 1.5f)); k > 0.02f)
-            edge(e + d * 14, e + d * 330, {{0, op(pal::green, 0)}, {0.16f, op(pal::green, 0.95f * k)}, {0.5f, op(pal::green, 0.45f * k)}, {1, op(pal::green, 0)}}, 1.9f, 0.7f);
+            edge(b - d * 20, b + d * 290, {{0, op(pal::green, 0)}, {0.16f, op(pal::green, 0.95f * k)}, {0.5f, op(pal::green, 0.45f * k)}, {1, op(pal::green, 0)}}, 1.9f, 0.7f);
         if (a < 0.01f) continue;
         // blind spot: whole tip lights up plus the screen edge, lower for the rear part
         const Col c = mix(pal::amber, pal::red, sat(risk * 1.4f));
-        edge(e, e + d * 360, {{0, op(c, a)}, {0.40f, op(c, 0.80f * a)}, {1, op(c, 0)}}, 2.0f + 1.6f * risk, 0.9f);
+        edge(b, b + d * 320, {{0, op(c, a)}, {0.40f, op(c, 0.80f * a)}, {1, op(c, 0)}}, 2.0f + 1.6f * risk, 0.9f);
+        g.emit = 0.9f;                               // from the tip on to the screen edge
+        g.line(e, end_, b, end_, op(c, a), (g.light ? 1.8f : 1.f) * (2.0f + 1.6f * risk));
         const float x = e + d * 3, up = lerp(1, 0.30f, q.tail[i]);
         g.emit = 0.85f;
         g.line(x, -30, x, end_ - 1, g.lin(0, -30, 0, end_, {{0, op(c, 0)}, {0.35f, op(c, 0.75f * a * up)}, {1, op(c, a)}}), (g.light ? 1.8f : 1.f) * (1.7f + 1.3f * risk));
@@ -203,7 +208,7 @@ void YarimAy::alerts(Gfx& g, const CockpitFrame& f, const Scene& s) {
     }
     // STOP: right tip turns red
     if (const float k = f.lamp[L_STOP] * in * (1 - sat(q.risk[1] + q.near_[1])); k > 0.02f)
-        edge(1230, 1530, {{0, op(pal::red, 0)}, {0.55f, op(pal::red, 0.55f * k)}, {0.85f, op(pal::red, 0.80f * k)}, {1, op(pal::red, 0)}}, 1.7f, 0.55f);
+        edge(1190, 1530 - TIP, {{0, op(pal::red, 0)}, {0.55f, op(pal::red, 0.55f * k)}, {0.85f, op(pal::red, 0.80f * k)}, {1, op(pal::red, 0)}}, 1.7f, 0.55f);
     // wheel slip: two waves running backwards on the rpm arc
     if (q.asr > 0.01f) for (int i = 0; i < 2; ++i) {
         const float t = std::fmod(f.now * 0.85f + 0.5f * i, 1.f), x = lerp(RX1 - 40, RX0 + 170, t), k = q.asr * in * std::sin(t * PI);
@@ -211,7 +216,7 @@ void YarimAy::alerts(Gfx& g, const CockpitFrame& f, const Scene& s) {
     }
     // lane: small arc on that side of the map
     for (int i = 0; i < 2; ++i) if (q.lane[i] > 0.01f) {
-        static const char* lens[2] = {"M 622 52 Q 584 100 604 156", "M 914 52 Q 952 100 932 156"};
+        static const char* lens[2] = {"M 620 58 Q 584 104 604 156", "M 916 58 Q 952 104 932 156"};
         const float a = q.lane[i] * breath(f.now, 1.5f, 0.55f) * in * (1 - 0.8f * std::max(q.brake, q.fcw));
         g.emit = 0.95f;
         g.stroke(g.path(lens[i]), g.lin(0, 52, 0, 156, {{0, op(pal::amber, 0)}, {0.35f, op(pal::amber, a)}, {0.75f, op(pal::amber, a)}, {1, op(pal::amber, 0)}}), g.light ? 4.6f : 2.6f);
@@ -266,7 +271,7 @@ void YarimAy::nav(Gfx& g, const CockpitFrame& f, const Scene& s) {
     const float brake = f.lit.brake;
     g.alpha = base_ * in * (1 - 0.88f * brake);
     NavLayout l;
-    l.x0 = CX - 176; l.x1 = CX + 176; l.y0 = 40; l.y1 = kDesignH; l.fadeX = 138; l.fadeY = 98;
+    l.x0 = CX - 176; l.x1 = CX + 176; l.y0 = 54; l.y1 = kDesignH; l.fadeX = 138; l.fadeY = 98;
     l.cam.cx = CX; l.cam.ey = 141; l.cam.hor = 6;
     const float far_ = smooth(12, 55, f.spd);
     l.cam.scale = lerp(4.9f, 4.1f, far_); l.cam.dist = lerp(56, 80, far_);
@@ -306,14 +311,13 @@ void YarimAy::nav(Gfx& g, const CockpitFrame& f, const Scene& s) {
         g.text(t, {t.size() > 2 ? 11.f : 13.5f, 700, true}, lx, ly, pal::white, CENTER);
     }
     if (wave) {
-        const int c = std::clamp(gs.code, 1, 4);
-        const bool rec = gs.vrec > 0;
-        const Col k = c == 1 || (c == 3 && rec) ? pal::green : c == 4 ? pal::red : pal::amber;
+        const int c = std::clamp(gs.code, 1, 6);
+        const Col k = c == 1 ? pal::green : c == 2 ? pal::amber : c < 5 ? pal::red : pal::white;
         const float x = lim ? lx + 18 : XS - 18;
         g.emit = 0.45f;
-        g.text(rec ? num(gs.vrec) + " km/h" : gs.sec >= 0 ? sfmt("%d %s", gs.sec, say("s")) : sfmt("%d m", gs.dist), {13.5f, 600, true}, x, 131, k);
+        g.text(gs.sec >= 0 ? sfmt("%d %s", gs.sec, say("s")) : sfmt("%d m", gs.dist), {13.5f, 600, true}, x, 131, k);
         g.emit = 0;
-        g.text(c == 1 ? say("green light") : c == 2 ? say("green ends") : c == 4 ? say("red light") : rec ? say("advised speed") : say("lift the gas"), kCap, x, 144.5f, op(k, 0.95f));
+        g.text(c == 1 ? say("green light") : c == 2 ? say("green ends") : c < 5 ? say("red light") : c == 5 ? say("light ahead") : say("barrier"), kCap, x, 144.5f, op(k, 0.95f));
     }
 
     // next turn
@@ -349,18 +353,15 @@ void YarimAy::nav(Gfx& g, const CockpitFrame& f, const Scene& s) {
         const float w = g.width(v, vf), t = w + 3 + g.width(u, uf);
         const bool soon = f.alert.appr != 0;
         g.emit = soon ? 0.4f : 0;
-        g.text(v, vf, XN - t / 2, 118, soon ? gold : pal::white);
+        g.text(v, vf, XN - t / 2, 114, soon ? gold : pal::white);
         g.emit = 0;
-        g.text(u, uf, XN - t / 2 + w + 3, 119.8f, soft_);
-        g.text(say("to the stop"), kCap, XN, 132.5f, soft_, CENTER);
+        g.text(u, uf, XN - t / 2 + w + 3, 115.8f, soft_);
+        g.text(say("to the stop"), kCap, XN, 128.5f, soft_, CENTER);
     }
     if (f.adas.on) {
         // brake assist mode (Alt+F8), who decides (Shift+F8) and distance (Ctrl+F8)
         const int m = std::clamp(f.adas.mode, 1, 3);
-        const std::string line = assistLine(f.adas);
-        Font lf = kCap;
-        lf.size *= std::min(1.f, 142 / std::max(1.f, g.width(line, lf)));     // long languages stay in their column
-        g.text(line, lf, XN, V2, op(soft_, m == 3 ? 0.7f : 1), CENTER);
+        assistText(g, f.adas, kCap, XN, V2, 6, 134, op(soft_, m == 3 ? 0.7f : 1));
     }
     else if (f.adasOff) g.text(say("Assistants off"), kCap, XN, V2, op(soft_, 0.7f), CENTER);
     warning(g, f);
@@ -380,7 +381,7 @@ void YarimAy::warning(Gfx& g, const CockpitFrame& f) {           // one line rig
     else if (q.asr > 0.02f) { v = say("ASR \u00b7 wheel spin"); a = q.asr; }
     if (v.empty()) return;
     g.emit = (0.30f + 0.35f * f.pulse) * a;
-    g.text(v, {13, 700, true}, CX, 54, op(mix(c, pal::white, 0.18f), (0.84f + 0.16f * f.pulse) * a), CENTER);
+    g.text(v, {13, 700, true}, CX, 65, op(mix(c, pal::white, 0.18f), (0.84f + 0.16f * f.pulse) * a), CENTER);
     g.emit = 0;
 }
 
@@ -456,7 +457,7 @@ void YarimAy::left(Gfx& g, const CockpitFrame& f, const Scene& s) {
             {&ic::fog, nullptr, L_FOG, pal::amber}, {&ic::bulb, nullptr, L_SALON, rgb(0xFFE3A8)}, {nullptr, "P", L_HB, pal::red}, {nullptr, "H", L_SB, pal::amber}, {&ic::right, nullptr, L_RIGHT, pal::green}};
         float x = 50;
         for (auto& i : row) {
-            const float on = f.lamp[i.l], y = inner(x) + 13.5f;
+            const float on = f.lamp[i.l], y = inner(x) + 11.5f;
             const Col c = mix(idle_, i.c, on);
             g.emit = 0.95f * on;
             if (i.i) g.icon(*i.i, x, y, 15.5f, c, 1.15f + 0.15f * on);
@@ -495,7 +496,7 @@ void YarimAy::right(Gfx& g, const CockpitFrame& f, const Scene& s) {
             }
         }
         const std::string t = !trip ? (d.dest.empty() ? say("No active trip") : d.dest) : d.done ? say("Trip complete") : n[cur]->name;
-        const float x = 1064, y = 101.5f, w = g.text(t, {19.5f, 600, true}, x, y, trip ? pal::white : soft_, LEFT, 196);
+        const float x = 1064, y = 109, w = g.text(t, {19.5f, 600, true}, x, y, trip ? pal::white : soft_, LEFT, 196);
         if (trip && d.total > 0) {                   // trip progress as a filling moon
             g.emit = 0.25f;
             phase(g, x + w + 15, y, 6.2f, d.done ? 1 : (float)d.passed / d.total);

@@ -6,6 +6,7 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
+#include "live_file.h"
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #include <windows.h>
@@ -23,6 +24,8 @@ struct LinkState {
     bool      glass    = false;  // Ctrl+F10: clear glass
     int       look     = 0;      // Shift+F10: 0 normal, 1 night, 2 compact
     int       style    = -1;     // Ctrl+Alt+F10: index in kStyles, -1 = not told yet
+    int       alert    = 0;      // warning while the cockpit is off: 0 none, 1 arc, 2 pill
+    double    alertY   = -1;     // its upper edge, part of the screen height, -1 = not told
     bool      shutdown = false;
     ULONGLONG lastHbMs = 0;
     bool      record   = false;  // Ctrl+Shift+F10
@@ -79,6 +82,7 @@ private:
     std::thread th_;
     std::string text_, state_;
     std::wstring stateFile_;
+    LiveFile live_;
     bool bg_ = false;
 };
 extern Log g_log;

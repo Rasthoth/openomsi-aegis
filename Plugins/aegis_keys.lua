@@ -1,5 +1,6 @@
 -- aegis_keys.lua - shortcut list card, display only. the keys are changed in aegis_settings.lua
 -- SPDX-License-Identifier: GPL-3.0-or-later
+-- Copyright (C) 2026 Rasthoth
 -- key: Alt+H opens/closes it (ignored while typing), never takes focus
 -- the list comes from the plugins themselves, so it always shows the keys that really work
 -- permission: ui
@@ -9,13 +10,13 @@ local I18N = { cur = "en", list = { "en", "tr", "de", "pl", "cs", "hu", "fr", "r
   dec = { en = ".", tr = ",", de = ",", pl = ",", cs = ",", hu = ",", fr = ",", ru = "," },
   game = { ENG = "en", TUR = "tr", DEU = "de", GER = "de", POL = "pl", CZE = "cs", CES = "cs", HUN = "hu", FRA = "fr", FRE = "fr", RUS = "ru" },
   t = {
-    tr = { ["Shortcuts"] = "Kısayollar", ["Only in the Cobra 2024"] = "Araca özel (Cobra 2024)", ["Close with %s"] = "%s ile kapat", ["Can be dragged"] = "Sürüklenebilir", ["Cockpit and dispatch radio"] = "Kokpit ve telsiz", ["Driver assistants"] = "Sürüş asistanları", ["Climate control"] = "İklimlendirme", ["Radio and music"] = "Radyo ve müzik", ["Windscreen defroster"] = "Ön cam buğu çözücü", ["Driver window heating"] = "Şoför camı ısıtması", ["This list of shortcuts"] = "Bu kısayol listesi" },
-    de = { ["Shortcuts"] = "Tastenkürzel", ["Only in the Cobra 2024"] = "Nur im Cobra 2024", ["Close with %s"] = "Schließen mit %s", ["Can be dragged"] = "Verschiebbar", ["Cockpit and dispatch radio"] = "Cockpit und Funk", ["Driver assistants"] = "Fahrassistenten", ["Climate control"] = "Klimatisierung", ["Radio and music"] = "Radio und Musik", ["Windscreen defroster"] = "Frontscheibenheizung", ["Driver window heating"] = "Fahrerfensterheizung", ["This list of shortcuts"] = "Diese Liste der Tasten" },
-    pl = { ["Shortcuts"] = "Skróty", ["Only in the Cobra 2024"] = "Tylko w Cobra 2024", ["Close with %s"] = "Zamknij: %s", ["Can be dragged"] = "Można przesuwać", ["Cockpit and dispatch radio"] = "Kokpit i radiotelefon", ["Driver assistants"] = "Asystenci jazdy", ["Climate control"] = "Klimatyzacja", ["Radio and music"] = "Radio i muzyka", ["Windscreen defroster"] = "Nawiew szyby przedniej", ["Driver window heating"] = "Ogrzewanie szyby kierowcy", ["This list of shortcuts"] = "Ta lista skrótów" },
-    cs = { ["Shortcuts"] = "Zkratky", ["Only in the Cobra 2024"] = "Jen ve voze Cobra 2024", ["Close with %s"] = "Zavřít: %s", ["Can be dragged"] = "Lze přesunout", ["Cockpit and dispatch radio"] = "Kokpit a vysílačka", ["Driver assistants"] = "Asistenti řízení", ["Climate control"] = "Klimatizace", ["Radio and music"] = "Rádio a hudba", ["Windscreen defroster"] = "Odmrazování čelního skla", ["Driver window heating"] = "Vyhřívání okna řidiče", ["This list of shortcuts"] = "Tento seznam zkratek" },
-    hu = { ["Shortcuts"] = "Gyorsbillentyűk", ["Only in the Cobra 2024"] = "Csak a Cobra 2024-ben", ["Close with %s"] = "Bezárás: %s", ["Can be dragged"] = "Húzható", ["Cockpit and dispatch radio"] = "Műszerfal és rádió", ["Driver assistants"] = "Vezetéstámogatók", ["Climate control"] = "Klímavezérlés", ["Radio and music"] = "Rádió és zene", ["Windscreen defroster"] = "Szélvédő páramentesítő", ["Driver window heating"] = "Vezetőablak fűtés", ["This list of shortcuts"] = "Ez a billentyűlista" },
-    fr = { ["Shortcuts"] = "Raccourcis", ["Only in the Cobra 2024"] = "Seulement dans la Cobra 2024", ["Close with %s"] = "Fermer : %s", ["Can be dragged"] = "Déplaçable", ["Cockpit and dispatch radio"] = "Cockpit et radio", ["Driver assistants"] = "Aides à la conduite", ["Climate control"] = "Climatisation", ["Radio and music"] = "Radio et musique", ["Windscreen defroster"] = "Dégivrage du pare-brise", ["Driver window heating"] = "Chauffage vitre conducteur", ["This list of shortcuts"] = "Cette liste de raccourcis" },
-    ru = { ["Shortcuts"] = "Клавиши", ["Only in the Cobra 2024"] = "Только в Cobra 2024", ["Close with %s"] = "Закрыть: %s", ["Can be dragged"] = "Можно перетащить", ["Cockpit and dispatch radio"] = "Кокпит и рация", ["Driver assistants"] = "Помощники водителя", ["Climate control"] = "Климат-контроль", ["Radio and music"] = "Радио и музыка", ["Windscreen defroster"] = "Обогрев лобового стекла", ["Driver window heating"] = "Обогрев окна водителя", ["This list of shortcuts"] = "Этот список клавиш" },
+    tr = { ["Shortcuts"] = "Kısayollar", ["Only in the Cobra 2024"] = "Araca özel (Cobra 2024)", ["%d more have no key, see the settings menu"] = "%d işlevin tuşu yok, ayar menüsünden verebilirsin", ["Close with %s"] = "%s ile kapat", ["Can be dragged"] = "Sürüklenebilir", ["Cockpit and dispatch radio"] = "Kokpit ve telsiz", ["Driver assistants"] = "Sürüş asistanları", ["Climate control"] = "İklimlendirme", ["Radio and music"] = "Radyo ve müzik", ["Warning sounds"] = "Uyarı sesleri", ["Windscreen defroster"] = "Ön cam buğu çözücü", ["Driver window heating"] = "Şoför camı ısıtması", ["This list of shortcuts"] = "Bu kısayol listesi" },
+    de = { ["Shortcuts"] = "Tastenkürzel", ["Only in the Cobra 2024"] = "Nur im Cobra 2024", ["%d more have no key, see the settings menu"] = "%d weitere ohne Taste, siehe Einstellungsmenü", ["Close with %s"] = "Schließen mit %s", ["Can be dragged"] = "Verschiebbar", ["Cockpit and dispatch radio"] = "Cockpit und Funk", ["Driver assistants"] = "Fahrassistenten", ["Climate control"] = "Klimatisierung", ["Radio and music"] = "Radio und Musik", ["Warning sounds"] = "Warntöne", ["Windscreen defroster"] = "Frontscheibenheizung", ["Driver window heating"] = "Fahrerfensterheizung", ["This list of shortcuts"] = "Diese Liste der Tasten" },
+    pl = { ["Shortcuts"] = "Skróty", ["Only in the Cobra 2024"] = "Tylko w Cobra 2024", ["%d more have no key, see the settings menu"] = "%d kolejnych bez klawisza, zob. menu ustawień", ["Close with %s"] = "Zamknij: %s", ["Can be dragged"] = "Można przesuwać", ["Cockpit and dispatch radio"] = "Kokpit i radiotelefon", ["Driver assistants"] = "Asystenci jazdy", ["Climate control"] = "Klimatyzacja", ["Radio and music"] = "Radio i muzyka", ["Warning sounds"] = "Dźwięki ostrzeżeń", ["Windscreen defroster"] = "Nawiew szyby przedniej", ["Driver window heating"] = "Ogrzewanie szyby kierowcy", ["This list of shortcuts"] = "Ta lista skrótów" },
+    cs = { ["Shortcuts"] = "Zkratky", ["Only in the Cobra 2024"] = "Jen ve voze Cobra 2024", ["%d more have no key, see the settings menu"] = "%d dalších bez klávesy, viz menu nastavení", ["Close with %s"] = "Zavřít: %s", ["Can be dragged"] = "Lze přesunout", ["Cockpit and dispatch radio"] = "Kokpit a vysílačka", ["Driver assistants"] = "Asistenti řízení", ["Climate control"] = "Klimatizace", ["Radio and music"] = "Rádio a hudba", ["Warning sounds"] = "Varovné zvuky", ["Windscreen defroster"] = "Odmrazování čelního skla", ["Driver window heating"] = "Vyhřívání okna řidiče", ["This list of shortcuts"] = "Tento seznam zkratek" },
+    hu = { ["Shortcuts"] = "Gyorsbillentyűk", ["Only in the Cobra 2024"] = "Csak a Cobra 2024-ben", ["%d more have no key, see the settings menu"] = "További %d billentyű nélkül, lásd a beállítómenüt", ["Close with %s"] = "Bezárás: %s", ["Can be dragged"] = "Húzható", ["Cockpit and dispatch radio"] = "Műszerfal és rádió", ["Driver assistants"] = "Vezetéstámogatók", ["Climate control"] = "Klímavezérlés", ["Radio and music"] = "Rádió és zene", ["Warning sounds"] = "Figyelmeztető hangok", ["Windscreen defroster"] = "Szélvédő páramentesítő", ["Driver window heating"] = "Vezetőablak fűtés", ["This list of shortcuts"] = "Ez a billentyűlista" },
+    fr = { ["Shortcuts"] = "Raccourcis", ["Only in the Cobra 2024"] = "Seulement dans la Cobra 2024", ["%d more have no key, see the settings menu"] = "%d autres sans touche, voir le menu des réglages", ["Close with %s"] = "Fermer : %s", ["Can be dragged"] = "Déplaçable", ["Cockpit and dispatch radio"] = "Cockpit et radio", ["Driver assistants"] = "Aides à la conduite", ["Climate control"] = "Climatisation", ["Radio and music"] = "Radio et musique", ["Warning sounds"] = "Sons d'alerte", ["Windscreen defroster"] = "Dégivrage du pare-brise", ["Driver window heating"] = "Chauffage vitre conducteur", ["This list of shortcuts"] = "Cette liste de raccourcis" },
+    ru = { ["Shortcuts"] = "Клавиши", ["Only in the Cobra 2024"] = "Только в Cobra 2024", ["%d more have no key, see the settings menu"] = "Ещё %d без клавиши, см. меню настроек", ["Close with %s"] = "Закрыть: %s", ["Can be dragged"] = "Можно перетащить", ["Cockpit and dispatch radio"] = "Кокпит и рация", ["Driver assistants"] = "Помощники водителя", ["Climate control"] = "Климат-контроль", ["Radio and music"] = "Радио и музыка", ["Warning sounds"] = "Звуки предупреждений", ["Windscreen defroster"] = "Обогрев лобового стекла", ["Driver window heating"] = "Обогрев окна водителя", ["This list of shortcuts"] = "Этот список клавиш" },
   } }
 -- text in the current language, extra values go into it like string.format
 local function T(key, ...)
@@ -97,7 +98,7 @@ function HK.hook(a)
     pcall(omsi.warn, "[aegis] hotkey failed (" .. a.key .. "): " .. tostring(hid))
   end
 end
--- new action: id for the settings file, group (1 cockpit, 2 assistants, 3 climate, 4 music), default key, text, function
+-- new action: id for the settings file, group (1 cockpit, 2 assistants, 3 climate, 4 music, 5 warning sounds), default key, text, function
 function HK.add(id, group, key, text, fn)
   local a = { id = id, group = group, key = key, def = key, text = text, fn = fn }
   HK.list[#HK.list + 1] = a
@@ -173,6 +174,7 @@ local GROUPS = {
   { title = --[[T]] "Driver assistants",          accent = CFG.COL_AMBER },
   { title = --[[T]] "Climate control",            accent = CFG.COL_GREEN },
   { title = --[[T]] "Radio and music",            accent = CFG.COL_BLUE },
+  { title = --[[T]] "Warning sounds",             accent = CFG.COL_AMBER },
 }
 
 -- keys of the plugin that comes with the Cobra 2024, only shown when it is loaded
@@ -276,8 +278,12 @@ local function build_spec()
   end
 
   children[#children + 1] = { type = "divider", color = CFG.COL_DIV }
+  local free = 0                                         -- actions without a key only get one line at the end
   for g = 1, #GROUPS do
-    local rows = rows_of(g)
+    local rows = {}
+    for _, a in ipairs(rows_of(g)) do
+      if a.key == "" then free = free + 1 else rows[#rows + 1] = a end
+    end
     if #rows > 0 then title(T(GROUPS[g].title), GROUPS[g].accent) end
     for r = 1, #rows do row(HK.label(rows[r].key), tostring(rows[r].text)) end
   end
@@ -287,6 +293,9 @@ local function build_spec()
   end
 
   children[#children + 1] = { type = "divider", color = CFG.COL_DIV }
+  if free > 0 then
+    children[#children + 1] = { type = "text", text = T("%d more have no key, see the settings menu", free), size = 10, weight = "regular", color = CFG.COL_MUTED }
+  end
   children[#children + 1] = {
     type = "row", align = "between", gap = 6,
     children = {

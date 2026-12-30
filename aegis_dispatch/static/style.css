@@ -642,6 +642,22 @@ html, body {
   border-color: var(--accent);
 }
 
+.mini-red {
+  color: #ff8f8f;
+  border-color: #6b2f36;
+}
+
+.mini-red:hover {
+  background: #7a2630;
+  border-color: #e04848;
+  color: #fff;
+}
+
+.insp-note {
+  grid-column: 1 / -1;
+  color: #ffb45e;
+}
+
 .insp-body {
   padding: 8px 9px;
   font-size: 11px;

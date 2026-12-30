@@ -223,6 +223,7 @@ void CockpitModel::adas(const Telemetry& t, const ModelInput& in, double dt) {
         go(f_.lit.lane[i], a.ldw == 3 + i, 0.05, 0.30);
     }
     const int w = a.act == 3 ? 4 : a.lvl >= 2 ? (a.act ? 3 : 2) : a.lvl == 1 ? 1 : 0;
+    if (w) f_.warnDir = f_.lit.fcw + f_.lit.brake < 0.05f ? (float)a.dir : follow(f_.warnDir, a.dir, dt, 0.12);   // new: starts at the right place
     go(f_.lit.fcw, w == 1); go(f_.lit.brake, w >= 2, 0.03, 0.30); go(f_.lit.asr, a.asr, 0.05, 0.30);
     if (w) { f_.warn = w; f_.warnKind = a.kind; f_.ttc = std::isnan(a.ttc) ? 0 : (float)a.ttc; }
 }

@@ -1,10 +1,12 @@
 -- aegis_cockpit.lua - controls the native cockpit overlay (process, vehicle profile, api probe)
 -- SPDX-License-Identifier: GPL-3.0-or-later
+-- Copyright (C) 2026 Rasthoth
 -- process: aegis_cockpit.data/aegis_cockpit.exe, source is in openOMSI/aegis_cockpit
 -- udp: 127.0.0.1:19870 or the next free port {"v":1,"src":"ctl","seq":n,"t":"hb|pause|resume|shutdown|world|trip"}
 -- probe: aegis_cockpit.data/phase1_probe.log, written on change, max 1 Hz per topic
 -- map: we send the active map, date, tile size and trip, the exe reads the files itself
 -- profile: from profiles.json at once, the exe then rereads the bus files and updates it
+-- navigation: aegis_navi.lua tells us when it is on, the exe then draws it instead of the cockpit
 -- keys: F10 cockpit on/off, Ctrl+F10 glass, Shift+F10 normal/night/compact, Ctrl+Shift+F10 record udp
 -- when the exe is ready the other plugins get a "cockpit" message every second and hide their old ui
 -- if the exe dies or freezes they come back by themselves within 3 s
@@ -22,13 +24,13 @@ local I18N = { cur = "en", list = { "en", "tr", "de", "pl", "cs", "hu", "fr", "r
   dec = { en = ".", tr = ",", de = ",", pl = ",", cs = ",", hu = ",", fr = ",", ru = "," },
   game = { ENG = "en", TUR = "tr", DEU = "de", GER = "de", POL = "pl", CZE = "cs", CES = "cs", HUN = "hu", FRA = "fr", FRE = "fr", RUS = "ru" },
   t = {
-    tr = { ["New version on GitHub: %s"] = "GitHub'da yeni sürüm var: %s", ["Cockpit"] = "Kokpit", ["Glass: clear"] = "Cam: Şeffaf", ["Glass: smoked"] = "Cam: Füme", ["Look: standard"] = "Görünüm: Standart", ["Look: night"] = "Görünüm: Gece", ["Look: compact"] = "Görünüm: Kompakt", ["Style: %s"] = "Stil: %s", ["Data recording started"] = "Veri kaydı başladı", ["Data recording finished"] = "Veri kaydı tamamlandı", ["Dome"] = "Kubbe", ["Crescent"] = "Yarım Ay", ["Cockpit on / off"] = "Kokpiti aç / kapat", ["Glass: smoked → clear"] = "Cam: Füme → Şeffaf", ["Look: standard → night → compact"] = "Görünüm: Standart → Gece → Kompakt", ["Style: Dome → Crescent"] = "Stil: Kubbe → Yarım Ay", ["Start / stop data recording"] = "Veri kaydını başlat / bitir" },
-    de = { ["New version on GitHub: %s"] = "Neue Version auf GitHub: %s", ["Glass: clear"] = "Glas: klar", ["Glass: smoked"] = "Glas: getönt", ["Look: standard"] = "Ansicht: Standard", ["Look: night"] = "Ansicht: Nacht", ["Look: compact"] = "Ansicht: Kompakt", ["Style: %s"] = "Stil: %s", ["Data recording started"] = "Datenaufzeichnung gestartet", ["Data recording finished"] = "Datenaufzeichnung beendet", ["Dome"] = "Kuppel", ["Crescent"] = "Halbmond", ["Cockpit on / off"] = "Cockpit ein / aus", ["Glass: smoked → clear"] = "Glas: getönt → klar", ["Look: standard → night → compact"] = "Ansicht: Standard → Nacht → Kompakt", ["Style: Dome → Crescent"] = "Stil: Kuppel → Halbmond", ["Start / stop data recording"] = "Datenaufzeichnung Start / Stopp" },
-    pl = { ["New version on GitHub: %s"] = "Nowa wersja na GitHubie: %s", ["Cockpit"] = "Kokpit", ["Glass: clear"] = "Szkło: przezroczyste", ["Glass: smoked"] = "Szkło: przyciemnione", ["Look: standard"] = "Widok: standardowy", ["Look: night"] = "Widok: nocny", ["Look: compact"] = "Widok: kompaktowy", ["Style: %s"] = "Styl: %s", ["Data recording started"] = "Zapis danych rozpoczęty", ["Data recording finished"] = "Zapis danych zakończony", ["Dome"] = "Kopuła", ["Crescent"] = "Półksiężyc", ["Cockpit on / off"] = "Kokpit wł. / wył.", ["Glass: smoked → clear"] = "Szkło: przyciemnione → przezroczyste", ["Look: standard → night → compact"] = "Widok: standardowy → nocny → kompaktowy", ["Style: Dome → Crescent"] = "Styl: Kopuła → Półksiężyc", ["Start / stop data recording"] = "Zapis danych start / stop" },
-    cs = { ["New version on GitHub: %s"] = "Nová verze na GitHubu: %s", ["Cockpit"] = "Kokpit", ["Glass: clear"] = "Sklo: čiré", ["Glass: smoked"] = "Sklo: kouřové", ["Look: standard"] = "Vzhled: standardní", ["Look: night"] = "Vzhled: noční", ["Look: compact"] = "Vzhled: kompaktní", ["Style: %s"] = "Styl: %s", ["Data recording started"] = "Záznam dat spuštěn", ["Data recording finished"] = "Záznam dat ukončen", ["Dome"] = "Kopule", ["Crescent"] = "Půlměsíc", ["Cockpit on / off"] = "Kokpit zap. / vyp.", ["Glass: smoked → clear"] = "Sklo: kouřové → čiré", ["Look: standard → night → compact"] = "Vzhled: standardní → noční → kompaktní", ["Style: Dome → Crescent"] = "Styl: Kopule → Půlměsíc", ["Start / stop data recording"] = "Záznam dat start / stop" },
-    hu = { ["New version on GitHub: %s"] = "Új verzió a GitHubon: %s", ["Cockpit"] = "Műszerfal", ["Glass: clear"] = "Üveg: átlátszó", ["Glass: smoked"] = "Üveg: füstös", ["Look: standard"] = "Nézet: normál", ["Look: night"] = "Nézet: éjszakai", ["Look: compact"] = "Nézet: kompakt", ["Style: %s"] = "Stílus: %s", ["Data recording started"] = "Adatrögzítés elindult", ["Data recording finished"] = "Adatrögzítés kész", ["Dome"] = "Kupola", ["Crescent"] = "Félhold", ["Cockpit on / off"] = "Műszerfal be / ki", ["Glass: smoked → clear"] = "Üveg: füstös → átlátszó", ["Look: standard → night → compact"] = "Nézet: normál → éjszakai → kompakt", ["Style: Dome → Crescent"] = "Stílus: Kupola → Félhold", ["Start / stop data recording"] = "Adatrögzítés indítás / leállítás" },
-    fr = { ["New version on GitHub: %s"] = "Nouvelle version sur GitHub : %s", ["Glass: clear"] = "Verre : clair", ["Glass: smoked"] = "Verre : fumé", ["Look: standard"] = "Affichage : standard", ["Look: night"] = "Affichage : nuit", ["Look: compact"] = "Affichage : compact", ["Style: %s"] = "Style : %s", ["Data recording started"] = "Enregistrement démarré", ["Data recording finished"] = "Enregistrement terminé", ["Dome"] = "Dôme", ["Crescent"] = "Croissant", ["Cockpit on / off"] = "Cockpit marche / arrêt", ["Glass: smoked → clear"] = "Verre : fumé → clair", ["Look: standard → night → compact"] = "Affichage : standard → nuit → compact", ["Style: Dome → Crescent"] = "Style : Dôme → Croissant", ["Start / stop data recording"] = "Enregistrement marche / arrêt" },
-    ru = { ["New version on GitHub: %s"] = "Новая версия на GitHub: %s", ["Cockpit"] = "Кокпит", ["Glass: clear"] = "Стекло: прозрачное", ["Glass: smoked"] = "Стекло: тёмное", ["Look: standard"] = "Вид: стандартный", ["Look: night"] = "Вид: ночной", ["Look: compact"] = "Вид: компактный", ["Style: %s"] = "Стиль: %s", ["Data recording started"] = "Запись данных начата", ["Data recording finished"] = "Запись данных завершена", ["Dome"] = "Купол", ["Crescent"] = "Полумесяц", ["Cockpit on / off"] = "Кокпит вкл. / выкл.", ["Glass: smoked → clear"] = "Стекло: тёмное → прозрачное", ["Look: standard → night → compact"] = "Вид: стандартный → ночной → компактный", ["Style: Dome → Crescent"] = "Стиль: Купол → Полумесяц", ["Start / stop data recording"] = "Запись данных старт / стоп" },
+    tr = { ["New version on GitHub: %s"] = "GitHub'da yeni sürüm var: %s", ["Cockpit"] = "Kokpit", ["Glass: clear"] = "Cam: Şeffaf", ["Glass: smoked"] = "Cam: Füme", ["Look: standard"] = "Görünüm: Standart", ["Look: night"] = "Görünüm: Gece", ["Look: compact"] = "Görünüm: Kompakt", ["Style: %s"] = "Stil: %s", ["Warning without cockpit: %s"] = "Kokpit kapalıyken uyarı: %s", ["Warning without cockpit"] = "Kokpit kapalıyken uyarı", ["Data recording started"] = "Veri kaydı başladı", ["Data recording finished"] = "Veri kaydı tamamlandı", ["Dome"] = "Kubbe", ["Crescent"] = "Yarım Ay", ["Arc"] = "Yay", ["Pill"] = "Hap", ["Off"] = "Kapalı", ["Cockpit on / off"] = "Kokpiti aç / kapat", ["Glass: smoked → clear"] = "Cam: Füme → Şeffaf", ["Look: standard → night → compact"] = "Görünüm: Standart → Gece → Kompakt", ["Style: Dome → Crescent"] = "Stil: Kubbe → Yarım Ay", ["Warning without cockpit: arc → pill → off"] = "Kokpit kapalıyken uyarı: Yay → Hap → Kapalı", ["Start / stop data recording"] = "Veri kaydını başlat / bitir" },
+    de = { ["New version on GitHub: %s"] = "Neue Version auf GitHub: %s", ["Glass: clear"] = "Glas: klar", ["Glass: smoked"] = "Glas: getönt", ["Look: standard"] = "Ansicht: Standard", ["Look: night"] = "Ansicht: Nacht", ["Look: compact"] = "Ansicht: Kompakt", ["Style: %s"] = "Stil: %s", ["Warning without cockpit: %s"] = "Warnung ohne Cockpit: %s", ["Warning without cockpit"] = "Warnung ohne Cockpit", ["Data recording started"] = "Datenaufzeichnung gestartet", ["Data recording finished"] = "Datenaufzeichnung beendet", ["Dome"] = "Kuppel", ["Crescent"] = "Halbmond", ["Arc"] = "Bogen", ["Pill"] = "Leiste", ["Off"] = "Aus", ["Cockpit on / off"] = "Cockpit ein / aus", ["Glass: smoked → clear"] = "Glas: getönt → klar", ["Look: standard → night → compact"] = "Ansicht: Standard → Nacht → Kompakt", ["Style: Dome → Crescent"] = "Stil: Kuppel → Halbmond", ["Warning without cockpit: arc → pill → off"] = "Warnung ohne Cockpit: Bogen → Leiste → aus", ["Start / stop data recording"] = "Datenaufzeichnung Start / Stopp" },
+    pl = { ["New version on GitHub: %s"] = "Nowa wersja na GitHubie: %s", ["Cockpit"] = "Kokpit", ["Glass: clear"] = "Szkło: przezroczyste", ["Glass: smoked"] = "Szkło: przyciemnione", ["Look: standard"] = "Widok: standardowy", ["Look: night"] = "Widok: nocny", ["Look: compact"] = "Widok: kompaktowy", ["Style: %s"] = "Styl: %s", ["Warning without cockpit: %s"] = "Ostrzeżenie bez kokpitu: %s", ["Warning without cockpit"] = "Ostrzeżenie bez kokpitu", ["Data recording started"] = "Zapis danych rozpoczęty", ["Data recording finished"] = "Zapis danych zakończony", ["Dome"] = "Kopuła", ["Crescent"] = "Półksiężyc", ["Arc"] = "Łuk", ["Pill"] = "Pasek", ["Off"] = "Wył.", ["Cockpit on / off"] = "Kokpit wł. / wył.", ["Glass: smoked → clear"] = "Szkło: przyciemnione → przezroczyste", ["Look: standard → night → compact"] = "Widok: standardowy → nocny → kompaktowy", ["Style: Dome → Crescent"] = "Styl: Kopuła → Półksiężyc", ["Warning without cockpit: arc → pill → off"] = "Ostrzeżenie bez kokpitu: łuk → pasek → wył.", ["Start / stop data recording"] = "Zapis danych start / stop" },
+    cs = { ["New version on GitHub: %s"] = "Nová verze na GitHubu: %s", ["Cockpit"] = "Kokpit", ["Glass: clear"] = "Sklo: čiré", ["Glass: smoked"] = "Sklo: kouřové", ["Look: standard"] = "Vzhled: standardní", ["Look: night"] = "Vzhled: noční", ["Look: compact"] = "Vzhled: kompaktní", ["Style: %s"] = "Styl: %s", ["Warning without cockpit: %s"] = "Varování bez kokpitu: %s", ["Warning without cockpit"] = "Varování bez kokpitu", ["Data recording started"] = "Záznam dat spuštěn", ["Data recording finished"] = "Záznam dat ukončen", ["Dome"] = "Kopule", ["Crescent"] = "Půlměsíc", ["Arc"] = "Oblouk", ["Pill"] = "Lišta", ["Off"] = "Vypnuto", ["Cockpit on / off"] = "Kokpit zap. / vyp.", ["Glass: smoked → clear"] = "Sklo: kouřové → čiré", ["Look: standard → night → compact"] = "Vzhled: standardní → noční → kompaktní", ["Style: Dome → Crescent"] = "Styl: Kopule → Půlměsíc", ["Warning without cockpit: arc → pill → off"] = "Varování bez kokpitu: oblouk → lišta → vyp.", ["Start / stop data recording"] = "Záznam dat start / stop" },
+    hu = { ["New version on GitHub: %s"] = "Új verzió a GitHubon: %s", ["Cockpit"] = "Műszerfal", ["Glass: clear"] = "Üveg: átlátszó", ["Glass: smoked"] = "Üveg: füstös", ["Look: standard"] = "Nézet: normál", ["Look: night"] = "Nézet: éjszakai", ["Look: compact"] = "Nézet: kompakt", ["Style: %s"] = "Stílus: %s", ["Warning without cockpit: %s"] = "Jelzés kokpit nélkül: %s", ["Warning without cockpit"] = "Jelzés kokpit nélkül", ["Data recording started"] = "Adatrögzítés elindult", ["Data recording finished"] = "Adatrögzítés kész", ["Dome"] = "Kupola", ["Crescent"] = "Félhold", ["Arc"] = "Ív", ["Pill"] = "Sáv", ["Off"] = "Ki", ["Cockpit on / off"] = "Műszerfal be / ki", ["Glass: smoked → clear"] = "Üveg: füstös → átlátszó", ["Look: standard → night → compact"] = "Nézet: normál → éjszakai → kompakt", ["Style: Dome → Crescent"] = "Stílus: Kupola → Félhold", ["Warning without cockpit: arc → pill → off"] = "Jelzés kokpit nélkül: ív → sáv → ki", ["Start / stop data recording"] = "Adatrögzítés indítás / leállítás" },
+    fr = { ["New version on GitHub: %s"] = "Nouvelle version sur GitHub : %s", ["Glass: clear"] = "Verre : clair", ["Glass: smoked"] = "Verre : fumé", ["Look: standard"] = "Affichage : standard", ["Look: night"] = "Affichage : nuit", ["Look: compact"] = "Affichage : compact", ["Style: %s"] = "Style : %s", ["Warning without cockpit: %s"] = "Alerte sans cockpit : %s", ["Warning without cockpit"] = "Alerte sans cockpit", ["Data recording started"] = "Enregistrement démarré", ["Data recording finished"] = "Enregistrement terminé", ["Dome"] = "Dôme", ["Crescent"] = "Croissant", ["Pill"] = "Bandeau", ["Off"] = "Éteint", ["Cockpit on / off"] = "Cockpit marche / arrêt", ["Glass: smoked → clear"] = "Verre : fumé → clair", ["Look: standard → night → compact"] = "Affichage : standard → nuit → compact", ["Style: Dome → Crescent"] = "Style : Dôme → Croissant", ["Warning without cockpit: arc → pill → off"] = "Alerte sans cockpit : arc → bandeau → coupé", ["Start / stop data recording"] = "Enregistrement marche / arrêt" },
+    ru = { ["New version on GitHub: %s"] = "Новая версия на GitHub: %s", ["Cockpit"] = "Кокпит", ["Glass: clear"] = "Стекло: прозрачное", ["Glass: smoked"] = "Стекло: тёмное", ["Look: standard"] = "Вид: стандартный", ["Look: night"] = "Вид: ночной", ["Look: compact"] = "Вид: компактный", ["Style: %s"] = "Стиль: %s", ["Warning without cockpit: %s"] = "Сигнал без кокпита: %s", ["Warning without cockpit"] = "Сигнал без кокпита", ["Data recording started"] = "Запись данных начата", ["Data recording finished"] = "Запись данных завершена", ["Dome"] = "Купол", ["Crescent"] = "Полумесяц", ["Arc"] = "Дуга", ["Pill"] = "Плашка", ["Off"] = "Выкл.", ["Cockpit on / off"] = "Кокпит вкл. / выкл.", ["Glass: smoked → clear"] = "Стекло: тёмное → прозрачное", ["Look: standard → night → compact"] = "Вид: стандартный → ночной → компактный", ["Style: Dome → Crescent"] = "Стиль: Купол → Полумесяц", ["Warning without cockpit: arc → pill → off"] = "Сигнал без кокпита: дуга → плашка → выкл.", ["Start / stop data recording"] = "Запись данных старт / стоп" },
   } }
 -- text in the current language, extra values go into it like string.format
 local function T(key, ...)
@@ -110,7 +112,7 @@ function HK.hook(a)
     pcall(omsi.warn, "[aegis] hotkey failed (" .. a.key .. "): " .. tostring(hid))
   end
 end
--- new action: id for the settings file, group (1 cockpit, 2 assistants, 3 climate, 4 music), default key, text, function
+-- new action: id for the settings file, group (1 cockpit, 2 assistants, 3 climate, 4 music, 5 warning sounds), default key, text, function
 function HK.add(id, group, key, text, fn)
   local a = { id = id, group = group, key = key, def = key, text = text, fn = fn }
   HK.list[#HK.list + 1] = a
@@ -158,7 +160,7 @@ local CFG = {
   PROBE        = "phase1_probe.log",
   PROBE_OLD    = "phase1_probe.old.log",
   PROFILES     = "profiles.json",
-  PROFILE_TO   = { "motor_hud", "aegis_adas", "aegis_adas1", "aegis_adas2" },
+  PROFILE_TO   = { "motor_hud", "aegis_adas", "aegis_adas1", "aegis_adas2", "aegis_ibis", "aegis_kerb" },
   PROFILE_S    = 5.0,       -- repeat interval, so a reloaded plugin gets it too
   HIDE_TO      = { "motor_hud", "aegis_adas", "aegis_ibis", "aegis_dispatch", "aegis_adas2" },
   WORLD_S      = 5.0,       -- sent on change and also every this many seconds
@@ -173,7 +175,10 @@ local CFG = {
   KEY_LOOK     = "Shift+F10",
   KEY_STYLE    = "Ctrl+Alt+F10",
   STYLES       = { --[[T]] "Dome", --[[T]] "Crescent" },   -- same order as kStyles in the exe
-  UI_FILE      = "gorunum.txt",   -- "<glass> <look> <style>", kept between sessions
+  UI_FILE      = "gorunum.txt",   -- "<glass> <look> <style> <alert>", kept between sessions
+  ALERTS       = { --[[T]] "Arc", --[[T]] "Pill", --[[T]] "Off" },   -- warning of the assistants while the cockpit is off
+  KEY_ALERT    = "Ctrl+Alt+F8",
+  ALERT_Y      = 0.09,            -- its upper edge, part of the screen height
   KEY_REC      = "Ctrl+Shift+F10",
   DT_HB        = 0.2,       -- 5 Hz
   RETRY_S      = 4.0,
@@ -185,7 +190,7 @@ local CFG = {
 local ST = {
   running = false, ready = false, state_ts = nil, state_old = 0, silent = nil,
   seq = 0, handle = nil, starts = 0, next_try = 0, last_proc = "",
-  show = true, glass = false, look = 0, style = 0, rec = false, stopped = false, data_dir = "",
+  show = true, glass = false, look = 0, style = 0, alert = 1, rec = false, stopped = false, data_dir = "",
   frames = 0, fps_t = nil, gfps = 0,
   tick = 0, lines = 0, buf = {}, last = {}, errs = 0,
   ab_n = 0, ab_sum = 0,
@@ -323,8 +328,8 @@ end
 -- tell the exe we are alive
 local function heartbeat()
   if ST.stopped then return end
-  send("hb", str_fmt(',"show":%d,"glass":%d,"look":%d,"style":%d,"rec":%d,"gfps":%.1f,"lang":"%s","veh":"%s"', ST.show and 1 or 0,
-    ST.glass and 1 or 0, ST.look, ST.style, ST.rec and 1 or 0, ST.gfps, I18N.cur, esc(ST.veh_name or "")))
+  send("hb", str_fmt(',"show":%d,"glass":%d,"look":%d,"style":%d,"alert":%d,"alert_y":%.3f,"rec":%d,"gfps":%.1f,"lang":"%s","veh":"%s"', ST.show and 1 or 0,
+    ST.glass and 1 or 0, ST.look, ST.style, ST.alert % 3, CFG.ALERT_Y, ST.rec and 1 or 0, ST.gfps, I18N.cur, esc(ST.veh_name or "")))
 end
 
 -- active map, game date, tile size, current bus file
@@ -346,6 +351,20 @@ local function send_world()
   send("world", body)
 end
 
+-- the trip we drive. a program can start one trip out of a tour, then trip 1 of 1 is not the first one in the tour,
+-- so the name counts and the number only decides between trips with the same name
+local function active_trip(d, trips)
+  local name, best = tostring(d.trip_name or ""), nil
+  for i = 1, type(trips) == "table" and #trips or 0 do
+    local p = trips[i]
+    if name == "" or tostring(p.name or "") == name then
+      if p.number == d.trip then return p end
+      best = best or name ~= "" and p or nil
+    end
+  end
+  return best
+end
+
 -- active trip: name, track file, stops
 local function send_trip()
   if not ST.running then return end
@@ -358,17 +377,13 @@ local function send_trip()
     if type(d) == "table" then
       name = tostring(d.trip_name or "")
       local tour = call("duty.tour")
-      local trips = type(tour) == "table" and type(tour.trips) == "table" and tour.trips or {}
-      for i = 1, #trips do
-        local p = trips[i]
-        if p.number == d.trip then
-          track, rev = tostring(p.track or ""), p.reverse == true and 1 or 0
-          if name == "" then name = tostring(p.name or "") end
-          for k = 1, math.min(type(p.stops) == "table" and #p.stops or 0, CFG.MAX_STOPS) do
-            local s = p.stops[k]
-            stops[#stops + 1] = str_fmt("[%d,%.1f,%.1f]", math_floor(tonumber(s.id) or 0), tonumber(s.x) or 0, tonumber(s.y) or 0)
-          end
-          break
+      local p = active_trip(d, type(tour) == "table" and tour.trips)
+      if p then
+        track, rev = tostring(p.track or ""), p.reverse == true and 1 or 0
+        if name == "" then name = tostring(p.name or "") end
+        for k = 1, math.min(type(p.stops) == "table" and #p.stops or 0, CFG.MAX_STOPS) do
+          local s = p.stops[k]
+          stops[#stops + 1] = str_fmt("[%d,%.1f,%.1f]", math_floor(tonumber(s.id) or 0), tonumber(s.x) or 0, tonumber(s.y) or 0)
         end
       end
     end
@@ -380,10 +395,16 @@ local function send_trip()
   send("trip", ST.trip_json)
 end
 
+-- the writer changes this file in memory while we read. the counters at both ends are equal only if the text is whole
+local function whole(s)
+  local n = type(s) == "string" and s:match('^{"sq":"(%d+)"')
+  return s and (not n or s:sub(-20):match('"sq2":"(%d+)"}%s*$') == n) and s or nil
+end
+
 -- is the exe up, drawing and hearing us (state.json is written every 0.5 s)
 local function check_ready()
   local ready, silent = false, nil
-  local text = ST.running and call("files.read", CFG.STATE) or nil
+  local text = ST.running and whole(call("files.read", CFG.STATE)) or nil
   local s = type(text) == "string" and call("json.decode", text) or nil
   if type(s) == "table" then
     if s.ts ~= ST.state_ts then
@@ -408,6 +429,7 @@ local function check_ready()
     put("UI", ready and "cockpit is ready, old panels hide" or "no cockpit, old panels come back")
   end
   ST.silent = silent
+  ST.route = ready and type(s) == "table" and tonumber(s.route) or ready and ST.route or nil
   if ST.running and type(s) == "table" then ST.scan = s.profile end
 end
 
@@ -429,9 +451,12 @@ end
 -- F10 does the same in both cases: cockpit if there is one, else the old ui
 local function tell_plugins(stop)
   local hide = not stop and (ST.ready or not ST.show)
+  local bare = not stop and not ST.ready and not ST.show and ST.alert < 3    -- the exe cannot draw the warning, the game panel does it
   for i = 1, #CFG.HIDE_TO do
-    call("plugin.send", CFG.HIDE_TO[i], "cockpit", { hide = hide, silent = ST.silent, port = ST.port })
+    local to = CFG.HIDE_TO[i]
+    call("plugin.send", to, "cockpit", { hide = hide, bare = bare, silent = ST.silent, port = ST.port, route = ST.route })
   end
+  call("plugin.send", "aegis_navi", "cockpit", { port = ST.port, ready = ST.ready })
 end
 
 -- ---- shared vehicle profile ----
@@ -455,7 +480,7 @@ local function use_profile(key, src, gen, from)
   ST.profile, ST.profile_t = p, 0
   local head = p.parts and p.parts[1]
   put("PROFIL", str_fmt("%s: doors=%s (game door_count=%s) leaf=%s exit->door=%s tank=%s front=%s rear=%s", from,
-    p.pairs and #p.pairs or "?", tostring(call("bus.door_count")), tostring(p.door_var),
+    p.pairs and #p.pairs or p.door_flags and #p.door_flags or "?", tostring(call("bus.door_count")), tostring(p.door_var or p.door_flags and "PAX flags"),
     p.exits and concat(p.exits, ",") or "?", tostring(p.tank_l), tostring(head and head.front), tostring(head and head.rear)))
 end
 
@@ -652,12 +677,13 @@ local function probe_duty()
   local trips = type(t.trips) == "table" and t.trips or {}
   put("TRIP", str_fmt("tour(): line=%s number=%s today=%s time_offset=%s trips=%d", show(t.line), show(t.number),
     show(t.today), show(t.time_offset), #trips))
+  local act = active_trip(d, trips)
   for i = 1, math.min(#trips, 24) do
     local p = trips[i]
     put("TRIP", str_fmt("  #%s src=%s name=%s line=%s track=%s reverse=%s profile_index=%s stops=%d%s",
       show(p.number), show(p.source_number), show(p.name), show(p.line), show(p.track), show(p.reverse),
       show(p.profile_index), type(p.stops) == "table" and #p.stops or 0,
-      p.number == d.trip and "  <== active" or ""))
+      p == act and "  <== active" or ""))
   end
   if #trips > 24 then put("TRIP", str_fmt("  ... %d more trips", #trips - 24)) end
 end
@@ -803,13 +829,14 @@ local function init()
   end))
 
   local ui = call("files.read", CFG.UI_FILE)
-  local g, k, m = string.match(type(ui) == "string" and ui or "", "^(%d) (%d) ?(%d?)")
+  local g, k, m, w = string.match(type(ui) == "string" and ui or "", "^(%d) (%d) ?(%d?) ?(%d?)")
   ST.glass, ST.look = g == "1", math.min(tonumber(k) or 0, 2)
   ST.style = math.min(tonumber(m) or 0, #CFG.STYLES - 1)
+  ST.alert = math.max(1, math.min(tonumber(w) or 1, 3))
   -- look/glass/style changed, save and show it
   local function look_changed(text)
-    call("files.write", CFG.UI_FILE, str_fmt("%d %d %d", ST.glass and 1 or 0, ST.look, ST.style))
-    call("ui.toast", text, { title = T("Cockpit"), seconds = 1.5 })
+    call("files.write", CFG.UI_FILE, str_fmt("%d %d %d %d", ST.glass and 1 or 0, ST.look, ST.style, ST.alert))
+    if text then call("ui.toast", text, { title = T("Cockpit"), seconds = 1.5 }) end
     heartbeat()
   end
   HK.add("cockpit_glass", 1, CFG.KEY_GLASS, --[[T]] "Glass: smoked → clear", guard("glass", function()
@@ -826,6 +853,38 @@ local function init()
     if call("ui.typing") == true then return end
     ST.style = (ST.style + 1) % #CFG.STYLES
     look_changed(T("Style: %s", T(CFG.STYLES[ST.style + 1])))
+  end))
+  HK.add("cockpit_alert", 2, CFG.KEY_ALERT, --[[T]] "Warning without cockpit: arc → pill → off", guard("alert", function()
+    if call("ui.typing") == true then return end
+    ST.alert = ST.alert % 3 + 1
+    look_changed(T("Warning without cockpit: %s", T(CFG.ALERTS[ST.alert])))
+    tell_plugins()
+  end))
+  -- the row in the settings menu
+  local function switches(to)
+    local n = {}
+    for i, a in ipairs(CFG.ALERTS) do n[i] = T(a) end
+    call("plugin.send", to, "aegis_switches", { list = { { id = "alert", text = T("Warning without cockpit"), names = n, v = ST.alert } } })
+  end
+  call("on", "message", guard("switch", function(from, topic, data)
+    if type(data) ~= "table" then return end
+    if topic == "aegis_navi" and from == "aegis_navi" then
+      local on = data.on == true
+      if on and ST.navi == false and not ST.show then
+        ST.show = true                    -- switched on while F10 hides everything
+        heartbeat()
+      end
+      local new = on ~= ST.navi
+      ST.navi, ST.navi_t = on, now()
+      if new then tell_plugins() end
+      return
+    end
+    if topic == "aegis_switch" and data.id == "alert" and CFG.ALERTS[data.v] then
+      ST.alert = data.v
+      look_changed()
+      tell_plugins()
+    elseif topic ~= "aegis_hotkeys" then return end
+    switches(from)
   end))
   HK.add("cockpit_record", 1, CFG.KEY_REC, --[[T]] "Start / stop data recording", guard("rec", function()
     if call("ui.typing") == true then return end
