@@ -2,18 +2,19 @@
 
 What is new, changed, fixed or removed in every version of AEGIS, newest on top. The setup of each version is on the [releases page](https://github.com/Rasthoth/openomsi-aegis/releases).
 
-## Unreleased
+## 0.9.8 - 2026-12-31
 
 ### Added
 - **Invisible obstacles, `aegis_road.lua`:** some house models have a forgotten part that nobody sees but the bus hits. When one stands on your way, a sign of light warns you from about 100 m, with a sound of its own. The obstacle gets a box and green lines show the way past it. The sign has its own place on the screen, so it also works with the cockpit and the navigation off.
+- **Driver assistants, switch "Brake for the sides of the bus"** under **Alt+L → Driver assistants**. **On** brakes as before. With **Warning only** the bus still brakes for everything its front would hit, what would only touch the side just gives the warning.
+- This changelog.
 
 ### Changed
 - **Driver assistants know narrow streets.** They measure the room left and right of the bus by themselves, on every map. There an oncoming car that keeps its lane (dual brain), a post you already steer away from and people standing at the edge get a bit more slack.
-- Short pause between two sounds of the lane assistant.
-- **Driver assistants, new switch "Brake for the sides of the bus"** (Alt+L, Driver assistants): on = as before, warning only = the emergency brake stays for everything the front would hit, but what would only touch the side just gives the warning.
+- **Lane assistant:** short pause between two sounds.
 
 ### Fixed
-- Driver assist with two brains: no more full brake for an oncoming car in the same bend that follows its own lane exactly and only passes close
+- **Driver assistants:** no more full brake in a bend for an oncoming car that follows its own lane and only passes close (dual brain).
 - **Driver assistants:** ramps you can drive on are no longer taken for walls.
 - **Driver assistants:** a parked car that drove off while you were far away is no longer an obstacle.
 - **Blind spot:** the hazard lights no longer set off the warning.

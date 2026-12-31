@@ -268,6 +268,10 @@ You drive with the speedometer of your bus and do not want a second one on the s
 | **Dual brain** (best in our tests) | Sees the same and also knows the lanes of the map, so it knows better where the others are going |
 | Mixed | Both brains and a referee vote, two of three win |
 
+**Narrow streets and bends:** the assistants measure the room left and right of the bus by themselves, on every map. Where it is narrow, things that only stand close get a bit more slack. The dual brain also sees when an oncoming car follows its own lane through a bend and does not brake for it.
+
+**The sides of the bus:** if you do not want a brake for things that would only touch the side, set **Brake for the sides of the bus** to **Warning only** in **Alt+L → Driver assistants**. It still brakes for what is in front. An oncoming car that would only clip a corner counts as the side.
+
 ### What the tests showed
 
 **The assistants prevented several big crashes in our test drives.** In one of them a car pulled out right in front of the bus at a junction: the emergency brake took it from 57 to 23 km/h in 1.7 seconds and nothing happened. **They also braked wrongly a few times**, for example for a row of concrete barriers along the road or a car that only waited beside a turn. We fixed the mistakes we found, but it can still happen.
