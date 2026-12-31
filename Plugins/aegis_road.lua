@@ -331,8 +331,9 @@ local function sign(dist, level, text, dir, close, good)
   if not dist and not S.sign then return end
   S.sign, S.seq = dist ~= nil, S.seq + 1
   local function q(x) return (tostring(x):gsub('[%c"\\]', " ")) end
-  call("send", S.port or CFG.PORT, dist and string.format('{"v":1,"src":"sign","seq":%d,"on":1,"level":%d,"dir":%d,"close":%d,"good":%d,"title":"%s","dist":"%s","text":"%s"}',
-    S.seq, level, dir, close and 1 or 0, good and 1 or 0, q(T("Invisible obstacle")), q(T("%s m", tostring(dist > 20 and floor(dist / 5) * 5 or floor(dist)))), q(text))
+  local sun = tonumber(call("world.sun_altitude"))
+  call("send", S.port or CFG.PORT, dist and string.format('{"v":1,"src":"sign","seq":%d,"on":1,"level":%d,"dir":%d,"close":%d,"good":%d,"m":%.1f%s,"title":"%s","dist":"%s","text":"%s"}',
+    S.seq, level, dir, close and 1 or 0, good and 1 or 0, dist, sun and sun == sun and string.format(',"sun":%.1f', sun) or "", q(T("Invisible obstacle")), q(T("%s m", tostring(dist > 20 and floor(dist / 5) * 5 or floor(dist)))), q(text))
     or string.format('{"v":1,"src":"sign","seq":%d,"on":0}', S.seq))
 end
 

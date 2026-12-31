@@ -1,5 +1,5 @@
 #include "window.h"
-#include "style.h"
+#include "sign_view.h"
 #include <algorithm>
 #include <cwchar>
 

@@ -144,7 +144,7 @@ HRESULT Renderer::paint(const CockpitFrame& f, const HudView& v, ID2D1Bitmap1* o
     c.fade = v.alpha * (next_.empty() ? smooth(0.35f, 1, swap_) : 1 - smooth(0, 0.35f, swap_));
     c.enter = next_.empty() ? smooth(0.35f, 1, swap_) : 1;
     if (top || nav) { c.fade = v.alpha; c.enter = 1; }
-    auto content = [&] { if (sign_) drawSign(gfx_, *sign_, c.now, c.fade); else if (nav) navi.draw(gfx_, c); else if (top) drawAlert(gfx_, c, alert_); else style_->draw(gfx_, c, s); };
+    auto content = [&] { if (sign_) sign_->draw(gfx_); else if (nav) navi.draw(gfx_, c); else if (top) drawAlert(gfx_, c, alert_); else style_->draw(gfx_, c, s); };
     dc_->BeginDraw();
     dc_->SetTarget(ink_.Get());
     dc_->Clear(none);
@@ -172,11 +172,11 @@ HRESULT Renderer::paint(const CockpitFrame& f, const HudView& v, ID2D1Bitmap1* o
     far_->SetValue(D2D1_SHADOW_PROP_BLUR_STANDARD_DEVIATION, 4.6f * k);
     far_->SetValue(D2D1_SHADOW_PROP_COLOR, D2D1::Vector4F(0, 0, 0, 1));
     near_->SetValue(D2D1_SHADOW_PROP_BLUR_STANDARD_DEVIATION, 1.05f * k);
-    near_->SetValue(D2D1_SHADOW_PROP_COLOR, D2D1::Vector4F(0, 0, 0, nav ? 0.9f : lerp(0.72f, 0.95f, f.glass)));
+    near_->SetValue(D2D1_SHADOW_PROP_COLOR, D2D1::Vector4F(0, 0, 0, nav || sign_ ? 0.9f : lerp(0.72f, 0.95f, f.glass)));
     dc_->DrawImage(far_.Get());
     dc_->DrawImage(far_.Get());
     dc_->DrawImage(near_.Get(), D2D1::Point2F(0, std::floor(k * 0.5f + 0.5f)));
-    if (nav) dc_->DrawImage(near_.Get());                    // it has no glass behind it, thin lines need more in front of a bright sky
+    if (nav || sign_) dc_->DrawImage(near_.Get());                    // it has no glass behind it, thin lines need more in front of a bright sky
     bloom_->SetValue(D2D1_GAUSSIANBLUR_PROP_STANDARD_DEVIATION, 2.7f * k);
     bloom_->SetValue(D2D1_GAUSSIANBLUR_PROP_BORDER_MODE, D2D1_BORDER_MODE_SOFT);
     dc_->SetTransform(D2D1::Matrix3x2F::Scale(2, 2));
