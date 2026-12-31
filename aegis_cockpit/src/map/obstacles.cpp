@@ -175,7 +175,7 @@ Kind readKind(const std::string& rel, const Roots& roots) {
 
 // ---- tiles ----
 // ---- the way past a ghost ----
-struct Post { Pt at; float lo, hi; };
+struct Post { Pt at; float lo, hi; long long id = 0; size_t file = 0; };
 struct Way { std::vector<Pt> p; double half; };
 double toSeg(double ax, double ay, double bx, double by, double x, double y) {
     const double dx = bx - ax, dy = by - ay, n = dx * dx + dy * dy, t = n > 0 ? std::clamp(((x - ax) * dx + (y - ay) * dy) / n, 0.0, 1.0) : 0;
@@ -190,7 +190,7 @@ double toLine(const std::vector<Pt>& l, Pt q) {
 std::vector<Way> roadsAt(const MapData& m, Pt at) {
     std::vector<Way> o;
     MapData::Lane l;
-    m.nearby(at.x, at.y, 60, [&](uint32_t t, const Elem& e) {
+    m.nearby(at.x, at.y, 130, [&](uint32_t t, const Elem& e) {
         const Asset& a = m.assets[e.asset];
         for (uint32_t q = 0; a.cars && q < a.count; ++q) if (m.paths[a.first + q].type == 0 && m.lane(t, e, q, l, 2) && l.p.size() > 1) {
             o.push_back({l.p, l.width / 2});
@@ -200,8 +200,8 @@ std::vector<Way> roadsAt(const MapData& m, Pt at) {
     return o;
 }
 // "W <blocked> <points of the middle of the bus, 2 m apart>" for every direction that comes close to the ghost
-void ways(const std::vector<Way>& roads, Pt at, const std::vector<Seg>& walls, std::string& out) {
-    constexpr double HALF = 1.275, ROOM = 1.9, BACK = 50, ON = 24;   // m. a drive showed: 1.30 beside the middle of the bus is free, 1.28 is a crash
+void ways(const std::vector<Way>& roads, Pt at, const std::vector<Seg>& walls, const std::vector<Post>& all, std::string& out) {
+    constexpr double HALF = 1.275, ROOM = 1.9, BACK = 112, ON = 24;   // m. a drive showed: 1.30 beside the middle of the bus is free, 1.28 is a crash
     auto head = [](Pt a, Pt b) { return std::atan2(b.x - a.x, b.y - a.y); };
     auto turn = [](double a) { return std::fabs(std::remainder(a, 360 * RAD)); };
     std::vector<std::pair<double, double>> done;               // heading, lane beside the ghost
@@ -237,12 +237,26 @@ void ways(const std::vector<Way>& roads, Pt at, const std::vector<Seg>& walls, s
         for (size_t i = 0; i < p.size(); ++i) if (std::hypot(p[i].x - at.x, p[i].y - at.y) < std::hypot(p[z].x - at.x, p[z].y - at.y)) z = i;
         auto dir = [&](size_t i) { return head(p[i > 1 ? i - 2 : 0], p[std::min(i + 2, p.size() - 1)]); };
         const double h = dir(z), d = (at.x - p[z].x) * std::cos(h) - (at.y - p[z].y) * std::sin(h);   // + right of the lane
-        if (std::any_of(done.begin(), done.end(), [&](auto& q) { return turn(q.first - h) < 0.7; })) continue;
+        if (std::any_of(done.begin(), done.end(), [&](auto& q) { return turn(q.first - h) < 0.5; })) continue;
         done.push_back({h, d});
+        // other ghosts on the same way: past them on the side that is nearer
+        std::vector<std::pair<double, double>> more;           // where, how far to the side
+        for (auto& g : all) {
+            if (std::hypot(g.at.x - at.x, g.at.y - at.y) < 0.1 || std::hypot(g.at.x - at.x, g.at.y - at.y) > BACK + 30) continue;
+            size_t k = 0;
+            for (size_t i = 0; i < p.size(); ++i) if (std::hypot(p[i].x - g.at.x, p[i].y - g.at.y) < std::hypot(p[k].x - g.at.x, p[k].y - g.at.y)) k = i;
+            const double a = dir(k), e = (g.at.x - p[k].x) * std::cos(a) - (g.at.y - p[k].y) * std::sin(a);
+            if (std::hypot(p[k].x - g.at.x, p[k].y - g.at.y) < ROOM) more.push_back({(double)k, e < 0 ? e + ROOM : e - ROOM});
+        }
+        auto bump = [](double s) { const double u = std::clamp(s < 0 ? (s + 26) / 16 : (22 - s) / 12, 0.0, 1.0); return u * u * (3 - 2 * u); };
         auto path = [&](double off) {
             std::vector<Pt> o;
             for (size_t i = z > BACK ? z - (size_t)BACK : 0; i < p.size() && i <= z + ON; ++i) {
-                const double s = (double)i - (double)z, u = std::clamp(s < 0 ? (s + 26) / 16 : (22 - s) / 12, 0.0, 1.0), q = off * u * u * (3 - 2 * u), a = dir(i);
+                double lo = 0, hi = 0;
+                auto add = [&](double q) { lo = std::min(lo, q); hi = std::max(hi, q); };
+                add(off * bump((double)i - (double)z));
+                for (auto& g : more) add(g.second * bump((double)i - g.first));
+                const double q = lo + hi, a = dir(i);
                 o.push_back({p[i].x + q * std::cos(a), p[i].y - q * std::sin(a)});
             }
             return o;
@@ -426,37 +440,39 @@ std::string buildObstacles(const std::string& name, const MapData& m, const Root
         return hit;
     };
     // ghosts on a road: where they are and how a bus gets past them
+    std::vector<Post> posts;
     for (size_t f = 0; f < files.size() && !stop; ++f) for (auto& o : raw[f]) {
         const Kind& k = kinds[ids[o.rel]];
         if (k.ghost.empty()) continue;
         const double c = std::cos(o.h * RAD), s = std::sin(o.h * RAD), wx = files[f].tx * m.size + o.x, wy = files[f].ty * m.size + o.y;
-        std::vector<Post> posts;                               // points over each other are one post
+        const size_t first = posts.size();                     // points over each other are one post
         for (auto& g : k.ghost) {
             const Pt p{wx + g[0] * c + g[1] * s, wy - g[0] * s + g[1] * c};
             Post* q = nullptr;
-            for (auto& e : posts) if (std::hypot(e.at.x - p.x, e.at.y - p.y) < 0.4) q = &e;
-            if (q) { q->lo = std::min(q->lo, g[2]); q->hi = std::max(q->hi, g[2]); } else posts.push_back({p, g[2], g[2]});
+            for (size_t i = first; i < posts.size(); ++i) if (std::hypot(posts[i].at.x - p.x, posts[i].at.y - p.y) < 0.4) q = &posts[i];
+            if (q) { q->lo = std::min(q->lo, g[2]); q->hi = std::max(q->hi, g[2]); } else posts.push_back({p, g[2], g[2], o.id, f});
         }
-        for (auto& e : posts) {
-            const auto roads = roadsAt(m, e.at);
-            if (std::none_of(roads.begin(), roads.end(), [&](auto& r) { return toLine(r.p, e.at) < 2.5; })) continue;
-            // walls round it
-            std::vector<Seg> walls;
-            for (size_t h = 0; h < files.size(); ++h) if (std::abs(files[h].tx - files[f].tx) < 2 && std::abs(files[h].ty - files[f].ty) < 2) for (auto& w : raw[h]) {
-                const auto it = ids.find(w.rel);
-                if (it == ids.end()) continue;
-                const Kind& kw = kinds[it->second];
-                const double x = files[h].tx * m.size + w.x - e.at.x, y = files[h].ty * m.size + w.y - e.at.y;
-                if (!kw.solid || kw.park || kw.lo > 3 || kw.hi < 0.3f || std::hypot(x, y) > kw.r + 60) continue;
-                const double wc = std::cos(w.h * RAD), ws = std::sin(w.h * RAD);
-                for (auto& q : kw.s) walls.push_back({(float)(x + q.ax * wc + q.ay * ws), (float)(y - q.ax * ws + q.ay * wc), (float)(x + q.bx * wc + q.by * ws), (float)(y - q.bx * ws + q.by * wc)});
-            }
-            for (auto& q : posts) if (&q != &e) { const float x = (float)(q.at.x - e.at.x), y = (float)(q.at.y - e.at.y); walls.push_back({x - 0.1f, y, x + 0.1f, y}); }
-            char b[200];
-            st.ghosts.append(b, snprintf(b, sizeof b, "G %.2f %.2f %.2f %.2f %lld\n", e.at.x, e.at.y, e.lo, e.hi, o.id));
-            ways(roads, e.at, walls, st.ghosts);
-            ++st.haunted;
+    }
+    for (auto& e : posts) {
+        if (stop) return {};
+        const auto roads = roadsAt(m, e.at);
+        if (std::none_of(roads.begin(), roads.end(), [&](auto& r) { return toLine(r.p, e.at) < 2.5; })) continue;
+        // walls round it
+        std::vector<Seg> walls;
+        for (size_t h = 0; h < files.size(); ++h) if (std::abs(files[h].tx - files[e.file].tx) < 2 && std::abs(files[h].ty - files[e.file].ty) < 2) for (auto& w : raw[h]) {
+            const auto it = ids.find(w.rel);
+            if (it == ids.end()) continue;
+            const Kind& kw = kinds[it->second];
+            const double x = files[h].tx * m.size + w.x - e.at.x, y = files[h].ty * m.size + w.y - e.at.y;
+            if (!kw.solid || kw.park || kw.lo > 3 || kw.hi < 0.3f || std::hypot(x, y) > kw.r + 60) continue;
+            const double wc = std::cos(w.h * RAD), ws = std::sin(w.h * RAD);
+            for (auto& q : kw.s) walls.push_back({(float)(x + q.ax * wc + q.ay * ws), (float)(y - q.ax * ws + q.ay * wc), (float)(x + q.bx * wc + q.by * ws), (float)(y - q.bx * ws + q.by * wc)});
         }
+        for (auto& q : posts) if (&q != &e && std::hypot(q.at.x - e.at.x, q.at.y - e.at.y) < 60) { const float x = (float)(q.at.x - e.at.x), y = (float)(q.at.y - e.at.y); walls.push_back({x - 0.1f, y, x + 0.1f, y}); }
+        char b[200];
+        st.ghosts.append(b, snprintf(b, sizeof b, "G %.2f %.2f %.2f %.2f %lld\n", e.at.x, e.at.y, e.lo, e.hi, e.id));
+        ways(roads, e.at, walls, posts, st.ghosts);
+        ++st.haunted;
     }
     std::vector<int> num(kinds.size(), -1);
     std::string head, index, data, parks;

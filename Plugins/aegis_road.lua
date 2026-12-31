@@ -11,13 +11,13 @@ local I18N = { cur = "en", list = { "en", "tr", "de", "pl", "cs", "hu", "fr", "r
   dec = { en = ".", tr = ",", de = ",", pl = ",", cs = ",", hu = ",", fr = ",", ru = "," },
   game = { ENG = "en", TUR = "tr", DEU = "de", GER = "de", POL = "pl", CZE = "cs", CES = "cs", HUN = "hu", FRA = "fr", FRE = "fr", RUS = "ru" },
   t = {
-    tr = { ["All warning sounds are off"] = "Bütün uyarı sesleri kapalı", ["On"] = "Açık", ["Off"] = "Kapalı", ["Hardly any room, go slowly"] = "Yer çok dar, yavaş git", ["Follow the green lines"] = "Yeşil çizgileri izle", ["You will get past"] = "Bu yolla geçersin", ["Keep more to the left"] = "Biraz daha sola", ["Keep more to the right"] = "Biraz daha sağa", ["Invisible obstacle · %s m"] = "Görünmez engel · %s m", ["Invisible obstacle on the road"] = "Yolda görünmez engel" },
-    de = { ["All warning sounds are off"] = "Alle Warntöne sind aus", ["On"] = "An", ["Off"] = "Aus", ["Hardly any room, go slowly"] = "Kaum Platz, langsam fahren", ["Follow the green lines"] = "Folge den grünen Linien", ["You will get past"] = "So kommst du vorbei", ["Keep more to the left"] = "Weiter links halten", ["Keep more to the right"] = "Weiter rechts halten", ["Invisible obstacle · %s m"] = "Unsichtbares Hindernis · %s m", ["Invisible obstacle on the road"] = "Unsichtbares Hindernis auf der Straße" },
-    pl = { ["All warning sounds are off"] = "Wszystkie dźwięki ostrzeżeń są wyłączone", ["On"] = "Wł.", ["Off"] = "Wył.", ["Hardly any room, go slowly"] = "Bardzo mało miejsca, jedź wolno", ["Follow the green lines"] = "Jedź po zielonych liniach", ["You will get past"] = "Tak przejedziesz", ["Keep more to the left"] = "Bardziej w lewo", ["Keep more to the right"] = "Bardziej w prawo", ["Invisible obstacle · %s m"] = "Niewidzialna przeszkoda · %s m", ["Invisible obstacle on the road"] = "Niewidzialna przeszkoda na drodze" },
-    cs = { ["All warning sounds are off"] = "Všechny varovné zvuky jsou vypnuté", ["On"] = "Zapnuto", ["Off"] = "Vypnuto", ["Hardly any room, go slowly"] = "Málo místa, jeďte pomalu", ["Follow the green lines"] = "Sledujte zelené čáry", ["You will get past"] = "Takto projedete", ["Keep more to the left"] = "Držte se více vlevo", ["Keep more to the right"] = "Držte se více vpravo", ["Invisible obstacle · %s m"] = "Neviditelná překážka · %s m", ["Invisible obstacle on the road"] = "Neviditelná překážka na silnici" },
-    hu = { ["All warning sounds are off"] = "Minden figyelmeztető hang ki van kapcsolva", ["On"] = "Be", ["Off"] = "Ki", ["Hardly any room, go slowly"] = "Alig van hely, lassan", ["Follow the green lines"] = "Kövesd a zöld vonalakat", ["You will get past"] = "Így elférsz", ["Keep more to the left"] = "Tarts jobban balra", ["Keep more to the right"] = "Tarts jobban jobbra", ["Invisible obstacle · %s m"] = "Láthatatlan akadály · %s m", ["Invisible obstacle on the road"] = "Láthatatlan akadály az úton" },
-    fr = { ["All warning sounds are off"] = "Tous les sons d'alerte sont coupés", ["On"] = "Allumé", ["Off"] = "Éteint", ["Hardly any room, go slowly"] = "Très peu de place, roulez lentement", ["Follow the green lines"] = "Suivez les lignes vertes", ["You will get past"] = "Vous passez", ["Keep more to the left"] = "Serrez plus à gauche", ["Keep more to the right"] = "Serrez plus à droite", ["Invisible obstacle · %s m"] = "Obstacle invisible · %s m", ["Invisible obstacle on the road"] = "Obstacle invisible sur la route" },
-    ru = { ["All warning sounds are off"] = "Все звуки предупреждений выключены", ["On"] = "Вкл.", ["Off"] = "Выкл.", ["Hardly any room, go slowly"] = "Очень мало места, езжайте медленно", ["Follow the green lines"] = "Следуйте по зелёным линиям", ["You will get past"] = "Так вы проедете", ["Keep more to the left"] = "Держитесь левее", ["Keep more to the right"] = "Держитесь правее", ["Invisible obstacle · %s m"] = "Невидимое препятствие · %s м", ["Invisible obstacle on the road"] = "Невидимое препятствие на дороге" },
+    tr = { ["All warning sounds are off"] = "Bütün uyarı sesleri kapalı", ["On"] = "Açık", ["Off"] = "Kapalı", ["Invisible obstacle"] = "Görünmez engel", ["Follow the green lines"] = "Yeşil çizgileri izle", ["Hardly any room, go slowly"] = "Yer çok dar, yavaş git", ["You will get past"] = "Bu yolla geçersin", ["Keep more to the left"] = "Biraz daha sola", ["Keep more to the right"] = "Biraz daha sağa", ["Invisible obstacle on the road"] = "Yolda görünmez engel" },
+    de = { ["All warning sounds are off"] = "Alle Warntöne sind aus", ["On"] = "An", ["Off"] = "Aus", ["Invisible obstacle"] = "Unsichtbares Hindernis", ["Follow the green lines"] = "Folge den grünen Linien", ["Hardly any room, go slowly"] = "Kaum Platz, langsam fahren", ["You will get past"] = "So kommst du vorbei", ["Keep more to the left"] = "Weiter links halten", ["Keep more to the right"] = "Weiter rechts halten", ["Invisible obstacle on the road"] = "Unsichtbares Hindernis auf der Straße" },
+    pl = { ["All warning sounds are off"] = "Wszystkie dźwięki ostrzeżeń są wyłączone", ["On"] = "Wł.", ["Off"] = "Wył.", ["Invisible obstacle"] = "Niewidzialna przeszkoda", ["Follow the green lines"] = "Jedź po zielonych liniach", ["Hardly any room, go slowly"] = "Bardzo mało miejsca, jedź wolno", ["You will get past"] = "Tak przejedziesz", ["Keep more to the left"] = "Bardziej w lewo", ["Keep more to the right"] = "Bardziej w prawo", ["Invisible obstacle on the road"] = "Niewidzialna przeszkoda na drodze" },
+    cs = { ["All warning sounds are off"] = "Všechny varovné zvuky jsou vypnuté", ["On"] = "Zapnuto", ["Off"] = "Vypnuto", ["Invisible obstacle"] = "Neviditelná překážka", ["Follow the green lines"] = "Sledujte zelené čáry", ["Hardly any room, go slowly"] = "Málo místa, jeďte pomalu", ["You will get past"] = "Takto projedete", ["Keep more to the left"] = "Držte se více vlevo", ["Keep more to the right"] = "Držte se více vpravo", ["Invisible obstacle on the road"] = "Neviditelná překážka na silnici" },
+    hu = { ["All warning sounds are off"] = "Minden figyelmeztető hang ki van kapcsolva", ["On"] = "Be", ["Off"] = "Ki", ["Invisible obstacle"] = "Láthatatlan akadály", ["Follow the green lines"] = "Kövesd a zöld vonalakat", ["Hardly any room, go slowly"] = "Alig van hely, lassan", ["You will get past"] = "Így elférsz", ["Keep more to the left"] = "Tarts jobban balra", ["Keep more to the right"] = "Tarts jobban jobbra", ["Invisible obstacle on the road"] = "Láthatatlan akadály az úton" },
+    fr = { ["All warning sounds are off"] = "Tous les sons d'alerte sont coupés", ["On"] = "Allumé", ["Off"] = "Éteint", ["Invisible obstacle"] = "Obstacle invisible", ["Follow the green lines"] = "Suivez les lignes vertes", ["Hardly any room, go slowly"] = "Très peu de place, roulez lentement", ["You will get past"] = "Vous passez", ["Keep more to the left"] = "Serrez plus à gauche", ["Keep more to the right"] = "Serrez plus à droite", ["Invisible obstacle on the road"] = "Obstacle invisible sur la route" },
+    ru = { ["All warning sounds are off"] = "Все звуки предупреждений выключены", ["On"] = "Вкл.", ["Off"] = "Выкл.", ["%s m"] = "%s м", ["Invisible obstacle"] = "Невидимое препятствие", ["Follow the green lines"] = "Следуйте по зелёным линиям", ["Hardly any room, go slowly"] = "Очень мало места, езжайте медленно", ["You will get past"] = "Так вы проедете", ["Keep more to the left"] = "Держитесь левее", ["Keep more to the right"] = "Держитесь правее", ["Invisible obstacle on the road"] = "Невидимое препятствие на дороге" },
   } }
 -- text in the current language, extra values go into it like string.format
 local function T(key, ...)
@@ -209,11 +209,14 @@ end
 -- sounds:end
 local CFG = {
   DRAW  = 140,     -- m, box and lines show up that close
-  WARN  = 70,      -- m, the message
+  WARN  = 106,     -- m from the middle of the bus, 100 from its nose: the message
   HALF  = 1.275,   -- half width of the bus. a drive showed: 1.30 m beside its middle is free, 1.28 is a crash
   FREE  = 1.55,    -- m beside the middle of the bus: enough
   PANEL = "aegis_road",
-  WAV = "aegis_fcw.wav", VOL = 0.5,
+  NOSE  = 6,       -- m from the middle to the nose
+  WAV = "aegis_road_ping.wav", VOL = 0.5,
+  -- closer than, colour, on and off time of the blinking
+  LEVEL = { { 25, "#FF2A2A", 0.2, 0.2 }, { 55, "#FF7A1A", 0.3, 0.3 }, { 999, "#FFC62E", 0.5, 0.5 } }, OK = "#35E07A",
   RED = { 1, 0.1, 0.08, 0.35 }, EDGE = { 1, 0.15, 0.1, 1 }, GREEN = { 0.15, 1, 0.4, 0.9 },
 }
 local S = { posts = {}, read = -99, said = {}, drawn = {}, panel = nil, beep = -99 }
@@ -322,13 +325,33 @@ local function wipe(k)
   if d.way then call("mesh.remove", k * 10 + 3) end
 end
 
-local function panel(a, b)
-  local sig = a and a .. "|" .. b
-  if sig == S.panel then return end
-  S.panel = sig
-  if not a then call("ui.remove", CFG.PANEL); return end
-  call("ui.set", CFG.PANEL, { anchor = "top", x = 0, y = 100, width = 330, background = "#181B1EC8", padding = 7, radius = 10, children = { { type = "column", align = "center", gap = 2, children = {
-    { type = "text", text = a, size = 13, weight = "bold", color = "#FFFFFF", wrap = false }, { type = "text", text = b, size = 11, color = "#B4BBC2", wrap = false } } } } })
+-- the big card: triangle that blinks, faster and redder the closer it gets. green and still once the bus gets past
+local function card(t, dist, text, icon, good)
+  if not dist then
+    if S.panel then S.panel = nil; call("ui.remove", CFG.PANEL) end
+    return
+  end
+  local lv = 1
+  while dist >= CFG.LEVEL[lv][1] do lv = lv + 1 end
+  local l = CFG.LEVEL[lv]
+  local color = good and CFG.OK or l[2]
+  local lit = good or (t - (S.since or t)) % (l[3] + l[4]) < l[3]
+  local shown = T("%s m", tostring(dist > 20 and floor(dist / 5) * 5 or floor(dist)))
+  local sig = color .. text .. icon
+  if sig ~= S.panel then
+    S.panel, S.since, S.lit, S.shown = sig, t, true, shown
+    local ok, why = call("ui.set", CFG.PANEL, { anchor = "top", x = 0, y = 96, background = "#14171AE6", padding = 16, radius = 18, children = { { type = "row", align = "center", gap = 18, children = {
+      { type = "icon", id = "sign", name = good and "check_circle" or "warning", size = 92, color = color },
+      { type = "column", gap = 3, children = {
+        { type = "text", text = T("Invisible obstacle"), size = 24, weight = "bold", color = "#FFFFFF", wrap = false },
+        { type = "text", id = "dist", text = shown, size = 40, weight = "bold", color = color, wrap = false },
+        { type = "row", align = "center", gap = 8, children = {
+          { type = "icon", name = icon, size = 24, color = "#FFFFFF" }, { type = "text", text = text, size = 18, weight = "medium", color = "#D5DADF", wrap = false } } } } } } } } })
+    if ok == false then say("card", "ui.set: " .. tostring(why)) end
+    return
+  end
+  if shown ~= S.shown then S.shown = shown; call("ui.update", CFG.PANEL, "dist", { text = shown }) end
+  if lit ~= S.lit then S.lit = lit; call("ui.update", CFG.PANEL, "sign", { color = lit and color or color .. "28" }) end
 end
 
 local function tick()
@@ -342,7 +365,7 @@ local function tick()
   end
   local x, y, _, _, _, _, fx, fy
   if #S.posts > 0 then x, y, _, _, _, _, fx, fy = call("body_frame", 0) end
-  if not fx then for k in pairs(S.drawn) do wipe(k) end; panel(); return end
+  if not fx then for k in pairs(S.drawn) do wipe(k) end; card(); return end
   local n = max(sqrt(fx * fx + fy * fy), 0.01); fx, fy = fx / n, fy / n
   local v = abs(tonumber((call("bus.velocity"))) or 0)
   local near
@@ -378,22 +401,32 @@ local function tick()
       end
     end
   end
-  if not near then panel(); return end
-  local text
+  if not near then
+    card()
+    if t - (S.last or -9) > 3 then S.level = nil end
+    return
+  end
+  S.last = t
+  local dist = max(0, near.ahead - CFG.NOSE)
+  local left, good = near.way.side > 0, false
+  local text, icon = T("Follow the green lines"), "straight"
   if near.way.shut then text = T("Hardly any room, go slowly")
-  elseif near.ahead > 30 then text = T("Follow the green lines")
-  elseif near.clear and (near.side > 0) == (near.way.side > 0) then text = T("You will get past")
-  elseif near.on then text = T("Follow the green lines")
-  else text = near.way.side > 0 and T("Keep more to the left") or T("Keep more to the right") end
-  panel(T("Invisible obstacle · %s m", tostring(max(0, floor(max(0, near.ahead - 6) / 5) * 5))), text)
-  if not S.warned then log(string.format("warned %.0f m before it, %.0f km/h, it is %.1f m beside the bus", near.ahead, v, near.side)) end
-  if v > 3 and near.ahead > 0 and (not S.warned or not near.clear and not near.on and near.ahead < 25) and t - S.beep > 1.5 and HK.snd.on("road") then
+  elseif dist >= CFG.LEVEL[1][1] then icon = left and "turn_slight_left" or "turn_slight_right"
+  elseif near.clear and (near.side > 0) == left then text, good = T("You will get past"), true
+  elseif not near.on then text, icon = left and T("Keep more to the left") or T("Keep more to the right"), left and "arrow_back" or "arrow_forward" end
+  card(t, dist, text, icon, good)
+  -- one ping for every new colour, and again and again when the bus is about to hit it
+  local lv = 1
+  while dist >= CFG.LEVEL[lv][1] do lv = lv + 1 end
+  if not S.level then log(string.format("warned %.0f m before it, %.0f km/h, it is %.1f m beside the bus", dist, v, near.side)) end
+  local new = not good and lv < (S.level or 9)
+  S.level = math.min(lv, S.level or 9)
+  if v > 3 and near.ahead > 0 and not good and (new or lv == 1 and not near.on and t - S.beep > 0.8) and HK.snd.on("road") then
     S.beep = t; call("audio.play", CFG.WAV, { volume = CFG.VOL })
   end
-  S.warned = true
 end
 
-if omsi and type(omsi.on) == "function" then pcall(omsi.on, "message", function(_, topic, data) if I18N.hear(topic, data) then S.panel = "" end end) end
+if omsi and type(omsi.on) == "function" then pcall(omsi.on, "message", function(_, topic, data) if I18N.hear(topic, data) and S.panel then S.panel = "" end end) end
 HK.snd.add("road", 1, --[[T]] "Invisible obstacle on the road", { wav = CFG.WAV, vol = CFG.VOL })
 HK.snd.listen()
 HK.listen()
@@ -401,7 +434,6 @@ local bad = 0
 call("every", 0.1, function()
   if bad > 5 then return end
   local ok, err = pcall(tick)
-  if S.panel == nil then S.warned = nil end
   if not ok then bad = bad + 1; log("error: " .. tostring(err)) end
 end)
 log("ready")
