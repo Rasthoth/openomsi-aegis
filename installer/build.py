@@ -10,6 +10,9 @@ EXES = ['Plugins/aegis_cockpit.data/aegis_cockpit.exe', 'Plugins/aegis_fm.data/a
 os.chdir(ROOT)
 VERSION = re.search(r'"([\d.]+)"', open('aegis_cockpit/src/version.h').read()).group(1)
 
+if f'\n## {VERSION} - ' not in open('CHANGELOG.md', encoding='utf8').read():
+    sys.exit(f'CHANGELOG.md has no section for {VERSION} yet')
+
 if os.path.exists('.git'):
     files = subprocess.run(['git', 'ls-files', 'Plugins', 'aegis_dispatch'], capture_output=True, text=True, check=True).stdout.split()
 else:       # unpacked from a zip, there everything in the two folders belongs to it

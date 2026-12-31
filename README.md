@@ -132,6 +132,8 @@ For the dispatcher you need Python from [python.org](https://www.python.org), wi
 
 **New versions:** when you start a map, the cockpit asks GitHub once if there is a newer version. If there is one, the game shows a message with its number and what changed. Nothing is downloaded or installed by itself. To switch this off, put an empty file named `no_update_check.txt` into `Plugins\aegis_cockpit.data`.
 
+**What changed:** [CHANGELOG.md](CHANGELOG.md) lists what is new, changed, fixed or removed in every version.
+
 **Update:** close the game, download the new setup from the [releases page](https://github.com/Rasthoth/openomsi-aegis/releases) and start it. Your language, keys and settings are kept, and so is your own station list. If you changed another file of the plugins, the setup puts your version into the folder `aegis_backup` before it installs the new one.
 
 **Uninstall:** open **Settings → Apps** in Windows and remove **AEGIS for OpenOMSI**, or start the setup again and click **Uninstall**. Your settings stay unless you tick the box. Other plugins are not touched.
