@@ -86,7 +86,7 @@ local OB = { tiles = {}, kinds = {}, index = {}, near = {}, size = 300, ok = fal
 
 local function ob_open(map)
   OB.ok, OB.map, OB.tiles, OB.kinds, OB.index, OB.near, OB.x, OB.cap = false, map, {}, {}, {}, {}, nil, nil
-  PK.live, PK.gone, PK.places, PK.w, PK.first, PK.t = {}, {}, {}, nil, nil, nil
+  PK.live, PK.gone, PK.places, PK.spot, PK.w, PK.first, PK.t = {}, {}, {}, {}, nil, nil, nil
   local t = call("files.read", "obstacles.txt")
   if type(t) ~= "string" or t:sub(1, 5) ~= "AOB2 " then return end
   local size, name = t:match("^AOB2 (%S+) %d+ %d+ ([^\n]*)")
@@ -157,10 +157,12 @@ local function park_places(key)
   q = {}
   local w = OB.index[key]
   local at = OB.data + w[1]
+  local tx, ty = key:match("(%S+),(%S+)")
   for i = 1, w[3] do
     local e = OB.text:find("\n", at, true)
-    local d, k = OB.text:sub(at, e - 1):match("(%S+) (%d+)$")
+    local x, y, d, k = OB.text:sub(at, e - 1):match("^%d+ %d+ (%S+) (%S+) %S+ %S+ %d (%S+) (%d+)$")
     q[i], at = { tonumber(d), tonumber(k) }, e + 1
+    PK.spot[q[i][2]] = { tx * OB.size + x, ty * OB.size + y }
   end
   PK.places[key] = q
   return q
@@ -250,7 +252,23 @@ local function park_step(x, y)
     OB.x = nil
   end
 end
--- a parked car that drives off is in the traffic right on its place
+-- a parked car can drive off long before we get there. it is in the traffic then and waits some seconds right on its place
+local function park_watch()
+  local c = {}
+  for _, t in pairs(PK.w[1].tiles) do
+    for i = 1, #t do if not PK.gone[t[i]] then c[#c + 1] = t[i] end end
+  end
+  if #c == 0 then return end
+  for _, q in ipairs(call("traffic.list", 250) or {}) do
+    if q.x and q.y and abs(q.speed or 0) < 4 then
+      for i = 1, #c do
+        local p = PK.spot[c[i]]
+        if (q.x - p[1]) ^ 2 + (q.y - p[2]) ^ 2 < 0.36 then PK.gone[c[i]], OB.x = true, nil; break end
+      end
+    end
+  end
+end
+-- the same from close by
 local function park_left(o, x, y)
   for _, q in pairs(MV) do
     if q.kind == "v" and (q.x - x) ^ 2 + (q.y - y) ^ 2 < 1.4 then PK.gone[o.key] = true; return true end
@@ -1112,7 +1130,7 @@ local function tick()
     elseif FS.read ~= FS.sent and t - FS.sent >= 0.08 then FS.read = FS.sent; FS.hear(call("files.read", "hints.txt"), t); FS.tell(t) end
   end
   if OB.ok then
-    if OB.cap and t - (PK.t or -9) >= 1 then PK.t = t; park_step(e.x, e.y) end
+    if OB.cap and t - (PK.t or -9) >= 1 then PK.t = t; park_step(e.x, e.y); park_watch() end
     ob_near(e.x, e.y, e.z)
   end
   local o = look(e)

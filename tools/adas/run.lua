@@ -140,7 +140,7 @@ local function tick()
     elseif FS.read ~= FS.sent and t - FS.sent >= 0.08 then FS.read = FS.sent; FS.hear(call("files.read", "hints.txt"), t); FS.tell(t) end
   end
   if OB.ok then
-    if OB.cap and t - (PK.t or -9) >= 1 then PK.t = t; park_step(e.x, e.y) end
+    if OB.cap and t - (PK.t or -9) >= 1 then PK.t = t; park_step(e.x, e.y); park_watch() end
     ob_near(e.x, e.y, e.z)
   end
   local o = look(e)
