@@ -66,6 +66,13 @@ bool OverlayWindow::place(HWND game) {
         y = rc.top + (int)(gh * topY + 0.5f);
         gw = w;
     }
+    if (signY >= 0) {
+        const int w = std::min(gw, (int)(kSignW * scale_ + 0.5f));
+        h = (int)(kSignH * scale_ + 0.5f);
+        x = rc.left + (gw - w) / 2;
+        y = rc.top + (int)(signY * scale_ + 0.5f);
+        gw = w;
+    }
     if (navi) {
         const float k = scale_ * navi->size();                          // the screen gets more units when the picture gets smaller, so it keeps its corner
         navi->place(gw / k, gh / k);

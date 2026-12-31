@@ -17,7 +17,7 @@ local I18N = { cur = "en", list = { "en", "tr", "de", "pl", "cs", "hu", "fr", "r
     cs = { ["All warning sounds are off"] = "Všechny varovné zvuky jsou vypnuté", ["On"] = "Zapnuto", ["Off"] = "Vypnuto", ["Invisible obstacle"] = "Neviditelná překážka", ["Follow the green lines"] = "Sledujte zelené čáry", ["Hardly any room, go slowly"] = "Málo místa, jeďte pomalu", ["You will get past"] = "Takto projedete", ["Keep more to the left"] = "Držte se více vlevo", ["Keep more to the right"] = "Držte se více vpravo", ["Invisible obstacle on the road"] = "Neviditelná překážka na silnici" },
     hu = { ["All warning sounds are off"] = "Minden figyelmeztető hang ki van kapcsolva", ["On"] = "Be", ["Off"] = "Ki", ["Invisible obstacle"] = "Láthatatlan akadály", ["Follow the green lines"] = "Kövesd a zöld vonalakat", ["Hardly any room, go slowly"] = "Alig van hely, lassan", ["You will get past"] = "Így elférsz", ["Keep more to the left"] = "Tarts jobban balra", ["Keep more to the right"] = "Tarts jobban jobbra", ["Invisible obstacle on the road"] = "Láthatatlan akadály az úton" },
     fr = { ["All warning sounds are off"] = "Tous les sons d'alerte sont coupés", ["On"] = "Allumé", ["Off"] = "Éteint", ["Invisible obstacle"] = "Obstacle invisible", ["Follow the green lines"] = "Suivez les lignes vertes", ["Hardly any room, go slowly"] = "Très peu de place, roulez lentement", ["You will get past"] = "Vous passez", ["Keep more to the left"] = "Serrez plus à gauche", ["Keep more to the right"] = "Serrez plus à droite", ["Invisible obstacle on the road"] = "Obstacle invisible sur la route" },
-    ru = { ["All warning sounds are off"] = "Все звуки предупреждений выключены", ["On"] = "Вкл.", ["Off"] = "Выкл.", ["%s m"] = "%s м", ["Invisible obstacle"] = "Невидимое препятствие", ["Follow the green lines"] = "Следуйте по зелёным линиям", ["Hardly any room, go slowly"] = "Очень мало места, езжайте медленно", ["You will get past"] = "Так вы проедете", ["Keep more to the left"] = "Держитесь левее", ["Keep more to the right"] = "Держитесь правее", ["Invisible obstacle on the road"] = "Невидимое препятствие на дороге" },
+    ru = { ["All warning sounds are off"] = "Все звуки предупреждений выключены", ["On"] = "Вкл.", ["Off"] = "Выкл.", ["Invisible obstacle"] = "Невидимое препятствие", ["%s m"] = "%s м", ["Follow the green lines"] = "Следуйте по зелёным линиям", ["Hardly any room, go slowly"] = "Очень мало места, езжайте медленно", ["You will get past"] = "Так вы проедете", ["Keep more to the left"] = "Держитесь левее", ["Keep more to the right"] = "Держитесь правее", ["Invisible obstacle on the road"] = "Невидимое препятствие на дороге" },
   } }
 -- text in the current language, extra values go into it like string.format
 local function T(key, ...)
@@ -212,14 +212,14 @@ local CFG = {
   WARN  = 106,     -- m from the middle of the bus, 100 from its nose: the message
   HALF  = 1.275,   -- half width of the bus. a drive showed: 1.30 m beside its middle is free, 1.28 is a crash
   FREE  = 1.55,    -- m beside the middle of the bus: enough
-  PANEL = "aegis_road",
+  PORT  = 19870,   -- aegis_cockpit.exe, it draws the sign
+  LIFT  = 0.2,     -- m, the lines over the ground: the asphalt of some roads lies 10 cm higher than the ground the game tells
   NOSE  = 6,       -- m from the middle to the nose
   WAV = "aegis_road_ping.wav", VOL = 0.5,
-  -- closer than, colour, on and off time of the blinking
-  LEVEL = { { 25, "#FF2A2A", 0.2, 0.2 }, { 55, "#FF7A1A", 0.3, 0.3 }, { 999, "#FFC62E", 0.5, 0.5 } }, OK = "#35E07A",
+  LEVEL = { 25, 55, 999 },     -- m, closer than: red, orange, yellow
   RED = { 1, 0.1, 0.08, 0.35 }, EDGE = { 1, 0.15, 0.1, 1 }, GREEN = { 0.15, 1, 0.4, 0.9 },
 }
-local S = { posts = {}, read = -99, said = {}, drawn = {}, panel = nil, beep = -99 }
+local S = { posts = {}, read = -99, said = {}, drawn = {}, beep = -99, seq = 0 }
 local sqrt, abs, floor, max = math.sqrt, math.abs, math.floor, math.max
 
 local function log(s) if omsi.log then omsi.log("[aegis_road] " .. s) end end
@@ -300,7 +300,7 @@ local function lines(k, g, w)
     local a, b = w[max(i - 1, 1)], w[math.min(i + 1, #w)]
     local n = max(sqrt((b[1] - a[1]) ^ 2 + (b[2] - a[2]) ^ 2), 0.01)
     local z = tonumber((call("map.ground", w[i][1], w[i][2])))
-    q[i] = z and { x = w[i][1] - g.x, y = w[i][2] - g.y, z = z - z0 + 0.06, fx = (b[1] - a[1]) / n, fy = (b[2] - a[2]) / n }
+    q[i] = z and { x = w[i][1] - g.x, y = w[i][2] - g.y, z = z - z0 + CFG.LIFT, fx = (b[1] - a[1]) / n, fy = (b[2] - a[2]) / n }
   end
   local m = mesh()
   local function at(p, side, on) return { p.x + side * p.fy + on * p.fx, p.y - side * p.fx + on * p.fy, p.z } end
@@ -315,6 +315,7 @@ local function lines(k, g, w)
   end
   if #m.i == 0 then return false end
   put(k * 10 + 3, g, z0, m, CFG.GREEN)
+  say("ground", string.format("lines: ground %.2f m at the obstacle, %.2f m at the bus, bus %.2f m", z0, tonumber((call("map.ground", S.x, S.y))) or -99, S.z or -99))
   return true
 end
 local function wipe(k)
@@ -325,33 +326,14 @@ local function wipe(k)
   if d.way then call("mesh.remove", k * 10 + 3) end
 end
 
--- the big card: triangle that blinks, faster and redder the closer it gets. green and still once the bus gets past
-local function card(t, dist, text, icon, good)
-  if not dist then
-    if S.panel then S.panel = nil; call("ui.remove", CFG.PANEL) end
-    return
-  end
-  local lv = 1
-  while dist >= CFG.LEVEL[lv][1] do lv = lv + 1 end
-  local l = CFG.LEVEL[lv]
-  local color = good and CFG.OK or l[2]
-  local lit = good or (t - (S.since or t)) % (l[3] + l[4]) < l[3]
-  local shown = T("%s m", tostring(dist > 20 and floor(dist / 5) * 5 or floor(dist)))
-  local sig = color .. text .. icon
-  if sig ~= S.panel then
-    S.panel, S.since, S.lit, S.shown = sig, t, true, shown
-    local ok, why = call("ui.set", CFG.PANEL, { anchor = "top", x = 0, y = 96, background = "#14171AE6", padding = 16, radius = 18, children = { { type = "row", align = "center", gap = 18, children = {
-      { type = "icon", id = "sign", name = good and "check_circle" or "warning", size = 92, color = color },
-      { type = "column", gap = 3, children = {
-        { type = "text", text = T("Invisible obstacle"), size = 24, weight = "bold", color = "#FFFFFF", wrap = false },
-        { type = "text", id = "dist", text = shown, size = 40, weight = "bold", color = color, wrap = false },
-        { type = "row", align = "center", gap = 8, children = {
-          { type = "icon", name = icon, size = 24, color = "#FFFFFF" }, { type = "text", text = text, size = 18, weight = "medium", color = "#D5DADF", wrap = false } } } } } } } } })
-    if ok == false then say("card", "ui.set: " .. tostring(why)) end
-    return
-  end
-  if shown ~= S.shown then S.shown = shown; call("ui.update", CFG.PANEL, "dist", { text = shown }) end
-  if lit ~= S.lit then S.lit = lit; call("ui.update", CFG.PANEL, "sign", { color = lit and color or color .. "28" }) end
+-- the big sign: aegis_cockpit.exe draws it in a window of its own, with the cockpit and the navigation on or off
+local function sign(dist, level, text, dir, close, good)
+  if not dist and not S.sign then return end
+  S.sign, S.seq = dist ~= nil, S.seq + 1
+  local function q(x) return (tostring(x):gsub('[%c"\\]', " ")) end
+  call("send", S.port or CFG.PORT, dist and string.format('{"v":1,"src":"sign","seq":%d,"on":1,"level":%d,"dir":%d,"close":%d,"good":%d,"title":"%s","dist":"%s","text":"%s"}',
+    S.seq, level, dir, close and 1 or 0, good and 1 or 0, q(T("Invisible obstacle")), q(T("%s m", tostring(dist > 20 and floor(dist / 5) * 5 or floor(dist)))), q(text))
+    or string.format('{"v":1,"src":"sign","seq":%d,"on":0}', S.seq))
 end
 
 local function tick()
@@ -364,8 +346,9 @@ local function tick()
     if map then read(map, t) else S.map, S.posts, S.known = nil, {}, false end
   end
   local x, y, _, _, _, _, fx, fy
-  if #S.posts > 0 then x, y, _, _, _, _, fx, fy = call("body_frame", 0) end
-  if not fx then for k in pairs(S.drawn) do wipe(k) end; card(); return end
+  if #S.posts > 0 then x, y, S.z, _, _, _, fx, fy = call("body_frame", 0) end
+  S.x, S.y = x, y
+  if not fx then for k in pairs(S.drawn) do wipe(k) end; sign(); return end
   local n = max(sqrt(fx * fx + fy * fy), 0.01); fx, fy = fx / n, fy / n
   local v = abs(tonumber((call("bus.velocity"))) or 0)
   local near
@@ -402,22 +385,22 @@ local function tick()
     end
   end
   if not near then
-    card()
+    sign()
     if t - (S.last or -9) > 3 then S.level = nil end
     return
   end
   S.last = t
   local dist = max(0, near.ahead - CFG.NOSE)
   local left, good = near.way.side > 0, false
-  local text, icon = T("Follow the green lines"), "straight"
-  if near.way.shut then text = T("Hardly any room, go slowly")
-  elseif dist >= CFG.LEVEL[1][1] then icon = left and "turn_slight_left" or "turn_slight_right"
-  elseif near.clear and (near.side > 0) == left then text, good = T("You will get past"), true
-  elseif not near.on then text, icon = left and T("Keep more to the left") or T("Keep more to the right"), left and "arrow_back" or "arrow_forward" end
-  card(t, dist, text, icon, good)
-  -- one ping for every new colour, and again and again when the bus is about to hit it
   local lv = 1
-  while dist >= CFG.LEVEL[lv][1] do lv = lv + 1 end
+  while dist >= CFG.LEVEL[lv] do lv = lv + 1 end
+  local text, dir, close = T("Follow the green lines"), 0, false
+  if near.way.shut then text = T("Hardly any room, go slowly")
+  elseif lv > 1 then dir = left and -1 or 1
+  elseif near.clear and (near.side > 0) == left then text, good = T("You will get past"), true
+  elseif not near.on then text, dir, close = left and T("Keep more to the left") or T("Keep more to the right"), left and -1 or 1, true end
+  sign(dist, lv, text, dir, close, good)
+  -- one ping for every new colour, and again and again when the bus is about to hit it
   if not S.level then log(string.format("warned %.0f m before it, %.0f km/h, it is %.1f m beside the bus", dist, v, near.side)) end
   local new = not good and lv < (S.level or 9)
   S.level = math.min(lv, S.level or 9)
@@ -426,7 +409,9 @@ local function tick()
   end
 end
 
-if omsi and type(omsi.on) == "function" then pcall(omsi.on, "message", function(_, topic, data) if I18N.hear(topic, data) and S.panel then S.panel = "" end end) end
+if omsi and type(omsi.on) == "function" then pcall(omsi.on, "message", function(from, topic, data)
+  if topic == "cockpit" and from == "aegis_cockpit" and type(data) == "table" then S.port = tonumber(data.port) or S.port else I18N.hear(topic, data) end
+end) end
 HK.snd.add("road", 1, --[[T]] "Invisible obstacle on the road", { wav = CFG.WAV, vol = CFG.VOL })
 HK.snd.listen()
 HK.listen()

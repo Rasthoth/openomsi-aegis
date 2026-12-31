@@ -48,6 +48,9 @@ struct Telemetry {
     struct Trip { std::string name, track; bool reverse = false; struct Stop { int id = 0; double x = NAN, y = NAN; }; std::vector<Stop> stops; unsigned rev = 0; } trip;
     // AEGIS Navi, told by aegis_navi.lua. style 0 Pist 1 Cizgi, pos 0..5 like reading: top left .. bottom right, day/night: hue (navi_colors.h), sun: height in degrees
     struct Navi { bool on = false; int style = 1, pos = 4, day = 0, night = 6, hide = 0; double size = 1, sun = NAN; unsigned long long ms = 0; } navi;
+    // big warning of aegis_road.lua, the words come translated. level 1 red .. 3 yellow, dir: arrow -1 left 1 right, close: a plain arrow to the side
+    struct Sign { bool on = false, good = false, close = false; int level = 3, dir = 0; std::string title, dist, text; unsigned long long ms = 0; } sign;
+    void readSign(const Json& j, unsigned long long nowMs);
     std::vector<Car> cars;
     unsigned carsRev = 0, fastRev = 0, egoRev = 0, radioRev = 0;   // goes up with every new packet
 

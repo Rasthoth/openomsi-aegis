@@ -102,6 +102,7 @@ void Net::handle(const std::string& m, Shared* sh) {
             n.size = std::clamp(j.n("size", 1), 0.5, 1.5); n.day = j.i("day"); n.night = j.i("night", 6); n.hide = j.i("hide", 0); n.sun = j.n("sun", NAN); n.ms = now;
             return;
         }
+        if (j.s("src") == "sign") { sh->tel.readSign(j, now); return; }      // aegis_road.lua
         const int src = sh->tel.apply(j, now);
         // the check compares with the turkish texts of the old panels
         if (langIs("tr") && now - sh->link.langMs > 3000) sh->ver.onPacket(sh->tel, src, j, news);
@@ -111,7 +112,7 @@ void Net::handle(const std::string& m, Shared* sh) {
             const std::string t = j.s("t");
             if (t == "hb") {
                 L.everHb = true;
-                if (L.paused) sh->tel.navi.ms = now;     // its next packet may come a second after ours
+                if (L.paused) sh->tel.navi.ms = sh->tel.sign.ms = now;     // its next packet may come a second after ours
                 L.paused = false;                    // no heartbeat while the game is paused
                 L.lastHbMs = now;
                 ++L.hbCount;
@@ -127,7 +128,7 @@ void Net::handle(const std::string& m, Shared* sh) {
                 const std::string lang = j.s("lang");
                 if (!lang.empty() && lang != langCode() && setLang(lang)) L.langMs = now;
             } else if (t == "pause")  { L.paused = true; }
-            else if (t == "resume")   { L.paused = false; L.lastHbMs = sh->tel.navi.ms = now; }
+            else if (t == "resume")   { L.paused = false; L.lastHbMs = sh->tel.navi.ms = sh->tel.sign.ms = now; }
             else if (t == "shutdown") { L.shutdown = true; }
         }
     }

@@ -131,11 +131,12 @@ void Renderer::step(const CockpitFrame& f) {
 // paint one frame
 HRESULT Renderer::paint(const CockpitFrame& f, const HudView& v, ID2D1Bitmap1* out) {
     // scale that fits the screen, compact shrinks to the bottom center
-    const bool top = alert_ > 0 && !naviOn_;
+    const bool top = (alert_ > 0 && !naviOn_) || sign_;
+    const float aw = sign_ ? kSignW : kAlertW, ah = sign_ ? kSignH : kAlertH;
     const bool nav = naviOn_;
     const NaviBox nb = navi.box();
-    const float k = nav ? w_ / nb.w : top ? std::min(w_ / kAlertW, h_ / kAlertH) : std::min(w_ / kDesignW, h_ / (kDesignH + kDesignTop)) * lerp(1, 0.82f, f.compact);
-    const float ox = nav ? -nb.x * k : std::floor((w_ - (top ? kAlertW : kDesignW) * k) / 2 + 0.5f), oy = nav ? -nb.y * k : top ? 0.f : std::floor(h_ - kDesignH * k + 0.5f);
+    const float k = nav ? w_ / nb.w : top ? std::min(w_ / aw, h_ / ah) : std::min(w_ / kDesignW, h_ / (kDesignH + kDesignTop)) * lerp(1, 0.82f, f.compact);
+    const float ox = nav ? -nb.x * k : std::floor((w_ - (top ? aw : kDesignW) * k) / 2 + 0.5f), oy = nav ? -nb.y * k : top ? 0.f : std::floor(h_ - kDesignH * k + 0.5f);
     const auto base = D2D1::Matrix3x2F::Scale(k, k) * D2D1::Matrix3x2F::Translation(ox, oy);
     const D2D1_COLOR_F none = D2D1::ColorF(0, 0, 0, 0);
     const Scene& s = choreo_.scene();
@@ -143,7 +144,7 @@ HRESULT Renderer::paint(const CockpitFrame& f, const HudView& v, ID2D1Bitmap1* o
     c.fade = v.alpha * (next_.empty() ? smooth(0.35f, 1, swap_) : 1 - smooth(0, 0.35f, swap_));
     c.enter = next_.empty() ? smooth(0.35f, 1, swap_) : 1;
     if (top || nav) { c.fade = v.alpha; c.enter = 1; }
-    auto content = [&] { if (nav) navi.draw(gfx_, c); else if (top) drawAlert(gfx_, c, alert_); else style_->draw(gfx_, c, s); };
+    auto content = [&] { if (sign_) drawSign(gfx_, *sign_, c.now, c.fade); else if (nav) navi.draw(gfx_, c); else if (top) drawAlert(gfx_, c, alert_); else style_->draw(gfx_, c, s); };
     dc_->BeginDraw();
     dc_->SetTarget(ink_.Get());
     dc_->Clear(none);
@@ -226,7 +227,7 @@ HRESULT Renderer::draw(const CockpitFrame& f, const HudView& v, double& drawMs) 
     QueryPerformanceCounter(&q1);
     drawMs = (q1.QuadPart - q0.QuadPart) * 1000.0 / qf.QuadPart;
     if (FAILED(hr)) return hr;
-    return sc_->Present(1, 0);
+    return sc_->Present(sign_ ? 0 : 1, 0);
 }
 
 // paint into a picture

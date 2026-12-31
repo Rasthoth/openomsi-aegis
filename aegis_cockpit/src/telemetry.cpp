@@ -15,6 +15,10 @@ std::string sfmt(const char* f, ...) {
     return b;
 }
 
+void Telemetry::readSign(const Json& j, unsigned long long nowMs) {
+    sign = {j.i("on") != 0, j.i("good") != 0, j.i("close") != 0, std::clamp(j.i("level", 3), 1, 3), std::clamp(j.i("dir"), -1, 1), j.s("title"), j.s("dist"), j.s("text"), nowMs};
+}
+
 // put one packet into the typed state
 int Telemetry::apply(const Json& j, unsigned long long nowMs) {
     const std::string src = j.s("src"), t = j.s("t");

@@ -14,9 +14,11 @@ public:
     HWND  hwnd()   const { return hwnd_; }
     int   width()  const { return w_; }
     int   height() const { return h_; }
+    int   left()   const { return x_; }
     float scale()  const { return scale_; }
     bool  top = false;             // place of the warnings, takes effect with the next place()
     Navi* navi = nullptr;          // set: the place of the navigation, it knows it itself
+    float signY = -1;              // 0 or more: this window is the big sign, its upper edge in design units
     float topY = kAlertY;          // its upper edge, part of the screen height
     bool  offscreen = false;       // --offscreen: runs outside the screen for measuring
 private:

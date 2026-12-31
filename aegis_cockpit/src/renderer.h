@@ -17,6 +17,8 @@ public:
     HRESULT snapshot(const CockpitFrame& f, const HudView& v, std::vector<uint32_t>& px);
     // > 0: draw only this warning (style.h drawAlert) instead of the cockpit
     void    setAlert(int kind) { alert_ = kind; }
+    // set: this renderer only draws the big sign, in a window of its own that never waits for the screen
+    void    setSign(const Telemetry::Sign* s) { sign_ = s; }
     // true: the navigation (navi.h) is drawn instead of the cockpit
     void    setNavi(bool on) { naviOn_ = on; }
     Navi    navi;
@@ -38,6 +40,7 @@ private:
     Choreo choreo_;
     std::string next_;                                 // style waiting for the change
     int   alert_ = 0;
+    const Telemetry::Sign* sign_ = nullptr;
     bool  naviOn_ = false;
     float swap_ = 1, last_ = -1;                       // 0..1 style change: old one fades until 0.35, then the new one appears
     Gfx gfx_;

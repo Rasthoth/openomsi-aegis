@@ -213,7 +213,7 @@ static void feedMap(omsi::MapService& ms, const Telemetry& t, const MapArgs& a) 
     ms.trip(q);
 }
 
-struct ShotArgs { int alert = 0; bool navi = false; Telemetry::Navi nav; MapArgs map; std::wstring dir, at, replay; int w = 1920, h = 245, look = 0; bool glass = false; double swap = -1; };
+struct ShotArgs { bool sign = false; Telemetry::Sign warn; int alert = 0; bool navi = false; Telemetry::Navi nav; MapArgs map; std::wstring dir, at, replay; int w = 1920, h = 245, look = 0; bool glass = false; double swap = -1; };
 // runs demo or recording in 1/60 s steps of virtual time and saves pictures at the given times
 static int shots(Renderer& ren, const ShotArgs& a, omsi::MapService& maps) {
     std::vector<double> at;
@@ -231,6 +231,7 @@ static int shots(Renderer& ren, const ShotArgs& a, omsi::MapService& maps) {
     size_t ri = 0, n = 0;
     std::vector<uint32_t> px;
     ren.setNavi(a.navi);
+    if (a.sign) ren.setSign(&a.warn);
     if (a.navi) { ren.navi.look(a.nav.style, a.nav.pos, (float)a.nav.size); ren.navi.place(a.w / (float)a.nav.size / (std::min(a.w / 1536.f, a.h / 864.f)), a.h / (float)a.nav.size / std::min(a.w / 1536.f, a.h / 864.f)); ren.navi.whole = true; }
     for (double t = 0; n < at.size(); t += 1 / 60.0) {
         const unsigned long long ms = 100000 + (unsigned long long)(t * 1000);
@@ -547,6 +548,10 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
             shot.navi = true;
             shot.nav = {true, std::clamp((int)q[0], 0, 1), std::clamp((int)q[1], 0, 5), (int)q[3], (int)q[4], (int)q[6], std::clamp(q[2], 0.5, 1.5), q[5], 0};
         }
+        else if (a == L"--sign" && i + 1 < argc) {                       // its packet: the big sign, use --size 920x336
+            Json j;
+            if (Json::parse(toUtf8(argv[++i]), j)) { Telemetry x; x.readSign(j, 0); shot.warn = x.sign; shot.sign = true; }
+        }
         else if (a == L"--swap" && i + 1 < argc) shot.swap = _wtof(argv[++i]);
         else if (a == L"--look" && i + 1 < argc) shot.look = _wtoi(argv[++i]);
         else if (pos == 0) { dir = a; ++pos; }
@@ -605,6 +610,12 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
             if (ok && n == (int)(32 * 30)) ok = layerTest(ren, win.width(), win.height(), mo.frame());
         }
         if (ok) ok = SUCCEEDED(ren.resize(win.width(), win.height() / 2)) && SUCCEEDED(ren.draw(mo.frame(), v, d));
+        for (int i = 0; ok && i < 6; ++i) {
+            const Telemetry::Sign s{true, i == 5, i == 4, i % 3 + 1, i % 3 - 1, "Obstacle", "45 m", "Follow the green lines", 0};
+            ren.setSign(&s);
+            ok = SUCCEEDED(ren.draw(mo.frame(), v, d));
+            ren.setSign(nullptr);
+        }
         g_log.line("selftest %s, GPU %s", ok ? "OK" : "FAILED", toUtf8(ren.gpu()).c_str());
         ren.release();
         win.destroy();
@@ -669,6 +680,10 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
     std::vector<double> ivals;                       // frame times of the last 0.5 s
     double sumFrames = 0, sumMs = 0, sumMax = 0, sumDraw = 0, maxHold = 0, maxHoldAt = 0;
     const char* why = "unknown";
+    // the big sign of aegis_road.lua, a window of its own that is only made when it is needed
+    struct { OverlayWindow win; std::unique_ptr<Renderer> ren; Telemetry::Sign s; HudView v; double at = 0, place = 0, retry = 0; bool shown = false, dead = false; } big;
+    big.v.alpha = 0;
+    big.win.offscreen = win.offscreen;
     MSG msg;
     double tk[5] = {};                               // when each part of the last round was done
     g_log.background(true);
@@ -804,6 +819,39 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
             }
         }
 
+        // -- the big sign --
+        const bool signOn = tel.sign.on && f && (L.paused || GetTickCount64() - tel.sign.ms < 1000) && !(focus.game() && IsIconic(focus.game()));
+        if (tel.sign.on) big.s = tel.sign;                                 // the last words stay while it fades out
+        big.v.alpha = std::clamp(big.v.alpha + (signOn ? 1.f : -1.f) * (float)(dt / 160), 0.f, 1.f);
+        if (big.v.alpha > 0 && t >= big.retry) {
+            // under whatever is up there: the small warnings, the navigation
+            float y = 78;
+            const float sc = std::max(win.scale(), 0.1f);
+            if (L.alert > 0 && !L.userShow) y = std::max(y, win.topY * 864 + kAlertH);
+            if (win.navi && visible) {
+                const float n = ren.navi.size(), mid = win.width() / 2.f + win.left();
+                const float cx = big.win.width() ? big.win.left() + big.win.width() / 2.f : mid;
+                if (navBox.y * n < 300 && std::fabs(cx - mid) < (win.width() + kSignW * sc) / 2) y = std::clamp((navBox.y + navBox.h) * n + 6, y, 360.f);
+            }
+            bool ok = true;
+            if (!big.win.hwnd()) ok = big.win.create(inst);
+            if (ok && (t - big.place > 500 || y != big.win.signY)) {
+                big.place = t;
+                big.win.signY = y;
+                const bool sized = big.win.place(focus.game());
+                if (!big.ren || big.dead) {
+                    if (!big.ren) big.ren = std::make_unique<Renderer>();
+                    big.ren->setSign(&big.s);
+                    ok = SUCCEEDED(big.ren->init(big.win.hwnd(), big.win.width(), big.win.height()));
+                    big.dead = !ok;
+                } else if (sized) ok = SUCCEEDED(big.ren->resize(big.win.width(), big.win.height()));
+                if (ok && big.shown) big.win.raise();
+            }
+            if (ok && t - big.at > 30) { double d = 0; big.at = t; ok = SUCCEEDED(big.ren->draw(fr, big.v, d)); }
+            if (!ok) { big.dead = true; big.retry = t + 2000; g_log.line("big sign: cannot draw"); }
+            else if (!big.shown) { big.shown = true; big.win.show(true); g_log.line("big sign shows: %s, level %d, %dx%d", big.s.dist.c_str(), big.s.level, big.win.width(), big.win.height()); }
+        } else if (big.shown) { big.shown = false; big.win.show(false); g_log.line("big sign gone"); }
+
         // -- drawing --
         if (devLost && t >= retryAt) {
             devLost = FAILED(ren.init(win.hwnd(), win.width(), win.height()));
@@ -868,6 +916,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
         if (v.gameFps > 0) slowGame = v.gameFps < (slowGame ? 48 : 40);
         v.target = t < calmAt && !slowGame && v.gpuMs < 11 ? 60 : 30;
         double step = !visible ? ((win.top || win.navi) && f ? 33.0 : 100.0) : v.paused ? 1000.0 / (ren.busy() || fr.radio.speaking ? 60 : 15) : 1000.0 / v.target;
+        if (big.v.alpha > 0) step = std::min(step, 1000.0 / 30);
         next += step;
         double n = nowMs();
         if (next < n || next > n + step) next = std::max(n, std::min(next, n + step));
@@ -883,6 +932,8 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
     win.show(false);
     if (!v.replay) writeState(dir, v, false, focusChanges, false, false, -1, "", net.port());
     g_log.background(false);
+    if (big.ren) big.ren->release();
+    big.win.destroy();
     ren.release();
     win.destroy();
     audio.stop();

@@ -1,6 +1,7 @@
 // plug in styles. new style: implement ICockpitStyle and add it to makeStyle
 #pragma once
 #include "choreo.h"
+#include "telemetry.h"
 #include "gfx.h"
 #include <functional>
 #include <memory>
@@ -23,8 +24,10 @@ public:
     virtual void draw(Gfx& g, const CockpitFrame& f, const Scene& s) = 0;
 };
 // warning while the cockpit is off, own small picture (alert_view.cpp)
+constexpr float kSignW = 460, kSignH = 168;       // the big warning of an invisible obstacle (sign_view.cpp)
 constexpr float kAlertW = 520, kAlertH = 116, kAlertY = 0.09f;       // design units, kAlertY: upper edge as part of the screen height, if the plugin does not say
 float alertLevel(const CockpitFrame& f);                             // 0 = nothing to show
+void drawSign(Gfx& g, const Telemetry::Sign& s, float now, float fade);
 void drawAlert(Gfx& g, const CockpitFrame& f, int kind);             // 1 arc, 2 pill
 constexpr float kDesignW = 1536, kDesignH = 160, kDesignTop = 36;   // kDesignTop: room above the notch for radio and blind spot (y < 0)
 

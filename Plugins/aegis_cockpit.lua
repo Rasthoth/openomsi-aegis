@@ -457,6 +457,7 @@ local function tell_plugins(stop)
     call("plugin.send", to, "cockpit", { hide = hide, bare = bare, silent = ST.silent, port = ST.port, route = ST.route })
   end
   call("plugin.send", "aegis_navi", "cockpit", { port = ST.port, ready = ST.ready })
+  call("plugin.send", "aegis_road", "cockpit", { port = ST.port })
 end
 
 -- ---- shared vehicle profile ----
