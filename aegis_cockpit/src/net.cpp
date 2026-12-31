@@ -99,7 +99,7 @@ void Net::handle(const std::string& m, Shared* sh) {
         if (j.s("src") == "nav") {                    // aegis_navi.lua
             auto& n = sh->tel.navi;
             n.on = j.i("on") != 0; n.style = std::clamp(j.i("style", 1), 0, 1); n.pos = std::clamp(j.i("pos", 4), 0, 5);
-            n.size = std::clamp(j.n("size", 1), 0.5, 1.5); n.day = j.i("day"); n.night = j.i("night", 6); n.sun = j.n("sun", NAN); n.ms = now;
+            n.size = std::clamp(j.n("size", 1), 0.5, 1.5); n.day = j.i("day"); n.night = j.i("night", 6); n.hide = j.i("hide", 0); n.sun = j.n("sun", NAN); n.ms = now;
             return;
         }
         const int src = sh->tel.apply(j, now);

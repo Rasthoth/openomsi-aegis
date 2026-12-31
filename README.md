@@ -238,6 +238,7 @@ In **Alt+L** under *Navigation* you pick:
 
 | Setting | Choices |
 |---|---|
+| What it shows | **Everything**, **Simple** (only the road, the turns and the next stop), or switch every part on its own: speed, speed limit, delay, turns, next stop, traffic lights, other vehicles |
 | Design | Runway, Thin line |
 | Position | Top or bottom, each left, middle or right (**Shift+F11** goes to the next one) |
 | Size | Three sizes |
@@ -246,6 +247,8 @@ In **Alt+L** under *Navigation* you pick:
 At sunrise and sunset the two colours flow into each other. Warnings, red lights and green lights move a little away from the colour you picked, so they always stand out.
 
 ![The twelve colours](docs/navigation_colors.png)
+
+You drive with the speedometer of your bus and do not want a second one on the screen? Switch off *Speed* and *Speed limit*. The warnings of the driver assistants always show, and so does the vehicle they warn you about.
 
 **F10** hides and shows whichever of the two is on. The navigation needs `aegis_cockpit.lua`, whose program draws it.
 

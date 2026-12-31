@@ -160,6 +160,7 @@ void Navi::cizgiMap(Gfx& g, const CockpitFrame& f, float cx, float by, float A, 
         const int side = v.rx < 0 ? 0 : 1;
         const bool beside = std::fabs(v.rx) > 1.4f && std::fabs(v.rx) < 5.6f && v.ry > -16 && v.ry < 5 && f.lit.risk[side] + f.lit.near_[side] > 0.3f;
         const Col* hot = beside ? (f.lit.risk[side] > 0.3f ? &pal.red : &pal.warn) : &v == lead ? (f.warn > 1 ? &pal.red : &pal.warn) : nullptr;
+        if (!hot && !has(CARS)) continue;             // the one we are warned of always shows
         const float a = v.a * (hot ? 1 : dim) * smooth(0, 30, far_ - d), th = h + v.rh, ts = std::sin(th), tc = std::cos(th), L = std::max(v.l, 3.6f) / 2, W = std::max(v.w, 1.8f) / 2;
         if (a < 0.02f) continue;
         auto q = [&](float u, float w) { return at(x + ts * u + tc * w, y + tc * u - ts * w); };
@@ -248,9 +249,10 @@ void Navi::cizgiText(Gfx& g, const CockpitFrame& f, float cx, float by, float a,
         if (l.on && q > 0.02f) row(x, al, {word(l.t, yLate, 15.5f, 600, l.c, q), word(l.word, yLate, 13, 400, kSoft, q)}, 5);
     };
     std::vector<Part> tp, sp;
+    const bool nums = has(SPEED) || has(LIMIT);
     const Turn t = turn(f);
     if (t.on) {
-        const float al = a * dim * t.a, y = hx ? by + 2 : by - 42, blink = t.d < 45 && !t.now && f.nav.onRoute ? 0.75f + 0.25f * std::sin(now_ * 7) : 1.f;
+        const float al = a * dim * t.a, y = hx ? by + 2 : nums ? by - 42 : by - 14, blink = t.d < 45 && !t.now && f.nav.onRoute ? 0.75f + 0.25f * std::sin(now_ * 7) : 1.f;
         const std::string m = t.now ? t.dist : t.dist + " " + t.unit;
         const float w = wid(g, m, 17, 600), w2 = t.sub.empty() ? 0 : wid(g, t.sub, 13, 400) + 6;
         tp.push_back({26 + w + w2, [=, this, &g, &f](float x) {
@@ -269,14 +271,14 @@ void Navi::cizgiText(Gfx& g, const CockpitFrame& f, float cx, float by, float a,
         txt(g, num(lim_), X, Y + 4.7f, lim_ > 99 ? 11.5f : 13.5f, 600, kInk, al, CENTER);
     }});
     const float sw = wid(g, "88", 35, 600);
-    sp.push_back({sw + 4 + wid(g, "km/h", 12.5f, 400), [=, this, &g, &f](float x) {
+    if (has(SPEED)) sp.push_back({sw + 4 + wid(g, "km/h", 12.5f, 400), [=, this, &g, &f](float x) {
         const Col c = f.over > 1 ? mix(pal.warn, mix(pal.red, kInk, 0.15f), sat(f.over - 1)) : kInk;
         txt(g, num(f.spd), x + sw, by + 3, 35, 600, c, a, RIGHT, 0, 0.08f + 0.4f * sat(f.over - 1));
         txt(g, "km/h", x + sw + 4, by + 3, 12.5f, 400, kSoft, a);
     }});
     // the next stop
     auto stop = [&](float x, float y, Align al, float al0) {
-        if (nextName_.empty() || !f.slow.duty || f.slow.done || al0 < 0.02f) return;
+        if (nextName_.empty() || !has(STOP) || !f.slow.duty || f.slow.done || al0 < 0.02f) return;
         const float k = soft(stopT_ / 0.55f), Y = y + 9 * (1 - k);
         row(x, al, {{11, [=, this, &g](float X) { g.emit = 0.3f; g.disc(X + 5, Y - 5.4f, 4.2f, op(kInk, al0 * k)); g.emit = 0; g.disc(X + 5, Y - 5.4f, 2, op(pal.core, al0 * k)); }},
                     word(nextName_, Y, 16.5f, 600, kInk, al0 * k, 330)}, 6);

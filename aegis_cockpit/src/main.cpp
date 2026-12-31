@@ -541,11 +541,11 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
         else if (a == L"--update-check" && i + 1 < argc) updUrl = argv[++i];   // only asks this address, for tests
         else if (a == L"--glass") shot.glass = true;
         else if (a == L"--alert" && i + 1 < argc) shot.alert = std::clamp(_wtoi(argv[++i]), 0, 2);   // 1 arc, 2 pill, use --size 650x145
-        else if (a == L"--navi" && i + 1 < argc) {                       // style,pos,size,day,night,sun: the navigation, with --shot the size is the whole screen
-            double q[6] = {1, 4, 1, 0, 6, 30};
-            swscanf(argv[++i], L"%lf,%lf,%lf,%lf,%lf,%lf", q, q + 1, q + 2, q + 3, q + 4, q + 5);
+        else if (a == L"--navi" && i + 1 < argc) {                       // style,pos,size,day,night,sun,hide: the navigation, with --shot the size is the whole screen
+            double q[7] = {1, 4, 1, 0, 6, 30, 0};
+            swscanf(argv[++i], L"%lf,%lf,%lf,%lf,%lf,%lf,%lf", q, q + 1, q + 2, q + 3, q + 4, q + 5, q + 6);
             shot.navi = true;
-            shot.nav = {true, std::clamp((int)q[0], 0, 1), std::clamp((int)q[1], 0, 5), (int)q[3], (int)q[4], std::clamp(q[2], 0.5, 1.5), q[5], 0};
+            shot.nav = {true, std::clamp((int)q[0], 0, 1), std::clamp((int)q[1], 0, 5), (int)q[3], (int)q[4], (int)q[6], std::clamp(q[2], 0.5, 1.5), q[5], 0};
         }
         else if (a == L"--swap" && i + 1 < argc) shot.swap = _wtof(argv[++i]);
         else if (a == L"--look" && i + 1 < argc) shot.look = _wtoi(argv[++i]);

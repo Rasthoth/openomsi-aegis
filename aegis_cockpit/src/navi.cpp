@@ -36,6 +36,7 @@ NaviBox Navi::part() const {
 void Navi::step(const CockpitFrame& f, const Telemetry::Navi& w, bool on) {
     const float dt = dt_ = last_ < 0 ? 0 : std::clamp(f.now - last_, 0.f, 0.1f);
     last_ = now_ = f.now;
+    hide_ = w.hide;
     const bool show = on && f.stage != Stage::Off, move = w.style != style_ || w.pos != pos_ || std::fabs(w.size - size_) > 0.001f;
     if (slide_ <= 0 && move) { look(w.style, w.pos, (float)w.size); for (auto& n : flagN_) n.clear(); }
     if (slide_ <= 0 && show && !was_) {                // comes in: with the ceremony when the engine is still off
@@ -73,13 +74,14 @@ void Navi::step(const CockpitFrame& f, const Telemetry::Navi& w, bool on) {
     if (next != nextName_) { stopT_ = nextName_.empty() && next_ <= 0 ? 9 : 0; nextName_ = next; }
     ++next_;
     stopT_ += dt;
-    const float lim = std::isnan(st.lim) ? 0 : (float)st.lim;
+    const float lim = std::isnan(st.lim) || !has(LIMIT) ? 0 : (float)st.lim;
     if (lim != lim_) { limT_ = 0; lim_ = lim; }
     limT_ += dt; goT_ += dt;
     auto to = [&](float& v, float goal, float up, float down) { v += (goal - v) * (1 - std::exp(-dt * (goal > v ? up : down))); };
     const auto& gl = f.glosa;
     const float ms = f.spd / 3.6f;
-    if (gl.code) {
+    const bool lamp = gl.code && has(LIGHT);
+    if (lamp) {
         const float d = gl.dist + FR;
         if (!light_ || std::fabs(d - lightD_) > 12) lightD_ = d;
         lightD_ += (d - lightD_) * (1 - std::exp(-dt * 4)) - ms * dt * 0.6f;
@@ -87,7 +89,7 @@ void Navi::step(const CockpitFrame& f, const Telemetry::Navi& w, bool on) {
         light_ = gl.code; lightSec_ = (float)gl.sec;
     } else if (lightA_ < 0.02f) light_ = 0;
     else lightD_ -= ms * dt;
-    to(lightA_, gl.code ? 1.f : 0.f, 7, 5);
+    to(lightA_, lamp ? 1.f : 0.f, 7, 5);
     to(ask_, f.lamp[L_STOP], 7, 5);
     to(held_, st.atStop && f.spd < 6 ? 1.f : 0.f, 6, 6);
     // the flag of the next stop only comes up when we get near. distance not known: show it
@@ -265,7 +267,7 @@ std::string Navi::sides(const CockpitFrame& f) const {
 Navi::Turn Navi::turn(const CockpitFrame& f) const {
     Turn t;
     const auto& n = f.nav;
-    if (!n.w.route) return t;
+    if (!n.w.route || !has(TURN)) return t;
     if (!n.onRoute) {
         if (std::isnan(n.back)) return t;
         t.on = true; t.d = n.back; t.a = 1;
@@ -286,7 +288,7 @@ Navi::Turn Navi::turn(const CockpitFrame& f) const {
 Navi::Late Navi::late(const CockpitFrame& f) const {
     Late l;
     const auto& d = f.slow;
-    if (!d.duty || d.done || std::isnan(d.delay)) return l;
+    if (!d.duty || d.done || std::isnan(d.delay) || !has(LATE)) return l;
     const float q = (float)d.delay;
     const int v = (int)std::floor(std::fabs(q) + 0.5f);
     const NaviPal& p = tone(0);

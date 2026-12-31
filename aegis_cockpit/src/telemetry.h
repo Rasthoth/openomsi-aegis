@@ -47,7 +47,7 @@ struct Telemetry {
     struct World { std::string map; int date = 0; double tile = 0; std::string bus; unsigned rev = 0; } world;
     struct Trip { std::string name, track; bool reverse = false; struct Stop { int id = 0; double x = NAN, y = NAN; }; std::vector<Stop> stops; unsigned rev = 0; } trip;
     // AEGIS Navi, told by aegis_navi.lua. style 0 Pist 1 Cizgi, pos 0..5 like reading: top left .. bottom right, day/night: hue (navi_colors.h), sun: height in degrees
-    struct Navi { bool on = false; int style = 1, pos = 4, day = 0, night = 6; double size = 1, sun = NAN; unsigned long long ms = 0; } navi;
+    struct Navi { bool on = false; int style = 1, pos = 4, day = 0, night = 6, hide = 0; double size = 1, sun = NAN; unsigned long long ms = 0; } navi;
     std::vector<Car> cars;
     unsigned carsRev = 0, fastRev = 0, egoRev = 0, radioRev = 0;   // goes up with every new packet
 

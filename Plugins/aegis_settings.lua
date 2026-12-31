@@ -674,6 +674,7 @@ end
 
 -- a page that another plugin sends ("aegis_page"), a click goes back as "aegis_page_set"
 -- a row has names (buttons) or colors (small coloured buttons), "per" of them side by side
+-- v: the picked one. "on" instead: a list of true / false, every button is a switch of its own
 local function own_page(add)
   local p = ST.pages[string.sub(ST.page, 6)]
   add({ type = "row", align = "between", gap = 6, children = {
@@ -689,13 +690,13 @@ local function own_page(add)
     return 420
   end
   for _, r in ipairs(p.rows) do
-    add(title(tostring(r.text)))
+    if r.text then add(title(tostring(r.text))) end
     local all, per = r.colors or r.names, math.max(1, tonumber(r.per) or 3)
     for i = 1, #all, per do
       local row = {}
       for v = i, math.min(i + per - 1, #all) do
         local id = "set_" .. r.id .. "_" .. v
-        row[#row + 1] = r.colors and btn(id, r.v == v and "✓" or " ", false, true, all[v] .. (r.v == v and "FF" or "8C")) or btn(id, tostring(all[v]), r.v == v)
+        row[#row + 1] = r.colors and btn(id, r.v == v and "✓" or " ", false, true, all[v] .. (r.v == v and "FF" or "8C")) or btn(id, tostring(all[v]), type(r.on) == "table" and r.on[v] == true or r.v == v)
       end
       add({ type = "row", align = "between", gap = 5, children = row })
     end
@@ -711,7 +712,7 @@ local function page_set(id, v)
   local name = string.sub(ST.page, 6)
   for _, r in ipairs(ST.pages[name] and ST.pages[name].rows or {}) do
     if r.id == id then
-      r.v = v                                            -- show it at once, the plugin answers with the real state
+      if type(r.on) == "table" then r.on[v] = not r.on[v] else r.v = v end        -- show it at once, the plugin answers with the real state
       call("plugin.send", name, "aegis_page_set", { id = id, v = v })
       return render()
     end

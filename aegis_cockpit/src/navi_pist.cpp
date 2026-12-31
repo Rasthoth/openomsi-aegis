@@ -11,6 +11,13 @@ float soft(float t) { t = 1 - sat(t); return 1 - t * t * t; }
 float hill(float v) { return std::exp(-v * v); }
 }
 
+// the edge of the picture and the place of the numbers stay free. a side without numbers belongs to the road
+float Navi::fade(const Q& q) const {
+    const float dx = std::fabs(q.x - cam_.cx), dy = q.y - cam_.by;
+    const bool used = q.x < cam_.cx ? has(SPEED) || has(LIMIT) : has(LATE);
+    return (1 - smooth(0.6f, 1, std::hypot(dx / 238, dy / (dy > 0 ? 74.f : 228.f)))) * (used ? 1 - smooth(70, 98, dx) * smooth(-72, -46, dy) : 1);
+}
+
 void Navi::pist(Gfx& g, const CockpitFrame& f) {
     const int hx = pos_ % 3 - 1, vy = pos_ < 3 ? -1 : 1;
     const float inn = soft(e_ / 1.25f) * smooth(0, 1, slide_), off = (1 - inn) * 250;
@@ -19,11 +26,6 @@ void Navi::pist(Gfx& g, const CockpitFrame& f) {
     const float A = smooth(0, 0.5f, inn), warn = sat(std::max(f.lit.fcw, f.lit.brake)), dim = 1 - 0.8f * smooth(0.2f, 0.9f, warn);
     const float lane = std::max(f.lit.lane[0], f.lit.lane[1]), risk = std::max(f.lit.risk[0], f.lit.risk[1]), cal = 1 - 0.55f * std::max(lane, risk * 0.6f), T = now_;
     const NaviPal pal = tone(0);
-    // the edge of the picture and the place of the numbers stay free
-    auto fade = [&](const Q& q) {
-        const float dx = std::fabs(q.x - cx), dy = q.y - by;
-        return (1 - smooth(0.6f, 1, std::hypot(dx / 238, dy / (dy > 0 ? 74.f : 228.f)))) * (1 - smooth(70, 98, dx) * smooth(-72, -46, dy));
-    };
     auto lit = [&](float d) { return e_ > 20 ? 1.f : smooth(0, 0.28f, e_ - 0.3f - d / 125); };       // lamps come on one after the other
     auto flash = [&](float d) { return e_ > 20 ? 0.f : 1.2f * hill((e_ - 0.42f - d / 125) * 7); };
     constexpr float kReach = 235;
@@ -126,6 +128,7 @@ void Navi::pist(Gfx& g, const CockpitFrame& f) {
         const Q m = q(0, 0, 0);
         const int side = v.rx < 0 ? 0 : 1;
         const bool beside = std::fabs(v.rx) > 1.4f && std::fabs(v.rx) < 5.6f && v.ry > -16 && v.ry < 5 && f.lit.risk[side] + f.lit.near_[side] > 0.3f;
+        if (!beside && !has(CARS) && !(warn > 0.05f && f.warnKind == 1 && v.ry > FR && std::fabs(v.rx) < 2.6f)) continue;       // the one we are warned of always shows
         const float a = fade(m) * A * v.a * (beside ? 1 : lerp(0.35f, 1, dim)) * lit(std::hypot(x, y));
         if (a < 0.02f) continue;
         const Col hot = f.lit.risk[side] > 0.3f ? pal.red : pal.warn;
@@ -245,8 +248,7 @@ void Navi::pistRing(Gfx& g, const CockpitFrame& f, float cx, float by, float A) 
 
 // ---- stops with their names on a little flag
 void Navi::pistStops(Gfx& g, const CockpitFrame& f, float cx, float by, float A) {
-    if (A < 0.02f || !f.slow.duty || f.slow.done) return;
-    auto fade = [&](const Q& q) { const float dx = std::fabs(q.x - cx), dy = q.y - by; return (1 - smooth(0.6f, 1, std::hypot(dx / 238, dy / (dy > 0 ? 74.f : 228.f)))) * (1 - smooth(70, 98, dx) * smooth(-72, -46, dy)); };
+    if (A < 0.02f || !has(STOP) || !f.slow.duty || f.slow.done) return;
     const float kerb = f.nav.w.map && f.nav.w.map->lht ? -4.4f : 4.4f, py0 = 1e9f, end = std::min(190.f, way_.back().d);
     const float side = pos_ % 3 == 0 ? 420 : pos_ % 3 == 1 ? 330 : 252;                               // room on the right
     float py = py0;
@@ -303,15 +305,18 @@ void Navi::pistDeck(Gfx& g, const CockpitFrame& f, float cx, float by, float A, 
     if (A < 0.01f) return;
     const NaviPal pal = tone(0);
     const Col c = f.over > 1 ? mix(pal.warn, mix(pal.red, kInk, 0.15f), sat(f.over - 1)) : kInk;
-    txt(g, num(f.spd), cx - 128, by + 6, 46, 600, c, A, CENTER, 0, 0.08f + 0.4f * sat(f.over - 1));
-    txt(g, "km/h", cx - 128, by + 23, 12.5f, 400, kSoft, A * 0.95f, CENTER);
+    if (has(SPEED)) {
+        txt(g, num(f.spd), cx - 128, by + 6, 46, 600, c, A, CENTER, 0, 0.08f + 0.4f * sat(f.over - 1));
+        txt(g, "km/h", cx - 128, by + 23, 12.5f, 400, kSoft, A * 0.95f, CENTER);
+    }
+    const float lx = cx - (has(SPEED) ? 198 : 128);
     if (lim_ > 0) {
         const float pop = sat(limT_ / 0.9f) + (limT_ > 0.9f ? 1 : 0), a = A * lerp(0.5f, 1, dk), hot = sat(f.over - 1);
         for (int i = 0; i < 26; ++i) {
             const float q = i / 26.f * 2 * PI;
-            led(g, cx - 198 + std::sin(q) * 18, by - 9 - std::cos(q) * 18, 1.45f, pal.red, a * smooth(0, 0.02f, pop * 1.25f - i / 26.f), 0.5f + hot * (0.6f + 0.6f * std::sin(now_ * 9)) + 0.9f * (1 - smooth(0.2f, 1, pop - i / 26.f)));
+            led(g, lx + std::sin(q) * 18, by - 9 - std::cos(q) * 18, 1.45f, pal.red, a * smooth(0, 0.02f, pop * 1.25f - i / 26.f), 0.5f + hot * (0.6f + 0.6f * std::sin(now_ * 9)) + 0.9f * (1 - smooth(0.2f, 1, pop - i / 26.f)));
         }
-        txt(g, num(lim_), cx - 198, by - 2.6f, lim_ > 99 ? 15.f : 18.f, 600, kInk, a * smooth(0.2f, 0.7f, pop), CENTER);
+        txt(g, num(lim_), lx, by - 2.6f, lim_ > 99 ? 15.f : 18.f, 600, kInk, a * smooth(0.2f, 0.7f, pop), CENTER);
     }
     if (const Late l = late(f); l.on) { txt(g, l.t, cx + 106, by + 1, 22, 600, l.c, A * dk, LEFT, 0, 0.12f); txt(g, l.word, cx + 107, by + 18, 12.5f, 400, kSoft, A * dk); }
     const Turn t = turn(f);

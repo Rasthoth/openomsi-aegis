@@ -15,6 +15,7 @@ struct NaviMatrix { struct Dot { float x, y, r; }; std::vector<Dot> dot; float w
 class Navi {
 public:
     enum { PIST, CIZGI };
+    enum { SPEED = 1, LIMIT = 2, LATE = 4, TURN = 8, STOP = 16, LIGHT = 32, CARS = 64 };         // parts the player can switch off, same order as in aegis_navi.lua
     void step(const CockpitFrame& f, const Telemetry::Navi& want, bool on);
     bool visible() const { return slide_ > 0.002f; }
     bool busy() const { return busy_; }
@@ -38,6 +39,8 @@ private:
     Q    on(float d, float lat = 0, float z = 0) const { const NaviPt p = P(d, lat); return at(p.x, p.y, z); }
     const NaviPal& tone(float d) const;               // the new colour comes down the road from far away
     bool  closed() const { return (light_ == 3 || light_ == 4) && lightA_ > 0.3f; }      // a red light ahead
+    bool  has(int part) const { return !(hide_ & part); }
+    float fade(const Q& q) const;                     // Pist: 0 at the edge of the picture and where the numbers stand
     float danger(const CockpitFrame& f) const;
     float toD(double s) const { return (float)(s - from_) + leadLen_; }
     // every visible piece of a road outline: fn(a, b, metres since the line began, new line)
@@ -94,7 +97,7 @@ private:
     void pistStart(Gfx& g, const CockpitFrame& f, float cx, float by);
     void sign(const std::string& line, const std::string& dest);
 
-    int   style_ = CIZGI, pos_ = 4;
+    int   style_ = CIZGI, pos_ = 4, hide_ = 0;
     float size_ = 1, U_ = 1536, V_ = 864;
     // clocks (s): e since it came, c since the ibis fields came, g since they went (-1: they are there), run since the engine runs the first time
     // > 20: no ceremony, it came while driving

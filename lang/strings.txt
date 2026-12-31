@@ -654,6 +654,15 @@ Bottom middle¦Alt orta¦Unten Mitte¦Dół¦Dole¦Alul középen¦En bas au cen
 Bottom right¦Sağ alt¦Unten rechts¦Prawy dolny¦Vpravo dole¦Jobb alsó¦En bas à droite¦Снизу справа
 Small¦Küçük¦Klein¦Mały¦Malá¦Kicsi¦Petite¦Маленький
 Large¦Büyük¦Groß¦Duży¦Velká¦Nagy¦Grande¦Большой
+What it shows¦Gösterilenler¦Was sie zeigt¦Co pokazuje¦Co ukazuje¦Mit mutasson¦Éléments affichés¦Что показывать
+Everything¦Hepsi¦Alles¦Wszystko¦Vše¦Minden¦Tout¦Всё
+Simple¦Sade¦Schlicht¦Prosto¦Jednoduše¦Egyszerű¦Simple¦Просто
+Speed limit¦Hız sınırı¦Tempolimit¦Ograniczenie¦Rychlostní limit¦Sebességhatár¦Limitation¦Ограничение
+Turns¦Dönüşler¦Abbiegen¦Skręty¦Odbočky¦Kanyarodás¦Virages¦Повороты
+Next stop¦Sıradaki durak¦Nächster Halt¦Nast. przystanek¦Další zastávka¦Köv. megálló¦Prochain arrêt¦След. остановка
+Traffic lights¦Trafik ışıkları¦Ampeln¦Światła¦Semafory¦Lámpák¦Feux¦Светофоры
+Other vehicles¦Diğer araçlar¦Andere Fahrzeuge¦Inne pojazdy¦Ostatní vozidla¦Más járművek¦Autres véhicules¦Другой транспорт
+Warnings of the assistants always show.¦Asistanların uyarıları her zaman görünür.¦Warnungen der Assistenten sind immer zu sehen.¦Ostrzeżenia asystentów są zawsze widoczne.¦Varování asistentů jsou vidět vždy.¦A vezetéstámogatók jelzései mindig látszanak.¦Les alertes des assistants restent toujours visibles.¦Предупреждения ассистентов видны всегда.
 Colour by day: %s¦Gündüz rengi: %s¦Farbe am Tag: %s¦Kolor w dzień: %s¦Barva ve dne: %s¦Nappali szín: %s¦Couleur de jour : %s¦Цвет днём: %s
 Colour at night: %s¦Gece rengi: %s¦Farbe in der Nacht: %s¦Kolor w nocy: %s¦Barva v noci: %s¦Éjszakai szín: %s¦Couleur de nuit : %s¦Цвет ночью: %s
 At sunrise and sunset the colours flow into each other.¦Gün doğumunda ve batımında renkler birbirine karışır.¦Bei Sonnenauf- und -untergang gehen die Farben ineinander über.¦O wschodzie i zachodzie słońca kolory przechodzą jeden w drugi.¦Při východu a západu slunce barvy přecházejí jedna v druhou.¦Napkeltekor és napnyugtakor a színek egymásba olvadnak.¦Au lever et au coucher du soleil, les couleurs se fondent l'une dans l'autre.¦На рассвете и закате цвета переходят друг в друга.
