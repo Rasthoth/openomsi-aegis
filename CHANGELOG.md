@@ -12,6 +12,7 @@ What is new, changed, fixed or removed in every version of AEGIS, newest on top.
 - Short pause between two sounds of the lane assistant.
 
 ### Fixed
+- Driver assist with two brains: no more full brake for an oncoming car in the same bend that follows its own lane exactly and only passes close
 - **Driver assistants:** ramps you can drive on are no longer taken for walls.
 - **Driver assistants:** a parked car that drove off while you were far away is no longer an obstacle.
 - **Blind spot:** the hazard lights no longer set off the warning.

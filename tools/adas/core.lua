@@ -15,6 +15,7 @@ local CFG = {
   HOLD      = 0.35,      -- s, a level stays at least this long
   SHORT     = 3,         -- m, half length. longer ones dont stay inside their lane in a bend
   OWN_LANE  = 0.5,       -- s, closer than this we dont trust the lane of the other one
+  KEEPS     = { 0.4, 0.15, 0.3 },  -- m beside its lane, rad across it, s without a break: it really follows the lane
   BOX_S     = 15,        -- s kept in the black box
   BOX_FILES = 24,        -- oldest one is replaced
   REACT     = 0.9,       -- s, until the driver does something
@@ -830,6 +831,8 @@ local function look(e)
           end
           -- it comes towards us in its own lane, or drives beside us and turns with us. the last half second belongs to the eyes
           if lvl == 3 and hi == 0 and (t or 9) > CFG.OWN_LANE and FS.sure(o) and (cos(o.lh0) < -0.5 or cos(o.lh0) > 0.5 and y - o.hl < BUS.front and abs(x) > BUS.hw + o.hw) then lvl = 2 end
+          -- both in the same bend: the eyes always see it a bit too straight. it follows its lane exactly and the lane misses us
+          if lvl == 3 and hi == 0 and turning and cos(o.lh0) < -0.5 and FS.keeps(o) and not touches(hold, o) then lvl = 2 end
           if lvl < 3 then
             if hi == 0 and lvl > 0 then lvl = FS.sure(o) and 0 or 1
             elseif lo > lvl and t3 then lvl, t, s = t3 < 2.5 and min(lo, 2) or 1, t3, s3 end   -- the brake needs the eyes too

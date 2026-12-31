@@ -73,12 +73,12 @@ end
 
 -- where the lanes take a vehicle: a list of position functions, nil if we dont know
 function FS.lane(o, to, head)
-  if o.ped or not FS.fresh(ST.t) then return nil end
-  local all = FS.lanes[o.id]
-  if not all then return nil end
-  local out = {}
+  local all = not o.ped and FS.fresh(ST.t) and FS.lanes[o.id]
+  if not all then o.kept = nil; return nil end
+  local out, keeps = {}, true
   for k = 1, #all do
     local at, u, off, hd = on_line(all[k], o.bx, o.by)
+    if not at or off > CFG.KEEPS[1] or abs(wrap(hd - o.h)) > CFG.KEEPS[2] then keeps = false end
     if at and off < 1.5 and abs(wrap(hd - o.h)) < 0.6 then
       local pt, n = {}, 0
       local a, b = all[k][at], all[k][at + 1]
@@ -107,10 +107,12 @@ function FS.lane(o, to, head)
     end
   end
   o.sure = #out == #all and #out > 0
+  o.kept = keeps and (o.kept or ST.t) or nil           -- since then it follows its lane exactly
   return #out > 0 and out or nil
 end
 -- a long one swings its nose out of the lane in a bend, a 12 m bus hit us like that
 function FS.sure(o) return o.sure and o.v < 25 and o.hl < CFG.SHORT end
+function FS.keeps(o) return FS.sure(o) and o.kept and ST.t - o.kept >= CFG.KEEPS[3] end
 
 -- our own way along the lanes, in the bus frame
 function FS.road(to, ds, smax, tail, dir)

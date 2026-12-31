@@ -24,6 +24,7 @@ local CFG = {
   HOLD      = 0.35,      -- s, a level stays at least this long
   SHORT     = 3,         -- m, half length. longer ones dont stay inside their lane in a bend
   OWN_LANE  = 0.5,       -- s, closer than this we dont trust the lane of the other one
+  KEEPS     = { 0.4, 0.15, 0.3 },  -- m beside its lane, rad across it, s without a break: it really follows the lane
   BOX_S     = 15,        -- s kept in the black box
   BOX_FILES = 24,        -- oldest one is replaced
   REACT     = 0.9,       -- s, until the driver does something
@@ -839,6 +840,8 @@ local function look(e)
           end
           -- it comes towards us in its own lane, or drives beside us and turns with us. the last half second belongs to the eyes
           if lvl == 3 and hi == 0 and (t or 9) > CFG.OWN_LANE and FS.sure(o) and (cos(o.lh0) < -0.5 or cos(o.lh0) > 0.5 and y - o.hl < BUS.front and abs(x) > BUS.hw + o.hw) then lvl = 2 end
+          -- both in the same bend: the eyes always see it a bit too straight. it follows its lane exactly and the lane misses us
+          if lvl == 3 and hi == 0 and turning and cos(o.lh0) < -0.5 and FS.keeps(o) and not touches(hold, o) then lvl = 2 end
           if lvl < 3 then
             if hi == 0 and lvl > 0 then lvl = FS.sure(o) and 0 or 1
             elseif lo > lvl and t3 then lvl, t, s = t3 < 2.5 and min(lo, 2) or 1, t3, s3 end   -- the brake needs the eyes too
@@ -1005,12 +1008,12 @@ end
 
 -- where the lanes take a vehicle: a list of position functions, nil if we dont know
 function FS.lane(o, to, head)
-  if o.ped or not FS.fresh(ST.t) then return nil end
-  local all = FS.lanes[o.id]
-  if not all then return nil end
-  local out = {}
+  local all = not o.ped and FS.fresh(ST.t) and FS.lanes[o.id]
+  if not all then o.kept = nil; return nil end
+  local out, keeps = {}, true
   for k = 1, #all do
     local at, u, off, hd = on_line(all[k], o.bx, o.by)
+    if not at or off > CFG.KEEPS[1] or abs(wrap(hd - o.h)) > CFG.KEEPS[2] then keeps = false end
     if at and off < 1.5 and abs(wrap(hd - o.h)) < 0.6 then
       local pt, n = {}, 0
       local a, b = all[k][at], all[k][at + 1]
@@ -1039,10 +1042,12 @@ function FS.lane(o, to, head)
     end
   end
   o.sure = #out == #all and #out > 0
+  o.kept = keeps and (o.kept or ST.t) or nil           -- since then it follows its lane exactly
   return #out > 0 and out or nil
 end
 -- a long one swings its nose out of the lane in a bend, a 12 m bus hit us like that
 function FS.sure(o) return o.sure and o.v < 25 and o.hl < CFG.SHORT end
+function FS.keeps(o) return FS.sure(o) and o.kept and ST.t - o.kept >= CFG.KEEPS[3] end
 
 -- our own way along the lanes, in the bus frame
 function FS.road(to, ds, smax, tail, dir)
