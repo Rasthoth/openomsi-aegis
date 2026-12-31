@@ -25,6 +25,8 @@ local CFG = {
   STEP_IN   = 0.5,       -- m/s across our way, faster than this he really walks into the road
   CLOSE     = 0.35,      -- s behind another vehicle, less is far too close
   FAR       = 2.2,       -- s, no sound for a solid thing further away than this
+  NARROW    = { 2.2, 5.5, 4, 55 / 3.6 },  -- narrow street: m free on the closer side, m on the other one, s we remember that, m/s where people get no slack any more
+  LAST      = 0.95,      -- s, closer than this nobody gets the benefit of the doubt, not even there
   KEY_MARK  = "Ctrl+Shift+F8",
   -- level: 1 light, 2 sound, 3 brake. it is reached when even this is too late: seconds until braking starts, m/s2, seconds to be sure
   LV = { { 1.4, 2.2, 0.20 }, { 1.0, 3.0, 0.12 }, { 0.25, 4.5, 0.08 } },
@@ -586,12 +588,39 @@ local function beside(p, o)
     local l = lat - clamp(sin(e) * min(w, 0.8 * q.v), -1.2, 1.2)
     local back = f < 1 and (f - 1) * p.ds or 0
     return p.x[i] + p.c[i] * l + p.s[i] * back, p.y[i] - p.s[i] * l + p.c[i] * back, p.s[i], p.c[i]
-  end
+  end, e, abs(lat)
 end
 
 -- ---- one look ----
 local ST = { t = 0, lvl = 0, since = {}, hold = 0, rate = 0, gap = 9, ring = {}, rn = 0, log = {}, ms = 0, msmax = 0, looks = 0 }
 local FS = nil                                         -- foresight, only in the version with two brains
+
+-- how much room is there left and right of the bus: the closest thing of the last seconds counts
+local ROOM = { { g = 99, t = -99 }, { g = 99, t = -99 } }
+local function room(x, g, t)
+  local q = ROOM[x < 0 and 1 or 2]
+  if g <= q.g or t < q.t or t - q.t > CFG.NARROW[3] then q.g, q.t = g, t end
+end
+local function free_side(t)
+  local l, r = ROOM[1], ROOM[2]
+  l, r = t - l.t > CFG.NARROW[3] and 99 or l.g, t - r.t > CFG.NARROW[3] and 99 or r.g
+  return min(l, r), max(l, r)
+end
+
+-- how far beside our way is a place
+local function side_of(p, x, y)
+  local best, at = huge, 1
+  for i = 1, p.n do
+    local d = (p.x[i] - x) ^ 2 + (p.y[i] - y) ^ 2
+    if d < best then best, at = d, i end
+  end
+  return (x - p.x[at]) * p.c[at] - (y - p.y[at]) * p.s[at]
+end
+-- does what we would touch get less and less. q remembers how much it was a moment ago
+local function solving(q, shift)
+  q.was = q.was and q.was + (shift - q.was) * 0.15 or shift
+  return shift < 0.15 or q.was - shift > 0.06
+end
 
 local function look(e)
   local v, dir = e.v, e.v < 0 and -1 or 1
@@ -629,6 +658,9 @@ local function look(e)
   local back = abs(e.steer) > 0.008 and make_path(k0, 0.35 / BUS.wb, 0, v, smax, ds, tail) or hold
   local road = FS and FS.road and FS.road(to, ds, smax, tail, dir)
   local lv, why, ref = 0, nil, 0
+  local g1, g2 = free_side(e.t)
+  local narrow = v > 0 and g1 < CFG.NARROW[1] and g2 < CFG.NARROW[2]
+  ST.narrow = narrow
   local function stop_at(L) local s = way(sp, L == CFG.LV[3] and a0 or aw, L[1], L[2], 60); return s + 0.25 end
   local own = a0 < -0.8 and sp * sp / (-2 * a0) + 0.4 or huge   -- the driver stops by himself after this
 
@@ -646,6 +678,15 @@ local function look(e)
           local x0, y0 = to(q[1], q[2])
           local x1, y1 = to(q[3], q[4])
           L[#L + 1] = { x0, y0, x1, y1, q[5], 0, 0, cx, cy, r }
+        end
+      end
+    end
+    if v > 0 and abs(e.steer) < 0.35 then
+      for i = 1, #L do
+        local q = L[i]
+        if q[9] > BUS.rear and q[9] < BUS.front + 8 and q[1] * q[3] > 0 then
+          local g = min(abs(q[1]), abs(q[3])) - BUS.hw
+          if g > 0 then room(q[1], g, e.t) end
         end
       end
     end
@@ -672,6 +713,7 @@ local function look(e)
         shift = clamp(BUS.hw + CFG.MARGIN + q1[10] - abs(lat), 0.1, 2)
         leaving = e.rate * (lat < 0 and -1 or 1) * dir < -0.02
       end
+      local solved = part == 1 and solving(seen, shift)
       local dodge = 2 * sqrt(shift / 1.5)                -- s for it without throwing people around
       local clear = road and road.n * ds > s1 + 1 and FS.near and first_hit(road, L, skip) == nil and not FS.off(road, hold, s1)
       if clear and steady then                           -- by now he should have turned with the road
@@ -698,6 +740,9 @@ local function look(e)
         -- he turns away in the last moment: give him the time a harder brake still leaves
         if lvl == 3 and leaving and s1 > 0.15 * sp + sp * sp / 12 + 0.4 and away(0, 3.5, 0.8) then lvl = 2 end
         if lvl == 2 and not (hits(on) and s1 < CFG.FAR * sp and (asleep or slow and s1 < 1.2 * sp + sp * sp / 6 + 0.3 or s1 < 0.9 * sp or not away(0, 2.5, 0.7))) then lvl = 1 end
+        -- narrow street: posts and parked cars stand close to every bend. he is getting free of it already, so the sound
+        -- waits until shortly before the brake would come
+        if lvl == 2 and narrow and solved and s1 > full + (0.35 + CFG.FAR - BASE[3]) * sp and away(0, 2, 0.6) then lvl = 1 end
       end
       if lvl == 1 and sp > CFG.SLOW then lvl = 0 end          -- a wall behind the next bend is normal
       if lvl >= 1 and lvl < 3 and clear then lvl = lvl - 1 end
@@ -723,6 +768,10 @@ local function look(e)
       o.lx0, o.ly0, o.lh0 = x, y, wrap(o.h - head)
       o.s, o.c = sin(o.lh0), cos(o.lh0)
       if y > ((o.v < 0.3 or turning and (o.ped or o.v < sp + 2)) and BUS.rear or -4) and x * x + y * y < CFG.RANGE ^ 2 and abs(o.z - e.z - e.fz * y) < 3.5 then
+        if not o.ped and o.v > 1 and o.c < -0.9 and y > BUS.rear and y < BUS.front + 3 and abs(e.steer) < 0.35 then
+          local g = abs(x) - BUS.hw - o.hw
+          if g > -0.1 then room(x, max(0, g), e.t) end     -- one of these just passed us
+        end
         local lane = FS and FS.lane and FS.lane(o, to, head)
         local ahead = not o.ped and o.v > 1.5 and o.v < sp and y > BUS.front and abs(o.lh0) < 0.5
         local function lvl_on(p, pos)
@@ -787,6 +836,35 @@ local function look(e)
             if hi == 0 and lvl == 0 and FS.sure(o) then free[#free + 1] = o.id end
           end
         elseif road and lvl == 2 and (not o.ped or t > 1.5) and road.n * ds > (s or 0) + 2 and lvl_on(road, straight) == 0 and lvl_on(road, curved) == 0 then lvl = 1 end
+        -- narrow street: everything is close there and only the wheel is not turned yet. the brake waits, but never longer than LAST
+        local over = o.ped and narrow and y > BUS.front and clamp(BUS.hw + o.hw - abs(side_of(hold, x, y)), 0.1, 2)
+        local solved = over and solving(o, over)
+        if lvl >= 2 and g1 < CFG.NARROW[1] then
+          local left = meet(hold, o, straight, sp, 0, 99, 0, turning) or meet(hold, o, curved, sp, 0, 99, 0, turning)
+          if not left or left < CFG.LAST then                     -- too late to wait for anybody
+          elseif road and not o.ped and o.c < -0.5 and o.v > 1 and o.hl < CFG.SHORT and abs(e.steer) < 0.2 then
+            -- it comes towards us beside the way our lane takes. only with the lanes, without them this is a guess
+            local pos, off, lat = beside(road, o)
+            if lat then o.lat = (o.lat or lat) + (lat - (o.lat or lat)) * 0.2 end
+            local n = min(road.n, hold.n, floor(sp * CFG.REACT / ds) + 1)  -- and we are not the one who leaves the way
+            local we = abs((road.x[n] - hold.x[n]) * hold.c[n] - (road.y[n] - hold.y[n]) * hold.s[n])
+            local was = o.we or we
+            o.we = was + (we - was) * 0.2
+            -- little to steer for him and it does not get more
+            local ours = we < 0.5 and we - was < 0.08 and 2 * we / max(9, (sp * CFG.REACT) ^ 2) < 0.012
+            if pos and ours and o.lat - lat < 0.12 and abs(off) < 0.12 and (narrow or lat - BUS.hw - o.hw < 1.5) and lvl_on(road, pos) == 0 then lvl = left > 1.7 and 1 or 2 end
+          elseif o.ped and narrow and sp < CFG.NARROW[4] and abs(o.v * o.s) < 0.3 then
+            -- somebody at the edge who does not step in
+            if lvl == 3 and left > 1.2 and road and lvl_on(road, straight) == 0 and lvl_on(road, curved) == 0 then lvl = 2 end
+            -- we would only brush him: the brake waits as long as a full one still stops us before he is reached
+            if lvl == 3 and over and over < 0.45 and left > 0.3 + sp / 12 + 0.6 / sp then lvl = 2 end
+            if lvl == 2 and solved and left > 0.75 + sp / 9 + CFG.LV[2][1] - BASE[2] then
+              for sgn = -1, 1, 2 do
+                if not meet(make_path(k0, 0.6 / BUS.wb, sgn * min(kmax, 2 / max(1, sp * sp)), v, smax, ds, tail), o, straight, sp, 0, 99, 0, turning) then lvl = 1 end
+              end
+            end
+          end
+        end
         if helped and lvl == 0 and min(a, b) > 0 then lvl = 1 end
         -- it drives in front of us, much too close: say it, and dont let go of the brake there
         if not o.ped and y > BUS.front and abs(o.lh0) < 0.5 and sp > 2.5 and o.v < sp + 1 then
