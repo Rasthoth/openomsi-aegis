@@ -63,7 +63,6 @@ I made these plugins only for myself at first, in Turkish, to enjoy driving more
 | `aegis_navi.lua` | A see-through navigation that takes the place of the cockpit: your route, the next stop with its name, turns, traffic lights, speed, limit, delay and the warnings of the assistants. Two designs, six positions, three sizes, twelve colours. It needs `aegis_cockpit.lua`, whose program draws it |
 | `motor_hud.lua` | Reads the bus and the trip for all others. Also has its own classic bar, shown when the overlay is off or not running |
 | `aegis_adas.lua` + `aegis_adas1.lua` + `aegis_adas2.lua` | Driver assistants: collision warning and emergency brake for vehicles, pedestrians and solid things of the map such as posts and walls. Two brains decide, one that only looks at what is there now and one that also knows the lanes, or both together with a referee. Also blind spot warning (with the rear part of articulated buses), lane departure warning, green light advice, wheel spin and harsh driving notes, and guide lines on the road while you turn slowly or drive back |
-| `aegis_kerb.lua` | Lets the tyres rub along the kerb of a stop instead of being pushed away from it. Steer at the kerb and the bus climbs it, some kerbs still push it away at first. No keys, no picture |
 | `aegis_ibis.lua` | Shows the driver number, the PIN and the line and route codes to type into the IBIS for your trip |
 | `aegis_ac.lua` | Climate panel with thermostat and a Webasto style engine preheater |
 | `aegis_fm.lua` + `aegis_fm_bridge.exe` | Web radio, Spotify and YouTube Music. The sound sits in the cabin: it gets muffled when you look from outside and leaks through open doors and windows |
@@ -357,7 +356,7 @@ AEGIS saves its files only on your own PC. There is no account, and none of thes
 |---|---|---|
 | **Settings:** language, keys, sounds, assistants, look of the cockpit and the navigation, last radio station | small text files in the `.data` folders, `aegis_dispatch\audio_prefs.json` | a few lines each |
 | **Black box of the assistants:** about 15 seconds around a crash, an emergency brake or your own mark (**Ctrl+Shift+F8**). Position, speed, steering and the vehicles and people around the bus | `box_01.txt` to `box_24.txt` in `aegis_adas1.data` and `aegis_adas2.data` | 24 files each, then the oldest one is replaced |
-| **Event lists:** warnings, brakes, crashes, kerbs | `events.txt` in the folders of the assistants and `aegis_kerb.data` | grow slowly, delete them whenever you like |
+| **Event lists:** warnings, brakes, crashes | `events.txt` in the folders of the assistants | grow slowly, delete them whenever you like |
 | **Recording of a drive:** only when you start it with **Ctrl+Shift+F10**, for bug reports | `aegis_cockpit.data\record_*.jsonl` | about 2 MB a minute, stops at 128 MB |
 | **Logs of the cockpit** | `overlay.log` and `phase1_probe.log` in `aegis_cockpit.data` | a new one starts when it is too big, one old one is kept |
 | **Things read once, so the next start is faster:** maps, bus profiles, depot files | `aegis_cockpit.data`, `aegis_ibis.data\hof`, `aegis_dispatch\cache` | the cockpit keeps 24 maps |
