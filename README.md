@@ -15,7 +15,7 @@ Everything speaks **8 languages** (English, Türkçe, Deutsch, Polski, Čeština
 ![Navigation, Thin line design](docs/navigation_line.png)
 
 > [!WARNING]
-> **The driver assistants (ADAS) were rewritten and are still being tested in the game.** They warn with a sound and brake by themselves. In three recorded drives, **86 to 89 % of the brakes and 67 to 71 % of the warning sounds were right**. Press **Alt+F8** for warning only or **F8** to switch them off, see [Known limits](#known-limits).
+> **The driver assistants (ADAS) warn with a sound and brake by themselves.** In three recorded drives, **86 to 89 % of the brakes and 67 to 71 % of the warning sounds were right**. Press **Alt+F8** for warning only or **F8** to switch them off. Test results and the best mode: [Driver assistants](#driver-assistants).
 
 > [!IMPORTANT]
 > **VIRUSTOTAL AND SOME ANTIVIRUS PROGRAMS, MICROSOFT DEFENDER INCLUDED, MAY SHOW A WARNING FOR THE SETUP AND THE TWO EXE FILES INSIDE IT. AS FAR AS WE KNOW THESE ARE FALSE ALARMS: THE FILES ARE NEW, NOT SIGNED, AND GET REPORTED BY AN AUTOMATIC GUESS. THE FULL SOURCE CODE OF ALL THREE IS IN THIS REPOSITORY. LOOK AT IT, OR BUILD THEM YOURSELF.**
@@ -32,10 +32,12 @@ Everything speaks **8 languages** (English, Türkçe, Deutsch, Polski, Čeština
 - [First drive](#first-drive)
 - [Keys](#keys)
 - [Navigation](#navigation)
+- [Driver assistants](#driver-assistants)
 - [Languages](#languages)
 - [Radio stations](#radio-stations)
 - [Dispatcher and web map](#dispatcher-and-web-map)
 - [Ports and connections](#ports-and-connections)
+- [What is saved on your PC](#what-is-saved-on-your-pc)
 - [Problems and answers](#problems-and-answers)
 - [Building it yourself](#building-it-yourself)
 - [Known limits](#known-limits)
@@ -50,7 +52,7 @@ I made these plugins only for myself at first, in Turkish, to enjoy driving more
 
 - **Before the languages were added**, I tested everything in the game, the dispatcher included, and drove with that version and its older HUD for about a week.
 - **The version with 8 languages is newer.** It passed automatic tests, several shorter drives and two drives of more than an hour, with the dispatcher too.
-- **It is still in development.** Expect rough edges, and please open an issue when you find one.
+- **It is ready to use.** If you find a mistake, please open an issue.
 
 ## What is inside
 
@@ -247,6 +249,46 @@ At sunrise and sunset the two colours flow into each other. Warnings, red lights
 
 **F10** hides and shows whichever of the two is on. The navigation needs `aegis_cockpit.lua`, whose program draws it.
 
+## Driver assistants
+
+### Which mode is the best?
+
+**We recommend the dual brain.** Press **Shift+F8** until it says dual brain, or pick it in **Alt+L**. The choice is saved. At first the mixed mode is on.
+
+| Mode | How it decides |
+|---|---|
+| Single brain | Only looks at what is around the bus right now |
+| **Dual brain** (best in our tests) | Sees the same and also knows the lanes of the map, so it knows better where the others are going |
+| Mixed | Both brains and a referee vote, two of three win |
+
+### What the tests showed
+
+**The assistants prevented several big crashes in our test drives.** In one of them a car pulled out right in front of the bus at a junction: the emergency brake took it from 57 to 23 km/h in 1.7 seconds and nothing happened. **They also braked wrongly a few times**, for example for a row of concrete barriers along the road or a car that only waited beside a turn. We fixed the mistakes we found, but it can still happen.
+
+Three recorded drives (about 50 minutes) were replayed with version 0.9.3. Right means: without the brake, the bus would have hit something or passed it with less than 1 m.
+
+| | Single brain | Dual brain |
+|---|---|---|
+| Right brakes | 57 of 66 (86 %) | **56 of 63 (89 %)** |
+| Right warning sounds | 65 of 97 (67 %) | **65 of 91 (71 %)** |
+
+If only real contact counts, it is 71 and 74 % of the brakes. Pedestrians were only checked in short recorded moments, and the mixed mode was not measured by itself. The same drives were used to tune the assistants, so the numbers can differ on other maps.
+
+### A wrong brake or warning? Please report it
+
+The assistants keep a black box, about 15 seconds of what they saw. With it we can replay the moment and fix it.
+
+1. **After a wrong emergency brake or a crash** the black box is saved by itself. **After a wrong warning, or when a warning was missing,** press **Ctrl+Shift+F8** right away, within 15 seconds.
+2. Open the folder of OpenOMSI and take the newest `box_..txt` file (sort by date) from **both** folders:
+   - `Plugins\aegis_adas1.data`
+   - `Plugins\aegis_adas2.data`
+3. [Open an issue](https://github.com/Rasthoth/openomsi-aegis/issues/new), drop the two files into it and write:
+   - the **name of the map**
+   - the **name of the bus**
+   - which mode was on, and in one sentence what happened and what would have been right
+
+The first line of the file is the folder of your map. If your Windows name is in it, you can delete that part with a text editor before you send it.
+
 ## Languages
 
 Press **Alt+L** or use the AEGIS line in the pause menu. **Same as the game** follows the language of OpenOMSI. Any other choice stays fixed. The change is instant and also reaches the overlay, the web map and the voice of the dispatcher.
@@ -303,6 +345,25 @@ You do not have to set anything. If a port is already in use, the program takes 
 The cockpit also opens one connection to `api.github.com` per start, to look for a new version. It sends no data about you or your game, but GitHub sees your IP address, as with every web page. How to switch it off is under [Update and uninstall](#update-and-uninstall).
 
 All ports in the table only listen on your own PC (`127.0.0.1`). The one exception is the web map when you start it with `start_dispatch_lan.bat`. The OpenOMSI and OMSI 2 folders are found automatically, also in other Steam libraries.
+
+## What is saved on your PC
+
+AEGIS saves its files only on your own PC. There is no account, and none of these files is sent anywhere. Every plugin writes into its own folder `Plugins\<name>.data`, the dispatcher into `aegis_dispatch`. The folders of your buses and maps are only read, never changed.
+
+| What | Where | How much |
+|---|---|---|
+| **Settings:** language, keys, sounds, assistants, look of the cockpit and the navigation, last radio station | small text files in the `.data` folders, `aegis_dispatch\audio_prefs.json` | a few lines each |
+| **Black box of the assistants:** about 15 seconds around a crash, an emergency brake or your own mark (**Ctrl+Shift+F8**). Position, speed, steering and the vehicles and people around the bus | `box_01.txt` to `box_24.txt` in `aegis_adas1.data` and `aegis_adas2.data` | 24 files each, then the oldest one is replaced |
+| **Event lists:** warnings, brakes, crashes, kerbs | `events.txt` in the folders of the assistants and `aegis_kerb.data` | grow slowly, delete them whenever you like |
+| **Recording of a drive:** only when you start it with **Ctrl+Shift+F10**, for bug reports | `aegis_cockpit.data\record_*.jsonl` | about 2 MB a minute, stops at 128 MB |
+| **Logs of the cockpit** | `overlay.log` and `phase1_probe.log` in `aegis_cockpit.data` | a new one starts when it is too big, one old one is kept |
+| **Things read once, so the next start is faster:** maps, bus profiles, depot files | `aegis_cockpit.data`, `aegis_ibis.data\hof`, `aegis_dispatch\cache` | the cockpit keeps 24 maps |
+| **Spoken sentences of the dispatcher** | `aegis_dispatch\cache\tts` | up to 100 MB, then the oldest ones go |
+
+- **Before you share a black box or a recording:** they contain the folder of your map. If your game is inside your user folder, your Windows name is part of it. You can open the files with any text editor and look.
+- **What goes to the internet:** the sentences of the dispatcher to the voice service, the question for a new version to GitHub, and the radio stations you listen to. AEGIS sends nothing else while you play.
+- **Deleting:** close the game first. You can delete everything in the `.data` folders except the two `.exe` files and `stations.json`. Without the settings files AEGIS starts with its defaults again.
+- **Uninstalling** removes the saved maps, depot files and sentences. If you tick the box, the folders `aegis_*.data` with settings, logs and recordings go too.
 
 ## Problems and answers
 
@@ -366,16 +427,7 @@ You can see the overlay without the game:
 
 ## Known limits
 
-- This is an early version and still in development. The Turkish version before it was used for about a week. The version with 8 languages passed automatic tests, several shorter drives and two of more than an hour. Please report what you find.
-- **The driver assistants are new.** They start with the emergency brake on, both brains together and medium distance. They were tested with simulated drives and three real test drives. After that came two drives of more than an hour, and what went wrong there was fixed. They can still warn about a post beside a bend that you would have missed anyway.
-- **How often the assistants are right:** all three drives (about 50 minutes) were replayed with version 0.9.3. Right means: without the brake, the bus would have hit something or passed it with less than 1 m.
-
-  | | Single brain | Dual brain |
-  |---|---|---|
-  | Brakes | 57 of 66 (86 %) | 56 of 63 (89 %) |
-  | Warning sounds | 65 of 97 (67 %) | 65 of 91 (71 %) |
-
-  If only real contact counts, it is 71 and 74 % of the brakes. Pedestrians were only checked in short recorded moments, and the mixed mode was not measured by itself. The same drives were used to tune the assistants, so the numbers can differ on other maps.
+- **The driver assistants** can still warn about a post beside a bend that you would have missed anyway. What the tests showed is under [Driver assistants](#driver-assistants).
 - **Parked cars are worked out, not known.** The game does not tell plugins which parking places are taken, so the assistants follow the rule of the game. They can miss a parked car or see one that is not there.
 - If the emergency brake is wrong, let go of the throttle and press it again: it stays off for 4 seconds.
 - The texts in Polish, Czech, Hungarian, French and Russian have not been checked by native speakers yet.
