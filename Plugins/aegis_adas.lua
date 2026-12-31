@@ -443,7 +443,7 @@ local SIDE = {
   MAX_KMH = 40, DEPTH = 2.05,       -- blind spot: only below this speed, how far beside the bus we look
   CLOSE = 0.45, WHEEL = 10,         -- m and degrees: closer than this, or turning towards it = danger
   DRIFT = 0.3, TOUCH = 1.0,         -- m/s: it comes closer to our side, s until it touches
-  LANE_KMH = 30, LANE_OFF = 0.60, LANE_MAX = 1.25, LANE_FAR = 2.60, LANE_WHEEL = 15, LANE_QUIET = 2.5,
+  LANE_KMH = 30, LANE_OFF = 0.60, LANE_MAX = 1.25, LANE_FAR = 2.60, LANE_WHEEL = 15, LANE_QUIET = 2.5, LANE_PAUSE = 6,    -- pause: s between two lane sounds
   LIGHT_M = 80, LIGHT_KMH = 10, LIGHT_HOLD = 0.85,
   SPIN_KMH = 4.5, SPIN_PART = 0.22, SIDE_G = 0.32, LONG_G = 0.36, JERK = 4.8,
   LINES_KMH = 22, LINES_N = 9, LINES_UP = 0.08,
@@ -512,7 +512,7 @@ local STOP = { waiting = true, to_bus = true, boarding = true, leaving = true, r
 local function blind(v, x, y, z, rx, ry, fx, fy, steer, ind)
   local sp = abs(v)
   local lv, tail = { [-1] = 0, [1] = 0 }, { [-1] = 0, [1] = 0 }
-  local turn = { [-1] = ind == "left" or ind == "hazard" or steer < -SIDE.WHEEL, [1] = ind == "right" or ind == "hazard" or steer > SIDE.WHEEL }
+  local turn = { [-1] = ind == "left" or steer < -SIDE.WHEEL, [1] = ind == "right" or steer > SIDE.WHEEL }    -- hazard lights are no turn
   local function hit(gap, s, rear)
     local l = (turn[s] or sp > 2 and gap < SIDE.CLOSE) and 2 or 1
     lv[s] = max(lv[s], l)
@@ -574,7 +574,7 @@ local function blind(v, x, y, z, rx, ry, fx, fy, steer, ind)
       end
     end
   end
-  local loud = sp >= 1.5 or ind ~= "off"                 -- we stand and dont want to go: only show it
+  local loud = sp >= 1.5 or ind == "left" or ind == "right"    -- we stand and dont want to go: only show it
   local top = loud and 2 or 1
   M.bl, M.br, M.tl, M.tr = min(lv[-1], top), min(lv[1], top), min(tail[-1], top), min(tail[1], top)
   return loud
@@ -622,7 +622,7 @@ local function sides()
   M.ldw = A.lane < 3 and v >= SIDE.LANE_KMH and not backwards(v, -0.5) and lane(x, y, rx, ry, steer) or 0
   if M.ldw >= 3 and M.ldw ~= was then note(fmt("lane: over the %s line, %.0f km/h, steering %.0f", M.ldw == 3 and "left" or "right", v, steer)) end
   if A.lvl == 0 and A.lane == 1 and HK.snd.on() then
-    if M.ldw == 3 then cry("ll", "aegis_ldw_left.wav", 0.52, 0.9) elseif M.ldw == 4 then cry("lr", "aegis_ldw_right.wav", 0.52, 0.9) end
+    if M.ldw == 3 then cry("lane", "aegis_ldw_left.wav", 0.52, SIDE.LANE_PAUSE) elseif M.ldw == 4 then cry("lane", "aegis_ldw_right.wav", 0.52, SIDE.LANE_PAUSE) end
   end
 end
 

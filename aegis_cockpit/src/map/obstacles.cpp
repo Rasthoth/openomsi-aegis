@@ -48,7 +48,19 @@ bool readO3d(const std::wstring& path, std::vector<std::array<float, 3>>& v, std
 void slice(const std::vector<std::array<float, 3>>& v, const std::vector<std::array<uint32_t, 3>>& t, Kind& o) {
     std::map<std::pair<int, int>, std::vector<std::pair<float, float>>> line;   // direction + distance -> parts on that line
     float x0 = 1e9f, y0 = 1e9f, x1 = -1e9f, y1 = -1e9f, z0 = 1e9f, z1 = -1e9f;
-    for (auto& q : t) for (const float z : {0.46f, 0.75f, 1.15f, 1.65f, 2.25f, 2.9f}) {
+    // a gentle slope that is big enough to drive on is a ramp and no wall. its sides stay
+    std::vector<bool> flat(t.size());
+    float room = 0;
+    for (size_t i = 0; i < t.size(); ++i) {
+        const auto &a = v[t[i][0]], &b = v[t[i][1]], &c = v[t[i][2]];
+        const float ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], wx = c[0] - a[0], wy = c[1] - a[1], wz = c[2] - a[2];
+        const float nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = std::fabs(ux * wy - uy * wx), all = std::sqrt(nx * nx + ny * ny + nz * nz);
+        if (all > 0 && nz > 0.95f * all) { flat[i] = true; room += nz / 2; }
+    }
+    const bool ramp = room > 30;                               // m2
+    for (size_t i = 0; i < t.size(); ++i) for (const float z : {0.46f, 0.75f, 1.15f, 1.65f, 2.25f, 2.9f}) {
+        if (ramp && flat[i]) break;
+        const auto& q = t[i];
         float p[2][2]; int n = 0;
         for (int k = 0; k < 3 && n < 2; ++k) {
             const auto &a = v[q[k]], &b = v[q[(k + 1) % 3]];
