@@ -15,7 +15,7 @@ namespace {
 constexpr double RAD = 3.14159265358979323846 / 180;
 constexpr float kLow = 0.45f, kHigh = 2.95f;                  // the part of a shape that a bus body can touch
 struct Seg { float ax, ay, bx, by; };
-struct Kind { bool found = false, solid = false, park = false, abs = false, box = false, noShape = false; float r = 0, lo = 0, hi = 0; std::vector<Seg> s; };
+struct Kind { bool found = false, solid = false, park = false, abs = false, box = false, noShape = false; float r = 0, lo = 0, hi = 0; std::vector<Seg> s; std::vector<std::array<float, 3>> ghost; float cx = 0, cy = 0; };
 
 // ---- shapes ----
 // triangles of an .o3d file. false if it is not one or if its author locked it (we leave those alone)
@@ -102,6 +102,29 @@ void slice(const std::vector<std::array<float, 3>>& v, const std::vector<std::ar
     }
 }
 
+// parts without any size that the author forgot far from the rest. nobody sees them, but the game lets a bus crash into them
+void findGhosts(const std::vector<std::array<float, 3>>& v, const std::vector<std::array<uint32_t, 3>>& t, Kind& o) {
+    auto dist2 = [](const std::array<float, 3>& a, const std::array<float, 3>& b) { const float x = a[0] - b[0], y = a[1] - b[1], z = a[2] - b[2]; return x * x + y * y + z * z; };
+    std::vector<std::array<float, 3>> tiny;
+    std::vector<bool> real(v.size());
+    float x0 = 1e9f, y0 = 1e9f, x1 = -1e9f, y1 = -1e9f;
+    for (auto& q : t) {
+        if (std::max({dist2(v[q[0]], v[q[1]]), dist2(v[q[1]], v[q[2]]), dist2(v[q[0]], v[q[2]])}) < 0.0009f) {
+            if (tiny.size() < 200 && std::none_of(tiny.begin(), tiny.end(), [&](auto& p) { return dist2(p, v[q[0]]) < 0.01f; })) tiny.push_back(v[q[0]]);
+        } else for (uint32_t k : q) {
+            real[k] = true;
+            x0 = std::min(x0, v[k][0]); x1 = std::max(x1, v[k][0]); y0 = std::min(y0, v[k][1]); y1 = std::max(y1, v[k][1]);
+        }
+    }
+    for (auto& p : tiny) {
+        if (p[2] < 0.25f || p[2] > 3.5f) continue;             // under or over a bus
+        bool alone = true;
+        for (size_t i = 0; i < v.size() && alone; ++i) alone = !real[i] || dist2(p, v[i]) > 1;
+        if (alone) o.ghost.push_back(p);
+    }
+    o.cx = (x0 + x1) / 2; o.cy = (y0 + y1) / 2;
+}
+
 // one .sco: can the bus hit it, and where
 Kind readKind(const std::string& rel, const Roots& roots) {
     Kind o;
@@ -138,7 +161,7 @@ Kind readKind(const std::string& rel, const Roots& roots) {
             const std::wstring dir = parent(p);
             std::wstring q = join(dir + L"\\model", col);
             if (!stamp(q).ok()) q = join(dir, col);
-            if (readO3d(q, v, f)) { slice(v, f, o); known = true; }
+            if (readO3d(q, v, f)) { slice(v, f, o); findGhosts(v, f, o); known = true; }
         }
         if (!known && box && b[2] > 0.4 && b[5] + b[2] / 2 > 0.4 && b[0] < 400 && b[1] < 400 && b[0] > 0.05 && b[1] > 0.05) {
             square(b[3], b[4], b[0], b[1]);
@@ -315,6 +338,32 @@ std::string buildObstacles(const std::string& name, const MapData& m, const Root
         });
         return hit;
     };
+    // ghosts on a road: turned by half around its middle the object keeps its place and they end up behind it. if they are on
+    // a road there too it has to go
+    auto lanes = [&](double x, double y) {
+        double best = 1e9;
+        MapData::Lane l;
+        m.nearby(x, y, 10, [&](uint32_t t, const Elem& e) {
+            const Asset& a = m.assets[e.asset];
+            for (uint32_t q = 0; a.cars && q < a.count; ++q) if (m.paths[a.first + q].type == 0 && m.lane(t, e, q, l, 1)) for (auto& p : l.p) best = std::min(best, std::hypot(p.x - x, p.y - y));
+        });
+        return best;
+    };
+    for (size_t f = 0; f < files.size() && !stop; ++f) for (auto& o : raw[f]) {
+        const Kind& k = kinds[ids[o.rel]];
+        if (k.ghost.empty()) continue;
+        const double c = std::cos(o.h * RAD), s = std::sin(o.h * RAD), wx = files[f].tx * m.size + o.x, wy = files[f].ty * m.size + o.y;
+        double now = 1e9, then = 1e9;
+        for (auto& g : k.ghost) {
+            const double x = 2 * k.cx - g[0], y = 2 * k.cy - g[1];
+            now = std::min(now, lanes(wx + g[0] * c + g[1] * s, wy - g[0] * s + g[1] * c));
+            then = std::min(then, lanes(wx + x * c + y * s, wy - x * s + y * c));
+        }
+        if (now > 2.5) continue;
+        char b[160];
+        st.ghosts.append(b, snprintf(b, sizeof b, "%lld %lld %.2f %.2f %.2f %.2f %d\n", (long long)o.key, o.id, wx, wy, k.cx, k.cy, then > 3.5 ? 1 : 0));
+        ++st.haunted;
+    }
     std::vector<int> num(kinds.size(), -1);
     std::string head, index, data, parks;
     std::string order;

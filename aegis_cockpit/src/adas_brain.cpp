@@ -105,16 +105,20 @@ void AdasBrain::tell(RoadSnap s) {
 void AdasBrain::obstacles(const omsi::MapData& m, const std::string& name) {
     omsi::ObstacleStats st;
     std::string t;
-    for (const wchar_t* n : {L"aegis_adas1", L"aegis_adas2"}) {
-        const std::wstring lua = dir_ + L"\\..\\" + n + L".lua", to = dir_ + L"\\..\\" + n + L".data";
+    for (const wchar_t* n : {L"aegis_adas1", L"aegis_adas2", L"aegis_road"}) {
+        const bool road = !wcscmp(n, L"aegis_road");
+        const std::wstring lua = dir_ + L"\\..\\" + n + L".lua", to = dir_ + L"\\..\\" + n + L".data", file = to + (road ? L"\\ghosts.txt" : L"\\obstacles.txt");
         if (!omsi::stamp(lua).ok()) continue;
         if (t.empty()) t = omsi::buildObstacles(name, m, omsi::Roots::find(dir_), quit_, st);
         if (t.empty()) return;
+        const std::string list = road ? "AGH1 " + name + "\n" + st.ghosts : std::string();
+        const std::string& text = road ? list : t;
         std::string old;
-        if (omsi::readAll(to + L"\\obstacles.txt", old) && old == t) continue;
+        if (omsi::readAll(file, old) && old == text) continue;
         CreateDirectoryW(to.c_str(), nullptr);
-        if (!omsi::writeAll(to + L"\\obstacles.txt", t)) g_log.line("adas: cannot write the obstacles");
+        if (!omsi::writeAll(file, text)) g_log.line("adas: cannot write %s", road ? "the ghosts" : "the obstacles");
     }
+    if (st.haunted) g_log.line("road: %u objects have invisible parts on a road", st.haunted);
     if (!t.empty()) g_log.line("adas: %u solid things, %u parking places (%u in rows), %u without a readable shape, %.0f ms", st.solid, st.parks, st.rows, st.noShape, st.ms);
 }
 
