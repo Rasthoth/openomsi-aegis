@@ -109,7 +109,8 @@ function FS.lane(o, to, head)
   o.sure = #out == #all and #out > 0
   return #out > 0 and out or nil
 end
-function FS.sure(o) return o.sure and o.v < 25 end
+-- a long one swings its nose out of the lane in a bend, a 12 m bus hit us like that
+function FS.sure(o) return o.sure and o.v < 25 and o.hl < CFG.SHORT end
 
 -- our own way along the lanes, in the bus frame
 function FS.road(to, ds, smax, tail, dir)

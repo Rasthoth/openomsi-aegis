@@ -994,6 +994,11 @@ local function tick_ego()
     local oki, v = pcall(omsi.bus.indicator)
     if oki and type(v) == "string" then ind = v end
   end
+  if ind == "off" and type(omsi.var) == "function" then      -- some C2 mods have their own lever
+    local function var(n) local o, v = pcall(omsi.var, n); return o and tonumber(v) or 0 end
+    local p = var("C2_CP_Blinkerhebel_pos")
+    ind = var("C2_CP_Blinker_warn") >= 0.5 and "hazard" or p <= -0.5 and "left" or p >= 0.5 and "right" or ind
+  end
 
   local doors_open = false
   if type(omsi.bus.doors_open) == "function" then

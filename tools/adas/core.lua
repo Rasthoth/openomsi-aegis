@@ -13,6 +13,8 @@ local CFG = {
   CRAWL     = 1.6,       -- s, in a tight turn at walking speed: sound this long before we touch something that stands
   SLOW      = 25 / 3.6,  -- below this the driver is manoeuvring
   HOLD      = 0.35,      -- s, a level stays at least this long
+  SHORT     = 3,         -- m, half length. longer ones dont stay inside their lane in a bend
+  OWN_LANE  = 0.5,       -- s, closer than this we dont trust the lane of the other one
   BOX_S     = 15,        -- s kept in the black box
   BOX_FILES = 24,        -- oldest one is replaced
   REACT     = 0.9,       -- s, until the driver does something
@@ -41,6 +43,14 @@ local function call(name, ...)
   if type(f) ~= "function" then return nil end
   local r = table.pack(pcall(f, ...))
   if r[1] then return table.unpack(r, 2, r.n) end
+end
+-- the game does not know the lever of every bus, some C2 mods have their own
+local function indicator()
+  local i = call("bus.indicator") or "off"
+  if i ~= "off" then return i end
+  if (tonumber(call("var", "C2_CP_Blinker_warn")) or 0) >= 0.5 then return "hazard" end
+  local p = tonumber(call("var", "C2_CP_Blinkerhebel_pos")) or 0
+  return p <= -0.5 and "left" or p >= 0.5 and "right" or "off"
 end
 local function log(s) call("log", "[" .. BRAIN.name .. "] " .. s) end
 local function clamp(v, a, b) return v < a and a or v > b and b or v end
@@ -686,7 +696,8 @@ local function look(e)
     if sp < CFG.SLOW then out.gap, out.side = clearance(hold, L, min(smax, 2 + sp * 1.5)) end
   end
 
-  -- moving things
+  -- moving things. free: the lanes say for sure that this one misses us
+  local free = {}
   if v > 0 then
     for i = 1, #e.list do
       local o = e.list[i]
@@ -750,10 +761,12 @@ local function look(e)
             lo, hi = min(lo, c, d), max(hi, c, d)
             if tc and (not t3 or tc < t3) then t3, s3 = tc, sc end
           end
-          if lvl == 3 and hi == 0 and (t or 9) > 1.1 and cos(o.lh0) < -0.5 and FS.sure(o) then lvl = 2 end   -- it comes towards us in its own lane
+          -- it comes towards us in its own lane, or drives beside us and turns with us. the last half second belongs to the eyes
+          if lvl == 3 and hi == 0 and (t or 9) > CFG.OWN_LANE and FS.sure(o) and (cos(o.lh0) < -0.5 or cos(o.lh0) > 0.5 and y - o.hl < BUS.front and abs(x) > BUS.hw + o.hw) then lvl = 2 end
           if lvl < 3 then
             if hi == 0 and lvl > 0 then lvl = FS.sure(o) and 0 or 1
             elseif lo > lvl and t3 then lvl, t, s = t3 < 2.5 and min(lo, 2) or 1, t3, s3 end   -- the brake needs the eyes too
+            if hi == 0 and lvl == 0 and FS.sure(o) then free[#free + 1] = o.id end
           end
         elseif road and lvl == 2 and (not o.ped or t > 1.5) and road.n * ds > (s or 0) + 2 and lvl_on(road, straight) == 0 and lvl_on(road, curved) == 0 then lvl = 1 end
         if helped and lvl == 0 and min(a, b) > 0 then lvl = 1 end
@@ -791,7 +804,7 @@ local function look(e)
       end
     end
   end
-  out.lvl, out.why, out.ref = lv, why, ref
+  out.lvl, out.why, out.ref, out.free = lv, why, ref, free
   return out
 end
 

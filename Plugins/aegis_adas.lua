@@ -239,6 +239,14 @@ local function call(name, ...)
   local r = table.pack(pcall(f, ...))
   if r[1] then return table.unpack(r, 2, r.n) end
 end
+-- the game does not know the lever of every bus, some C2 mods have their own
+local function indicator()
+  local i = call("bus.indicator") or "off"
+  if i ~= "off" then return i end
+  if (tonumber(call("var", "C2_CP_Blinker_warn")) or 0) >= 0.5 then return "hazard" end
+  local p = tonumber(call("var", "C2_CP_Blinkerhebel_pos")) or 0
+  return p <= -0.5 and "left" or p >= 0.5 and "right" or "off"
+end
 local function log(s) call("log", "[aegis_adas] " .. s) end
 local function now() return call("util.now") or os.clock() end
 
@@ -354,6 +362,13 @@ local function brake(t, l, w)
 end
 
 -- ---- decision ----
+-- the first one and the referee have the same eyes. when the second one knows from the lanes that this vehicle misses us, only a light is left
+local function misses(a, b)
+  if a.kind ~= "vehicle" or type(b.free) ~= "table" then return false end
+  for i = 1, #b.free do if b.free[i] == a.id then return true end end
+  return false
+end
+
 local function vote(t)
   local a, b = A.said[1], A.said[2]
   if a and t - a.at > CFG.STALE then a = nil end
@@ -361,9 +376,11 @@ local function vote(t)
   A.alive = (a and 1 or 0) + (b and 2 or 0)
   if not a or not b or A.brain < 3 then                  -- one of them is missing: the other one goes on alone
     local w = A.brain == 1 and (a or b) or A.brain == 2 and (b or a) or a or b
+    if a and b and w == a and a.lvl > 1 and misses(a, b) then return max(1, b.lvl), b.lvl > 1 and b or a end
     return w and w.lvl or 0, w or {}
   end
   local x, y, r = a.lvl, b.lvl, a.ref or 0
+  if misses(a, b) then r = min(r, 1) end
   local l = max(min(x, y), min(max(x, y), r))            -- the middle one of three = at least two say so
   return l, y >= x and b or a
 end
@@ -591,7 +608,7 @@ local function sides()
   local v = num(call("bus.velocity")) or 0
   local x, y, z, rx, ry, _, fx, fy = call("body_frame", 0)
   if not (num(x) and num(fx)) then return end
-  local steer, ind = num(call("bus.steering_angle")) or 0, call("bus.indicator") or "off"
+  local steer, ind = num(call("bus.steering_angle")) or 0, indicator()
   M.quiet = (ind == "left" or ind == "right" or ind == "hazard") and SIDE.LANE_QUIET or max(0, M.quiet - 0.066)
   M.drift = nil
   local loud = A.blind < 3 and blind(v, x, y, z, rx, ry, fx, fy, steer, ind)
@@ -942,7 +959,7 @@ call("on", "message", function(from, topic, data)
   if type(data) ~= "table" then return end
   if topic == "adas_way" and from == "aegis_adas2" then WAY.p = type(data) == "table" and type(data.p) == "table" and data.p or nil; WAY.l = WAY.p and type(data.l) == "table" and data.l or nil; return end
   if topic == "adas_brain" and (from == "aegis_adas1" or from == "aegis_adas2") then
-    A.said[from == "aegis_adas1" and 1 or 2] = { at = now(), lvl = tonumber(data.lvl) or 0, ref = tonumber(data.ref), kind = data.kind, id = data.id, d = tonumber(data.d), t = tonumber(data.t), need = tonumber(data.need), dir = tonumber(data.dir) }
+    A.said[from == "aegis_adas1" and 1 or 2] = { at = now(), lvl = tonumber(data.lvl) or 0, ref = tonumber(data.ref), free = data.free, kind = data.kind, id = data.id, d = tonumber(data.d), t = tonumber(data.t), need = tonumber(data.need), dir = tonumber(data.dir) }
   elseif topic == "veh_profile" and type(data.file) == "string" then
     local p = A.profile
     if not p or p.file ~= data.file or p.gen ~= data.gen then A.profile, G.n = data, nil end

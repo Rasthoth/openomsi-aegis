@@ -1,4 +1,3 @@
-
 -- ---- reading the game ----
 local function sense(t)
   if call("has_vehicle") ~= true then return nil end
@@ -7,7 +6,7 @@ local function sense(t)
   local st, smax = call("bus.steering_angle")
   if not (x and fx and v and st) then return nil end
   local thr, brk = call("bus.controls")
-  local e = { t = t, x = x, y = y, z = z, fx = fx, fy = fy, fz = fz or 0, v = v / 3.6, steer = rad(st), thr = thr or 0, brk = brk or 0, list = {}, ind = call("bus.indicator") }
+  local e = { t = t, x = x, y = y, z = z, fx = fx, fy = fy, fz = fz or 0, v = v / 3.6, steer = rad(st), thr = thr or 0, brk = brk or 0, list = {}, ind = indicator() }
   if smax and smax > 5 then BUS.max = rad(smax) end
   local dt = ST.last and t - ST.last or 0
   if dt > 0 and dt < 0.5 then
@@ -153,7 +152,7 @@ local function tick()
   if r >= (ST.ref or 0) then ST.ref, ST.reft = r, t elseif t - ST.reft > CFG.HOLD then ST.ref, ST.reft = r, t end
   -- aegis_adas does the sound, the brake and the hud
   local y = ST.lvl > 0 and ST.why or {}
-  call("plugin.send", "aegis_adas", "adas_brain", { n = BRAIN.n, lvl = ST.lvl, ref = BRAIN.ref and ST.ref or nil, kind = y.kind, id = y.id, d = y.d, t = y.t, need = y.need, dir = y.kind and bearing(e, y) or nil })
+  call("plugin.send", "aegis_adas", "adas_brain", { n = BRAIN.n, lvl = ST.lvl, ref = BRAIN.ref and ST.ref or nil, free = FS and o.free or nil, kind = y.kind, id = y.id, d = y.d, t = y.t, need = y.need, dir = y.kind and bearing(e, y) or nil })
   if ST.lvl >= 2 and before < 2 then
     local w = ST.why or {}
     ST.warned = t

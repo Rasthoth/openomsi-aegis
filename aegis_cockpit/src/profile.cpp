@@ -99,6 +99,17 @@ const ProfileScanner::Script& ProfileScanner::script(const std::wstring& p) {
                 }
             }
         }
+        if (v.size() < 200 && v.find(".L.") != v.npos) {         // "(L.L.door_4) (F.L.curve) (S.L.door3_positionx)": sliding doors, here the script knows which leaf it is
+            const std::string x = omsi::lower(v);
+            std::string leaf;
+            for (size_t k = 0; (k = x.find("door", k)) != x.npos; ++k) {
+                const size_t e = x.find(')', k);
+                if (k < 5 || e == x.npos) continue;
+                const std::string n = x.substr(k, e - k);
+                if (!x.compare(k - 5, 5, "(l.l.")) { if (n.size() <= 6 && isdigit((unsigned char)n.back())) leaf = n; }
+                else if (!x.compare(k - 5, 5, "(s.l.") && !leaf.empty()) s.moved[n].insert(leaf.back());
+            }
+        }
         if (s.service.empty() && v.size() < 120 && v.find("(S.L.") != v.npos) {          // it also asks for the number of the tour
             const std::string x = omsi::lower(v);
             const size_t k = x.find("(s.l."), e = x.find("_serviceid)");
@@ -163,7 +174,8 @@ const ProfileScanner::Section& ProfileScanner::section(const std::wstring& p) {
                 y = y.substr(y[4] == '_' ? 5 : 4);
                 if (y.empty() || !isdigit((unsigned char)y[0]) || (k && m.is(k - 1, "[mouseevent]"))) continue;
                 const std::string e = y.substr(1);
-                if (e.empty() || e == "_x" || e == "_y" || e == "_positionx" || e == "_positiony") s.leaves.insert(y[0]);
+                if (e.empty()) s.leaves.insert(y[0]);
+                else if (e == "_x" || e == "_y" || e == "_positionx" || e == "_positiony") s.moves.insert(omsi::lower(m[k]));
             }
         } else if (t.is(i, "[passengercabin]")) {            // places: x, y, z and the height of the seat, 0 is a place to stand
             const Text& c = text(at(dir, t[i + 1]));
@@ -277,7 +289,17 @@ std::string ProfileScanner::scan(const std::string& rel) {
     // prefix: first the one the script uses for passengers, then the one with more leaves
     std::set<int> has[2];
     static const char* const kPre[2] = {"door_", "door"};
-    for (auto* s : parts) for (char d : s->leaves) for (int k = 0; k < 2; ++k) if (vars.count(kPre[k] + std::string(1, d))) has[k].insert((d - '0') / 2);
+    std::set<char> leaves;
+    for (auto* s : parts) {
+        leaves.insert(s->leaves.begin(), s->leaves.end());
+        for (auto& n : s->moves) {                           // door3_position can be leaf 3 or door 3, ask the scripts of the bus
+            std::set<char> of;
+            for (auto& f : listed(L, "[script]", dir)) if (auto& m = script(f).moved; m.count(n)) of.insert(m.at(n).begin(), m.at(n).end());
+            if (of.empty()) of.insert(n[n[4] == '_' ? 5 : 4]);
+            leaves.insert(of.begin(), of.end());
+        }
+    }
+    for (char d : leaves) for (int k = 0; k < 2; ++k) if (vars.count(kPre[k] + std::string(1, d))) has[k].insert((d - '0') / 2);
     const int pre = std::pair(prefix["door"], has[1].size()) > std::pair(prefix["door_"], has[0].size());
     const std::vector<int> pairs(has[pre].begin(), has[pre].end());
     if (!pairs.empty()) {

@@ -18,8 +18,8 @@ public:
     const omsi::Roots& roots() const { return roots_; }
     unsigned files = 0;                              // files read
 private:
-    struct Script { std::map<int, std::set<int>> exits; std::map<std::string, int> prefix; bool electric = false; std::set<std::string> stop, on, off, consts; std::map<std::string, std::string> asked; std::map<std::string, std::string> login; std::string service; };
-    struct Section { bool box = false; double front = 0, rear = 0; std::vector<double> axles; std::map<double, std::pair<double, double>> tyres; std::set<char> leaves; std::wstring next; int seats = 0, stands = 0; };
+    struct Script { std::map<int, std::set<int>> exits; std::map<std::string, int> prefix; bool electric = false; std::set<std::string> stop, on, off, consts; std::map<std::string, std::string> asked; std::map<std::string, std::string> login; std::string service; std::map<std::string, std::set<char>> moved; };
+    struct Section { bool box = false; double front = 0, rear = 0; std::vector<double> axles; std::map<double, std::pair<double, double>> tyres; std::set<char> leaves; std::set<std::string> moves; std::wstring next; int seats = 0, stands = 0; };
     const omsi::Text& text(const std::wstring& p);
     std::wstring at(const std::wstring& base, std::string_view name) const;
     std::vector<std::wstring> listed(const omsi::Text& t, const char* tag, const std::wstring& base) const;

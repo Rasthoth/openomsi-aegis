@@ -332,6 +332,7 @@ local LIGHT_VARS = {
     "ft_lights_stand",
     "LC_light_stand_L",
     "LC_light_stand_R",
+    "C2_Standlicht",
   },
   low = {
     "lights_abbl",
@@ -344,6 +345,7 @@ local LIGHT_VARS = {
     "lights_bixenon_abbl",
     "LC_light_abbl_L",
     "LC_light_abbl_R",
+    "C2_Abblendlicht",
   },
   high = {
     "lights_fern",
@@ -352,6 +354,7 @@ local LIGHT_VARS = {
     "fernlicht",
     "LC_light_fern_L",
     "LC_light_fern_R",
+    "C2_Fernlicht",
   },
   fog = {
     "lights_nebelschluss",
@@ -366,6 +369,7 @@ local LIGHT_VARS = {
     "light_nebelfront_l",
     "light_nebelfront_r",
     "lights_fog",
+    "C2_Nebelscheinwerfer",
   },
   cabin = {
     "lights_beleuchtung_unterdeck",
@@ -479,6 +483,10 @@ local FAST_VAR_NAMES = {
   "lights_sw_warnblinker",
   "cp_taster_warnblinker",
   "lights_warnblinker",
+  "C2_CP_Blinker_links",      -- some C2 mods have their own names for all of this
+  "C2_CP_Blinker_rechts",
+  "C2_CP_Blinker_warn",
+  "C2_Bremse_Haltestellenbremse",
   "antrieb_getr_aktugang",
   "antrieb_getr_gangwahl",
   "antrieb_getr_gang",
@@ -2137,10 +2145,10 @@ end
 
 -- indicators and hazard
 local function read_blinkers(fv, state)
-  local bl = fv["lights_blinker_l"]
-  local br = fv["lights_blinker_r"]
+  local bl = fv["lights_blinker_l"] or fv["C2_CP_Blinker_links"]
+  local br = fv["lights_blinker_r"] or fv["C2_CP_Blinker_rechts"]
   local warn_flash = fv["lights_warnblinkgeber"]
-  local warn_sw = fv["lights_sw_warnblinker"] or fv["cp_taster_warnblinker"]
+  local warn_sw = fv["lights_sw_warnblinker"] or fv["cp_taster_warnblinker"] or fv["C2_CP_Blinker_warn"]
 
   local left_on = false
   local right_on = false
@@ -3058,7 +3066,7 @@ local function update_hud()
   end
   if not stopbrake_on then
     local sb = fv["bremse_halte"] or fv["bremse_halte_sw"] or fv["cockpit_light_bremse_halte"]
-    if sb ~= nil and sb >= 0.5 then
+    if (sb ~= nil and sb >= 0.5) or (fv["C2_Bremse_Haltestellenbremse"] or 0) >= 0.5 then
       stopbrake_on = true
     end
   end
