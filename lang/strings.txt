@@ -700,3 +700,11 @@ Only the sound goes, the picture of the warning stays. Click a key to change it.
 Sound of the collision warning¦Çarpışma uyarısının sesi¦Ton der Kollisionswarnung¦Dźwięk ostrzeżenia o kolizji¦Zvuk varování před kolizí¦Az ütközésjelzés hangja¦Son de l'alerte de collision¦Звук угрозы столкновения
 Sound of the emergency brake¦Acil frenin sesi¦Ton der Notbremse¦Dźwięk hamulca awaryjnego¦Zvuk nouzové brzdy¦A vészfék hangja¦Son du freinage d'urgence¦Звук экстренного тормоза
 The sounds of the assistants are on their own page.¦Asistanların sesleri kendi sayfasında.¦Die Töne der Assistenten sind auf ihrer eigenen Seite.¦Dźwięki asystentów są na ich własnej stronie.¦Zvuky asistentů jsou na jejich vlastní stránce.¦A segédek hangjai a saját oldalukon vannak.¦Les sons des aides sont sur leur propre page.¦Звуки помощников — на их странице.
+# aegis_road
+Invisible obstacle · %s m¦Görünmez engel · %s m¦Unsichtbares Hindernis · %s m¦Niewidzialna przeszkoda · %s m¦Neviditelná překážka · %s m¦Láthatatlan akadály · %s m¦Obstacle invisible · %s m¦Невидимое препятствие · %s м
+Follow the green lines¦Yeşil çizgileri izle¦Folge den grünen Linien¦Jedź po zielonych liniach¦Sledujte zelené čáry¦Kövesd a zöld vonalakat¦Suivez les lignes vertes¦Следуйте по зелёным линиям
+Keep more to the left¦Biraz daha sola¦Weiter links halten¦Bardziej w lewo¦Držte se více vlevo¦Tarts jobban balra¦Serrez plus à gauche¦Держитесь левее
+Keep more to the right¦Biraz daha sağa¦Weiter rechts halten¦Bardziej w prawo¦Držte se více vpravo¦Tarts jobban jobbra¦Serrez plus à droite¦Держитесь правее
+You will get past¦Bu yolla geçersin¦So kommst du vorbei¦Tak przejedziesz¦Takto projedete¦Így elférsz¦Vous passez¦Так вы проедете
+Hardly any room, go slowly¦Yer çok dar, yavaş git¦Kaum Platz, langsam fahren¦Bardzo mało miejsca, jedź wolno¦Málo místa, jeďte pomalu¦Alig van hely, lassan¦Très peu de place, roulez lentement¦Очень мало места, езжайте медленно
+Invisible obstacle on the road¦Yolda görünmez engel¦Unsichtbares Hindernis auf der Straße¦Niewidzialna przeszkoda na drodze¦Neviditelná překážka na silnici¦Láthatatlan akadály az úton¦Obstacle invisible sur la route¦Невидимое препятствие на дороге

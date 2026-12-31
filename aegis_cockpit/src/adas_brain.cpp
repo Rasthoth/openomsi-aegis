@@ -111,14 +111,14 @@ void AdasBrain::obstacles(const omsi::MapData& m, const std::string& name) {
         if (!omsi::stamp(lua).ok()) continue;
         if (t.empty()) t = omsi::buildObstacles(name, m, omsi::Roots::find(dir_), quit_, st);
         if (t.empty()) return;
-        const std::string list = road ? "AGH1 " + name + "\n" + st.ghosts : std::string();
+        const std::string list = road ? "AGH2 " + name + "\n" + st.ghosts : std::string();
         const std::string& text = road ? list : t;
         std::string old;
         if (omsi::readAll(file, old) && old == text) continue;
         CreateDirectoryW(to.c_str(), nullptr);
         if (!omsi::writeAll(file, text)) g_log.line("adas: cannot write %s", road ? "the ghosts" : "the obstacles");
     }
-    if (st.haunted) g_log.line("road: %u objects have invisible parts on a road", st.haunted);
+    if (st.haunted) g_log.line("road: %u invisible obstacles on a road", st.haunted);
     if (!t.empty()) g_log.line("adas: %u solid things, %u parking places (%u in rows), %u without a readable shape, %.0f ms", st.solid, st.parks, st.rows, st.noShape, st.ms);
 }
 

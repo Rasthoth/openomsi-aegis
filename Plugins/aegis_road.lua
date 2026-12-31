@@ -1,16 +1,223 @@
--- aegis_road.lua - takes invisible things off the road
+-- aegis_road.lua - shows invisible obstacles on the road and the way past them
 -- SPDX-License-Identifier: GPL-3.0-or-later
 -- Copyright (C) 2026 Rasthoth
 -- some houses have forgotten points without any size far away from them. nobody sees them, but a bus crashes into them.
--- the cockpit finds the ones on a road, we turn the house around on its own place, then they are behind it.
--- only in the running game, map files are never touched. no keys, no picture
--- permissions: storage, world_write
+-- the cockpit finds the ones on a road while it reads the map (ghosts.txt), we draw a red box round them and green lines
+-- where the bus gets past, and warn in time. nothing of the map or the bus is changed
+-- (the game moves no object that hangs on a road, so we cannot take them away)
+-- permissions: storage, world_write, ui, audio
+-- lang:begin (made by tools/build_lang.py, edit lang/strings.txt instead)
+local I18N = { cur = "en", list = { "en", "tr", "de", "pl", "cs", "hu", "fr", "ru" }, name = { en = "English", tr = "Türkçe", de = "Deutsch", pl = "Polski", cs = "Čeština", hu = "Magyar", fr = "Français", ru = "Русский" },
+  dec = { en = ".", tr = ",", de = ",", pl = ",", cs = ",", hu = ",", fr = ",", ru = "," },
+  game = { ENG = "en", TUR = "tr", DEU = "de", GER = "de", POL = "pl", CZE = "cs", CES = "cs", HUN = "hu", FRA = "fr", FRE = "fr", RUS = "ru" },
+  t = {
+    tr = { ["All warning sounds are off"] = "Bütün uyarı sesleri kapalı", ["On"] = "Açık", ["Off"] = "Kapalı", ["Hardly any room, go slowly"] = "Yer çok dar, yavaş git", ["Follow the green lines"] = "Yeşil çizgileri izle", ["You will get past"] = "Bu yolla geçersin", ["Keep more to the left"] = "Biraz daha sola", ["Keep more to the right"] = "Biraz daha sağa", ["Invisible obstacle · %s m"] = "Görünmez engel · %s m", ["Invisible obstacle on the road"] = "Yolda görünmez engel" },
+    de = { ["All warning sounds are off"] = "Alle Warntöne sind aus", ["On"] = "An", ["Off"] = "Aus", ["Hardly any room, go slowly"] = "Kaum Platz, langsam fahren", ["Follow the green lines"] = "Folge den grünen Linien", ["You will get past"] = "So kommst du vorbei", ["Keep more to the left"] = "Weiter links halten", ["Keep more to the right"] = "Weiter rechts halten", ["Invisible obstacle · %s m"] = "Unsichtbares Hindernis · %s m", ["Invisible obstacle on the road"] = "Unsichtbares Hindernis auf der Straße" },
+    pl = { ["All warning sounds are off"] = "Wszystkie dźwięki ostrzeżeń są wyłączone", ["On"] = "Wł.", ["Off"] = "Wył.", ["Hardly any room, go slowly"] = "Bardzo mało miejsca, jedź wolno", ["Follow the green lines"] = "Jedź po zielonych liniach", ["You will get past"] = "Tak przejedziesz", ["Keep more to the left"] = "Bardziej w lewo", ["Keep more to the right"] = "Bardziej w prawo", ["Invisible obstacle · %s m"] = "Niewidzialna przeszkoda · %s m", ["Invisible obstacle on the road"] = "Niewidzialna przeszkoda na drodze" },
+    cs = { ["All warning sounds are off"] = "Všechny varovné zvuky jsou vypnuté", ["On"] = "Zapnuto", ["Off"] = "Vypnuto", ["Hardly any room, go slowly"] = "Málo místa, jeďte pomalu", ["Follow the green lines"] = "Sledujte zelené čáry", ["You will get past"] = "Takto projedete", ["Keep more to the left"] = "Držte se více vlevo", ["Keep more to the right"] = "Držte se více vpravo", ["Invisible obstacle · %s m"] = "Neviditelná překážka · %s m", ["Invisible obstacle on the road"] = "Neviditelná překážka na silnici" },
+    hu = { ["All warning sounds are off"] = "Minden figyelmeztető hang ki van kapcsolva", ["On"] = "Be", ["Off"] = "Ki", ["Hardly any room, go slowly"] = "Alig van hely, lassan", ["Follow the green lines"] = "Kövesd a zöld vonalakat", ["You will get past"] = "Így elférsz", ["Keep more to the left"] = "Tarts jobban balra", ["Keep more to the right"] = "Tarts jobban jobbra", ["Invisible obstacle · %s m"] = "Láthatatlan akadály · %s m", ["Invisible obstacle on the road"] = "Láthatatlan akadály az úton" },
+    fr = { ["All warning sounds are off"] = "Tous les sons d'alerte sont coupés", ["On"] = "Allumé", ["Off"] = "Éteint", ["Hardly any room, go slowly"] = "Très peu de place, roulez lentement", ["Follow the green lines"] = "Suivez les lignes vertes", ["You will get past"] = "Vous passez", ["Keep more to the left"] = "Serrez plus à gauche", ["Keep more to the right"] = "Serrez plus à droite", ["Invisible obstacle · %s m"] = "Obstacle invisible · %s m", ["Invisible obstacle on the road"] = "Obstacle invisible sur la route" },
+    ru = { ["All warning sounds are off"] = "Все звуки предупреждений выключены", ["On"] = "Вкл.", ["Off"] = "Выкл.", ["Hardly any room, go slowly"] = "Очень мало места, езжайте медленно", ["Follow the green lines"] = "Следуйте по зелёным линиям", ["You will get past"] = "Так вы проедете", ["Keep more to the left"] = "Держитесь левее", ["Keep more to the right"] = "Держитесь правее", ["Invisible obstacle · %s m"] = "Невидимое препятствие · %s м", ["Invisible obstacle on the road"] = "Невидимое препятствие на дороге" },
+  } }
+-- text in the current language, extra values go into it like string.format
+local function T(key, ...)
+  local s = I18N.t[I18N.cur]
+  s = s and s[key] or key
+  if select("#", ...) > 0 then return string.format(s, ...) end
+  return s
+end
+-- decimal sign of the language
+function I18N.num(s)
+  local d = I18N.dec[I18N.cur]
+  if d == "." then return s end
+  return (string.gsub(s, "%.", d))
+end
+-- change the language, true if it is a new one
+function I18N.set(code)
+  if type(code) ~= "string" or code == I18N.cur or I18N.name[code] == nil then return false end
+  I18N.cur = code
+  return true
+end
+-- language of the game, english if we dont have it
+function I18N.of_game()
+  if not omsi or type(omsi.game) ~= "table" or type(omsi.game.settings) ~= "function" then return "en" end
+  local ok, s = pcall(omsi.game.settings)
+  if not ok or type(s) ~= "table" then return "en" end
+  for _, v in ipairs({ s.ui_language or "", s.language or "" }) do
+    local c = I18N.game[string.upper(string.sub(tostring(v), 1, 3))] or string.lower(string.sub(tostring(v), 1, 2))
+    if I18N.name[c] ~= nil and v ~= "" then return c end
+  end
+  return "en"
+end
+-- message from aegis_settings, true if the language changed
+function I18N.hear(topic, data)
+  return topic == "aegis_lang" and type(data) == "table" and I18N.set(data.lang)
+end
+I18N.set(I18N.of_game())
+-- lang:end
+-- keys:begin (made by tools/build_lang.py, edit tools/keys.lua instead)
+-- every shortcut goes through HK.add, so the player can change it in the settings menu (aegis_settings.lua)
+local HK = { list = {}, hold = -1, changed = nil }
+-- "Ctrl+KeyR" -> "Ctrl+R", the way people read it
+HK.sign = { Minus = "-", Equal = "=", BracketLeft = "[", BracketRight = "]", Semicolon = ";", Quote = "'", Comma = ",",
+  Period = ".", Slash = "/", Backslash = "\\", Backquote = "`", IntlBackslash = "<", Enter = "Enter", ArrowUp = "↑",
+  ArrowDown = "↓", ArrowLeft = "←", ArrowRight = "→", NumpadAdd = "Num +", NumpadSubtract = "Num -", NumpadMultiply = "Num *",
+  NumpadDivide = "Num /", NumpadDecimal = "Num .", NumpadEnter = "Num Enter", PageUp = "Page Up", PageDown = "Page Down" }
+function HK.label(key)
+  if type(key) ~= "string" or key == "" then return "–" end
+  local mods, name = string.match(key, "^(.*%+)([^%+]+)$")
+  name = name or key
+  name = HK.sign[name] or string.gsub(string.gsub(string.gsub(name, "^Key(%u)$", "%1"), "^Digit(%d)$", "%1"), "^Numpad(%d)$", "Num %1")
+  return (mods or "") .. name
+end
+-- label of one action of this plugin
+function HK.of(id)
+  for _, a in ipairs(HK.list) do
+    if a.id == id then return HK.label(a.key) end
+  end
+  return "–"
+end
+function HK.now()
+  local ok, t = pcall(function() return omsi.util.now() end)
+  return ok and tonumber(t) or 0
+end
+-- tell the game about the key of an action, the old one stops working
+function HK.hook(a)
+  a.gen = (a.gen or 0) + 1
+  local gen = a.gen
+  if a.hid ~= nil and type(omsi.cancel) == "function" then pcall(omsi.cancel, a.hid) end
+  a.hid = nil
+  if a.key == "" or not omsi or type(omsi.input) ~= "table" or type(omsi.input.hotkey) ~= "function" then return end
+  local ok, hid = pcall(omsi.input.hotkey, a.key, function()
+    -- old key, or the settings menu is waiting for a new key right now
+    if a.gen ~= gen or HK.now() < HK.hold then return end
+    a.fn()
+  end)
+  if ok then
+    a.hid = hid
+  elseif type(omsi.warn) == "function" then
+    pcall(omsi.warn, "[aegis] hotkey failed (" .. a.key .. "): " .. tostring(hid))
+  end
+end
+-- new action: id for the settings file, group (1 cockpit, 2 assistants, 3 climate, 4 music, 5 warning sounds), default key, text, function
+function HK.add(id, group, key, text, fn)
+  local a = { id = id, group = group, key = key, def = key, text = text, fn = fn }
+  HK.list[#HK.list + 1] = a
+  HK.hook(a)
+end
+-- use the keys the player picked, all others go back to the default
+function HK.apply(set)
+  local new = false
+  for _, a in ipairs(HK.list) do
+    local k = set[a.id]
+    if type(k) ~= "string" then k = a.def end
+    if k ~= a.key then
+      a.key, new = k, true
+      HK.hook(a)
+    end
+  end
+  if new and HK.changed then pcall(HK.changed) end
+end
+function HK.rows()
+  local out = {}
+  for i, a in ipairs(HK.list) do
+    out[i] = { id = a.id, group = a.group, key = a.key, def = a.def, text = T(a.text) }
+  end
+  return out
+end
+-- the settings menu sends the keys every 2 s, the shortcut card only asks. both get our list back
+function HK.listen()
+  if not omsi or type(omsi.on) ~= "function" then return end
+  pcall(omsi.on, "message", function(from, topic, data)
+    if topic ~= "aegis_hotkeys" and topic ~= "aegis_hotkeys_ask" then return end
+    if topic == "aegis_hotkeys" and type(data) == "table" then
+      HK.hold = data.pause == true and HK.now() + 3.0 or -1
+      if type(data.set) == "table" then HK.apply(data.set) end
+    end
+    if type(omsi.plugin) == "table" and type(omsi.plugin.send) == "function" then
+      pcall(omsi.plugin.send, from, "aegis_actions", { list = HK.rows() })
+    end
+  end)
+end
+-- keys:end
+-- sounds:begin (made by tools/build_lang.py, edit tools/sounds.lua instead)
+-- every warning sound goes through HK.snd, so the player can switch each of them on the sounds page of the settings menu
+HK.snd = { list = {}, by = {}, off = {}, mute = false, file = "sounds.txt" }
+-- may this sound be heard
+function HK.snd.on(id)
+  local s = HK.snd.by[id]
+  if HK.snd.mute or s == nil then return not HK.snd.mute end
+  return not HK.snd.off[id]
+end
+-- new sound. part of the page (1 driving, 2 bus, 3 climate, 4 dispatch radio), text and
+-- o = { wav, vol: to listen to it, stop: ends it now }
+function HK.snd.add(id, part, text, o)
+  o.id, o.part, o.text = id, part, text
+  HK.snd.list[#HK.snd.list + 1], HK.snd.by[id] = o, o
+  HK.add("snd_" .. id, 5, "", text, function()
+    HK.snd.set(id, not HK.snd.state(o))
+    if type(omsi.ui) == "table" and type(omsi.ui.toast) == "function" then
+      pcall(omsi.ui.toast, HK.snd.mute and T("All warning sounds are off") or HK.snd.state(o) and T("On") or T("Off"), { title = T(text), seconds = 2 })
+    end
+  end)
+end
+-- its own switch, no matter if everything is muted
+function HK.snd.state(s)
+  return not HK.snd.off[s.id]
+end
+function HK.snd.set(id, on)
+  local s = HK.snd.by[id]
+  if s == nil then return end
+  HK.snd.off[id] = not on or nil
+  local out = {}
+  for k in pairs(HK.snd.off) do out[#out + 1] = k end
+  table.sort(out)
+  if type(omsi.files) == "table" and type(omsi.files.write) == "function" then
+    pcall(omsi.files.write, HK.snd.file, "off " .. table.concat(out, " ") .. "\n")
+  end
+  if not on and s.stop then pcall(s.stop) end
+end
+function HK.snd.listen()
+  if not omsi or type(omsi.on) ~= "function" then return end
+  if type(omsi.files) == "table" and type(omsi.files.read) == "function" then
+    local ok, text = pcall(omsi.files.read, HK.snd.file)
+    for id in string.gmatch(ok and type(text) == "string" and string.match(text, "^off([^\r\n]*)") or "", "[%w_]+") do HK.snd.off[id] = true end
+  end
+  pcall(omsi.on, "message", function(from, topic, data)
+    if type(data) ~= "table" then return end
+    if topic == "aegis_hotkeys" then
+      local mute = data.mute == true
+      if mute and not HK.snd.mute then
+        for _, s in ipairs(HK.snd.list) do
+          if s.stop then pcall(s.stop) end
+        end
+      end
+      HK.snd.mute = mute
+    elseif topic == "aegis_sound" and HK.snd.by[data.id] then
+      local s = HK.snd.by[data.id]
+      if data.play == true then
+        if s.wav and type(omsi.audio) == "table" and type(omsi.audio.play) == "function" then pcall(omsi.audio.play, s.wav, { volume = s.vol }) end
+        return
+      end
+      HK.snd.set(data.id, data.on == true)
+    else return end
+    local out = {}
+    for i, s in ipairs(HK.snd.list) do out[i] = { id = s.id, part = s.part, text = T(s.text), on = HK.snd.state(s), wav = s.wav ~= nil } end
+    if type(omsi.plugin) == "table" and type(omsi.plugin.send) == "function" then pcall(omsi.plugin.send, from, "aegis_sounds", { list = out }) end
+  end)
+end
+-- sounds:end
 local CFG = {
-  NEAR  = 350,     -- m, that far ahead of the bus we look after it
-  SPOT  = 1.5,     -- m, it still stands where the map has it
-  LOOK  = 60,      -- m, it is searched that far around its place, turning moves its origin
+  DRAW  = 140,     -- m, box and lines show up that close
+  WARN  = 70,      -- m, the message
+  HALF  = 1.275,   -- half width of the bus. a drive showed: 1.30 m beside its middle is free, 1.28 is a crash
+  FREE  = 1.55,    -- m beside the middle of the bus: enough
+  PANEL = "aegis_road",
+  WAV = "aegis_fcw.wav", VOL = 0.5,
+  RED = { 1, 0.1, 0.08, 0.35 }, EDGE = { 1, 0.15, 0.1, 1 }, GREEN = { 0.15, 1, 0.4, 0.9 },
 }
-local S = { rows = {}, read = -99, said = {} }
+local S = { posts = {}, read = -99, said = {}, drawn = {}, panel = nil, beep = -99 }
+local sqrt, abs, floor, max = math.sqrt, math.abs, math.floor, math.max
 
 local function log(s) if omsi.log then omsi.log("[aegis_road] " .. s) end end
 local function say(k, s) if not S.said[k] then S.said[k] = true; log(s) end end
@@ -23,83 +230,178 @@ local function call(name, ...)
   say(name, name .. ": " .. tostring(r[2]))
 end
 
--- "<key> <id> <x> <y> <middle x> <middle y> <1 turn, 0 hide>", first line is the map
+-- "AGH2 <map>", then "G <x> <y> <from> <to height> <id>" and its ways "W <blocked> <x> <y> ..."
 local function read(map, t)
-  if S.map == map and #S.rows > 0 or t - S.read < 10 then return end
-  S.read, S.map, S.rows = t, map, {}
+  if S.map == map and S.known or t - S.read < 5 then return end
+  S.read, S.map, S.posts, S.known = t, map, {}, false
   local d = call("files.read", "ghosts.txt")
-  if type(d) ~= "string" or d:match("^[^\r\n]*") ~= "AGH1 " .. map then return end
-  for k, id, x, y, cx, cy, turn in d:gmatch("\n(%d+) (%d+) (%S+) (%S+) (%S+) (%S+) (%d)") do
-    S.rows[#S.rows + 1] = { ids = { math.tointeger(tonumber(k)), math.tointeger(tonumber(id)) }, x = tonumber(x), y = tonumber(y), cx = tonumber(cx), cy = tonumber(cy), turn = turn == "1", n = 0 }
+  if type(d) ~= "string" or d:match("^[^\r\n]*") ~= "AGH2 " .. map then return end
+  S.known = true
+  for l in d:gmatch("[^\r\n]+") do
+    local x, y, lo, hi = l:match("^G (%S+) (%S+) (%S+) (%S+)")
+    local shut, rest = l:match("^W (%d) (.*)")
+    if x then S.posts[#S.posts + 1] = { x = tonumber(x), y = tonumber(y), lo = tonumber(lo), hi = tonumber(hi), ways = {} }
+    elseif shut and #S.posts > 0 then
+      local g, w = S.posts[#S.posts], { shut = shut == "1" }
+      for a, b in rest:gmatch("(%S+) (%S+)") do w[#w + 1] = { tonumber(a), tonumber(b) } end
+      local best = 1e9
+      for i = 2, #w - 1 do local q = (w[i][1] - g.x) ^ 2 + (w[i][2] - g.y) ^ 2; if q < best then best, w.at = q, i end end
+      if w.at then
+        local a, b = w[w.at - 1], w[w.at + 1]
+        local n = sqrt((b[1] - a[1]) ^ 2 + (b[2] - a[2]) ^ 2)
+        w.fx, w.fy = (b[1] - a[1]) / n, (b[2] - a[2]) / n
+        w.side = (g.x - w[w.at][1]) * w.fy - (g.y - w[w.at][2]) * w.fx     -- + the obstacle is right of the way
+        g.ways[#g.ways + 1] = w
+      end
+    end
   end
+  log(#S.posts .. " invisible obstacles on the roads of this map")
 end
 
--- the object in the list of the game. its numbers can be over 2^53, then the list may give them rounded
-local function find(r)
-  local l = call("scene.objects", r.x, r.y, CFG.LOOK)
-  if type(l) ~= "table" then return end
-  for _, o in ipairs(l) do
-    local id = tonumber(o.id)
-    if id and (id == r.ids[2] or math.abs(id - r.ids[1]) <= 2) then return o end
+-- ---- drawing ----
+local function mesh() return { p = {}, i = {} } end
+local function quad(m, a, b, c, d)
+  local n = #m.p / 3
+  for _, q in ipairs({ a, b, c, d }) do m.p[#m.p + 1], m.p[#m.p + 2], m.p[#m.p + 3] = q[1], q[2], q[3] end
+  for _, k in ipairs({ 0, 1, 2, 0, 2, 3 }) do m.i[#m.i + 1] = n + k end
+end
+local function block(m, x0, y0, z0, x1, y1, z1)
+  local function v(a, b, c) return { a == 0 and x0 or x1, b == 0 and y0 or y1, c == 0 and z0 or z1 } end
+  quad(m, v(0, 0, 0), v(1, 0, 0), v(1, 0, 1), v(0, 0, 1)); quad(m, v(1, 1, 0), v(0, 1, 0), v(0, 1, 1), v(1, 1, 1))
+  quad(m, v(0, 1, 0), v(0, 0, 0), v(0, 0, 1), v(0, 1, 1)); quad(m, v(1, 0, 0), v(1, 1, 0), v(1, 1, 1), v(1, 0, 1))
+  quad(m, v(0, 0, 1), v(1, 0, 1), v(1, 1, 1), v(0, 1, 1)); quad(m, v(0, 0, 0), v(0, 1, 0), v(1, 1, 0), v(1, 0, 0))
+end
+local function put(id, g, z, m, color)
+  local ok, why = call("mesh.set", id, { positions = m.p, indices = m.i, color = color, frame = "world", origin = { g.x, g.y, z }, two_sided = true })
+  if ok == false or why then say("mesh", "mesh.set: " .. tostring(ok) .. " " .. tostring(why)) end
+end
+local function box(k, g)
+  local z = tonumber((call("map.ground", g.x, g.y)))
+  if not z then return false end
+  local r, top, e = 0.32, max(g.hi + 0.3, 2.6), 0.035
+  local m = mesh(); block(m, -r, -r, 0.02, r, r, top); put(k * 10 + 1, g, z, m, CFG.RED)
+  m = mesh()
+  for _, a in ipairs({ -r, r }) do
+    for _, b in ipairs({ -r, r }) do block(m, a - e, b - e, 0, a + e, b + e, top) end
+    for _, h in ipairs({ 0.02, top }) do block(m, -r, a - e, h - e, r, a + e, h + e); block(m, a - e, -r, h - e, a + e, r, h + e) end
   end
-  local near = {}
-  for _, o in ipairs(l) do if o.x and (o.x - r.x) ^ 2 + (o.y - r.y) ^ 2 < 1 then near[#near + 1] = tostring(o.id) end end
-  say("find" .. r.ids[1], string.format("object %d is not among the %d around its place, there are: %s", r.ids[1], #l, table.concat(near, " ", 1, math.min(#near, 8))))
-  local x, y, _, h = call("map.object", r.ids[2])       -- where the map file has it, it does not show whether turning helped
-  if type(x) == "table" then x, y, h = x.x, x.y, x.heading end
-  return x and h and { id = r.ids[1], x = x, y = y, heading = h }
+  put(k * 10 + 2, g, z, m, CFG.EDGE)
+  return true
+end
+-- two lines where the sides of the bus go and arrows between them
+local function lines(k, g, w)
+  local z0 = tonumber((call("map.ground", g.x, g.y)))
+  if not z0 then return false end
+  local q = {}
+  for i = 1, #w do
+    local a, b = w[max(i - 1, 1)], w[math.min(i + 1, #w)]
+    local n = max(sqrt((b[1] - a[1]) ^ 2 + (b[2] - a[2]) ^ 2), 0.01)
+    local z = tonumber((call("map.ground", w[i][1], w[i][2])))
+    q[i] = z and { x = w[i][1] - g.x, y = w[i][2] - g.y, z = z - z0 + 0.06, fx = (b[1] - a[1]) / n, fy = (b[2] - a[2]) / n }
+  end
+  local m = mesh()
+  local function at(p, side, on) return { p.x + side * p.fy + on * p.fx, p.y - side * p.fx + on * p.fy, p.z } end
+  for i = 1, #w do
+    local a, b = q[i], q[i + 1]
+    if a and b then
+      for _, s in ipairs({ -CFG.HALF - 0.12, CFG.HALF }) do quad(m, at(a, s, 0), at(a, s + 0.12, 0), at(b, s + 0.12, 0), at(b, s, 0)) end
+    end
+    if a and i % 3 == 0 then
+      quad(m, at(a, -0.5, -0.35), at(a, 0, 0.15), at(a, 0, 0.45), at(a, -0.5, -0.05)); quad(m, at(a, 0.5, -0.35), at(a, 0, 0.15), at(a, 0, 0.45), at(a, 0.5, -0.05))
+    end
+  end
+  if #m.i == 0 then return false end
+  put(k * 10 + 3, g, z0, m, CFG.GREEN)
+  return true
+end
+local function wipe(k)
+  local d = S.drawn[k]
+  if not d then return end
+  S.drawn[k] = nil
+  if d.box then call("mesh.remove", k * 10 + 1); call("mesh.remove", k * 10 + 2) end
+  if d.way then call("mesh.remove", k * 10 + 3) end
 end
 
--- the ways to name it, nobody says which one the game takes: as listed, whole, as text, the number of the map file
-local function names(r, o)
-  local q, had = {}, {}
-  for _, v in ipairs({ o.id, r.ids[1], string.format("%d", r.ids[1]), r.ids[2] }) do
-    local k = (math.type(v) or "text") .. " " .. (math.type(v) == "float" and string.format("%.0f", v) or tostring(v))
-    if not had[k] then had[k] = true; q[#q + 1] = { v = v, k = k } end
-  end
-  return q
-end
-
-local function look(r)
-  local o = find(r)
-  if not o or not o.x or not o.heading then return end
-  if (o.x - r.x) ^ 2 + (o.y - r.y) ^ 2 > CFG.SPOT ^ 2 then
-    if r.try then log(string.format("object %d is turned around now (%s)", r.ids[1], r.try.k)); r.way, r.try, r.n = r.try, nil, 0 end
-    return
-  end
-  if r.hidden then return end
-  local q = r.way and { r.way } or names(r, o)
-  r.n = r.n + 1
-  local w = r.turn and q[r.n]
-  if w then
-    local a = math.rad(o.heading)
-    local c, s = math.cos(a), math.sin(a)
-    local back = call("object.place", w.v, { x = o.x + 2 * (r.cx * c + r.cy * s), y = o.y + 2 * (r.cy * c - r.cx * s), heading = (o.heading + 180) % 360 })
-    r.try = w
-    log(string.format("object %d at %.1f %.1f has invisible parts on the road, turning it (%s): %s", r.ids[1], o.x, o.y, w.k, tostring(back)))
-  else
-    for _, n in ipairs(names(r, o)) do log(string.format("object %d is still there, hiding it (%s): %s", r.ids[1], n.k, tostring((call("object.hide", n.v, true))))) end
-    r.hidden, r.way, r.try = true, nil, nil
-  end
+local function panel(a, b)
+  local sig = a and a .. "|" .. b
+  if sig == S.panel then return end
+  S.panel = sig
+  if not a then call("ui.remove", CFG.PANEL); return end
+  call("ui.set", CFG.PANEL, { anchor = "top", x = 0, y = 100, width = 330, background = "#181B1EC8", padding = 7, radius = 10, children = { { type = "column", align = "center", gap = 2, children = {
+    { type = "text", text = a, size = 13, weight = "bold", color = "#FFFFFF", wrap = false }, { type = "text", text = b, size = 11, color = "#B4BBC2", wrap = false } } } } })
 end
 
 local function tick()
-  local i = call("map.info")
-  local map = type(i) == "table" and i.path
-  if not map then return end
-  read(map, call("util.now") or 0)
-  if #S.rows == 0 then return end
-  local bx, by = call("body_frame", 0)
-  if not bx then return end
-  for _, r in ipairs(S.rows) do
-    if (r.x - bx) ^ 2 + (r.y - by) ^ 2 < CFG.NEAR ^ 2 then look(r) else r.n, r.try, r.hidden = 0, nil, nil end
+  local t = call("util.now") or 0
+  if t - (S.asked or -9) > 1 then
+    S.asked = t
+    local i = call("map.info")
+    local map = type(i) == "table" and i.path or nil
+    if map ~= S.map then for k in pairs(S.drawn) do wipe(k) end end
+    if map then read(map, t) else S.map, S.posts, S.known = nil, {}, false end
   end
+  local x, y, _, _, _, _, fx, fy
+  if #S.posts > 0 then x, y, _, _, _, _, fx, fy = call("body_frame", 0) end
+  if not fx then for k in pairs(S.drawn) do wipe(k) end; panel(); return end
+  local n = max(sqrt(fx * fx + fy * fy), 0.01); fx, fy = fx / n, fy / n
+  local v = abs(tonumber((call("bus.velocity"))) or 0)
+  local near
+  for k, g in ipairs(S.posts) do
+    local dx, dy = g.x - x, g.y - y
+    if dx * dx + dy * dy > CFG.DRAW ^ 2 then wipe(k)
+    else
+      local d = S.drawn[k] or { next = -9 }
+      S.drawn[k] = d
+      local way, turn
+      for _, w in ipairs(g.ways) do local c = w.fx * fx + w.fy * fy; if c > (turn or 0.5) then way, turn = w, c end end
+      if way ~= d.way or not d.box then
+        if t >= d.next then
+          d.next = t + 1
+          if not d.box then d.box = box(k, g) or nil end
+          if way == nil or way.shut then if d.way then call("mesh.remove", k * 10 + 3) end; d.way = way
+          elseif way ~= d.way and lines(k, g, way) then d.way = way end
+        end
+      end
+      local ahead, side = dx * fx + dy * fy, dx * fy - dy * fx
+      if way and ahead > -4 and ahead < CFG.WARN and (not near or ahead < near.ahead) then
+        -- is the bus on this road at all: how far is it from the way
+        local off = 1e9
+        for i = 2, #way do
+          local a, b = way[i - 1], way[i]
+          local ex, ey = b[1] - a[1], b[2] - a[2]
+          local u = max(0, math.min(1, ((x - a[1]) * ex + (y - a[2]) * ey) / max(ex * ex + ey * ey, 0.01)))
+          off = math.min(off, sqrt((a[1] + u * ex - x) ^ 2 + (a[2] + u * ey - y) ^ 2))
+        end
+        local clear = abs(side) >= CFG.FREE
+        -- the lane itself goes past it far enough: only a word if the bus comes too close
+        if off < 5 and (abs(way.side) < 2 or ahead < 25 and not clear and off > 0.5) then near = { ahead = ahead, side = side, clear = clear, way = way, on = off < 0.5 } end
+      end
+    end
+  end
+  if not near then panel(); return end
+  local text
+  if near.way.shut then text = T("Hardly any room, go slowly")
+  elseif near.ahead > 30 then text = T("Follow the green lines")
+  elseif near.clear and (near.side > 0) == (near.way.side > 0) then text = T("You will get past")
+  elseif near.on then text = T("Follow the green lines")
+  else text = near.way.side > 0 and T("Keep more to the left") or T("Keep more to the right") end
+  panel(T("Invisible obstacle · %s m", tostring(max(0, floor(max(0, near.ahead - 6) / 5) * 5))), text)
+  if not S.warned then log(string.format("warned %.0f m before it, %.0f km/h, it is %.1f m beside the bus", near.ahead, v, near.side)) end
+  if v > 3 and near.ahead > 0 and (not S.warned or not near.clear and not near.on and near.ahead < 25) and t - S.beep > 1.5 and HK.snd.on("road") then
+    S.beep = t; call("audio.play", CFG.WAV, { volume = CFG.VOL })
+  end
+  S.warned = true
 end
 
+if omsi and type(omsi.on) == "function" then pcall(omsi.on, "message", function(_, topic, data) if I18N.hear(topic, data) then S.panel = "" end end) end
+HK.snd.add("road", 1, --[[T]] "Invisible obstacle on the road", { wav = CFG.WAV, vol = CFG.VOL })
+HK.snd.listen()
+HK.listen()
 local bad = 0
-call("every", 1, function()
+call("every", 0.1, function()
   if bad > 5 then return end
   local ok, err = pcall(tick)
+  if S.panel == nil then S.warned = nil end
   if not ok then bad = bad + 1; log("error: " .. tostring(err)) end
 end)
 log("ready")
