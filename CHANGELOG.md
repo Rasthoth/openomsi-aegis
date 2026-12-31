@@ -10,6 +10,7 @@ What is new, changed, fixed or removed in every version of AEGIS, newest on top.
 ### Changed
 - **Driver assistants know narrow streets.** They measure the room left and right of the bus by themselves, on every map. There an oncoming car that keeps its lane (dual brain), a post you already steer away from and people standing at the edge get a bit more slack.
 - Short pause between two sounds of the lane assistant.
+- **Driver assistants, new switch "Brake for the sides of the bus"** (Alt+L, Driver assistants): on = as before, warning only = the emergency brake stays for everything the front would hit, but what would only touch the side just gives the warning.
 
 ### Fixed
 - Driver assist with two brains: no more full brake for an oncoming car in the same bend that follows its own lane exactly and only passes close

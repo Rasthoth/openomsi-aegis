@@ -185,6 +185,7 @@ call("on", "message", function(_, topic, data)
   if topic == "veh_profile" then if type(data) == "table" and data.file ~= BUS.file then use_profile(data) end
   elseif topic == "adas_set" and type(data) == "table" then
     set_shift(clamp(tonumber(data.shift) or 0, -0.5, 1))
+    ST.flank = data.flank == true
     ST.helped = data.helped and ST.t + 0.6 or nil
   elseif topic == "cockpit" and type(data) == "table" and FS then FS.port = tonumber(data.port) or FS.port
   elseif topic == "adas_box" then ST.box_at = ST.box_at or (ST.t or 0) + 4 + BRAIN.n * 0.3      -- a bit later, so what came after is in it too

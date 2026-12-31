@@ -550,6 +550,42 @@ local function meet(p, o, pos, v, a0, d, a, turning)
   end
 end
 
+-- would only our side touch it, not the front? the player can switch off the brake for that
+local function flank(p, o, pos, v, a0)
+  local hw, y1 = BUS.hw + CFG.MARGIN, BUS.front + CFG.MARGIN
+  local my, hl = (BUS.rear + y1) / 2, (y1 - BUS.rear) / 2
+  local fw = not o.ped and o.v > 1 and cos(o.lh0) < -0.5 and BUS.hw - 0.2 or BUS.hw   -- an oncoming one at our corner is still beside us
+  local fl, T = 0.3 + p.ds / 2, p.tail                     -- we look in steps, it may be one step deep already
+  local fy = BUS.front + 0.1 - fl
+  for k = 0, 80 do
+    local t = k * 0.03
+    local s = way(v, a0, 99, 0, t)
+    local i = floor(s / p.ds + 0.5) + 1
+    if i > p.n then return false end
+    local x, y, hs, hc = pos(o, t)
+    if not x then return false end
+    local bs, bc = p.s[i], p.c[i]
+    if boxes(p.x[i] + bs * my, p.y[i] + bc * my, hw, hl, bs, bc, x, y, o.hw, o.hl, hs, hc) then
+      return not boxes(p.x[i] + bs * fy, p.y[i] + bc * fy, fw, fl, bs, bc, x, y, o.hw, o.hl, hs, hc)
+    end
+    if T then
+      local m = (T.front + T.rear) / 2
+      if boxes(p.tx[i] + p.ts[i] * m, p.ty[i] + p.tc[i] * m, hw, (T.front - T.rear) / 2, p.ts[i], p.tc[i], x, y, o.hw, o.hl, hs, hc) then return true end
+    end
+  end
+  return false
+end
+-- the same for a solid thing. going back, the rear end is what comes first
+local function flank_line(p, i, q, part, dir)
+  if part == 2 then return dir > 0 end
+  local X, Y, c, s = p.x[i], p.y[i], p.c[i], p.s[i]
+  local ax, ay, bx, by = q[1] - X, q[2] - Y, q[3] - X, q[4] - Y
+  local y0, y1 = BUS.front - 0.6 - p.ds, BUS.front + CFG.MARGIN
+  if dir < 0 then y0, y1 = BUS.rear - CFG.MARGIN, BUS.rear + 0.6 + p.ds end
+  local hw = BUS.hw + CFG.MARGIN
+  return not clip(ax * c - ay * s, ax * s + ay * c, bx * c - by * s, bx * s + by * c, -hw, hw, y0, y1)
+end
+
 -- we touch it right now
 local function touches(p, o)
   local T, my = p.tail, (BUS.front + BUS.rear) / 2
@@ -761,6 +797,7 @@ local function look(e)
         for i = 1, 3 do if stop_at(REF[i]) >= s1 then ref = i end end
         if ref > 1 and (s1 > 2.2 * sp or e.t - seen.from < CFG.SEEN) then ref = 1 end
       end
+      if ST.flank and max(lvl, ref) == 3 and flank_line(hold, i1, q1, part, dir) then lvl, ref = min(lvl, 2), min(ref, 2) end
       if lvl > lv then
         lv = lvl
         why = { need = sp * sp / (2 * max(0.3, s1 - 0.7)), kind = q1[5].park and "parked" or "solid", id = q1[5].id, o = q1[5], d = s1, t = s1 / sp, side = q1[8] < 0 and -1 or 1, part = part }
@@ -796,6 +833,7 @@ local function look(e)
           return r, t0, s0
         end
         local a, t, s = lvl_on(hold, straight)
+        local ref0 = ref
         if BRAIN.ref and a > 0 and ref < 3 then
           for j = 3, ref + 1, -1 do
             if meet(hold, o, straight, sp, a0, REF[j][1], REF[j][2], turning) and (abs(o.w) <= 0.03 or meet(hold, o, curved, sp, a0, REF[j][1], REF[j][2], turning)) then ref = j; break end
@@ -902,6 +940,10 @@ local function look(e)
               if c < 0.45 then lvl = 3 elseif c < CFG.CRAWL then lvl = 2 end
             end
           end
+        end
+        if ST.flank and max(lvl, ref0 < 3 and ref or 0) == 3 and flank(hold, o, straight, sp, a0) and flank(hold, o, curved, sp, a0) then
+          lvl = min(lvl, 2)                                       -- only beside us and the player wants just the sound there
+          if ref0 < 3 then ref = min(ref, 2) end
         end
         if lvl > lv or (lvl == lv and lvl > 0 and (t or 9) < why.t) then
           lv = lvl
@@ -1120,6 +1162,7 @@ call("on", "message", function(_, topic, data)
   if topic == "veh_profile" then if type(data) == "table" and data.file ~= BUS.file then use_profile(data) end
   elseif topic == "adas_set" and type(data) == "table" then
     set_shift(clamp(tonumber(data.shift) or 0, -0.5, 1))
+    ST.flank = data.flank == true
     ST.helped = data.helped and ST.t + 0.6 or nil
   elseif topic == "cockpit" and type(data) == "table" and FS then FS.port = tonumber(data.port) or FS.port
   elseif topic == "adas_box" then ST.box_at = ST.box_at or (ST.t or 0) + 4 + BRAIN.n * 0.3      -- a bit later, so what came after is in it too

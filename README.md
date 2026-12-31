@@ -180,7 +180,9 @@ The keys do nothing while you type in a text field.
 
 ### Switching the assistants one by one
 
-Press **Alt+L** and click **Driver assistants**. Every assistant has its own row: emergency brake, blind spot, lane, guide lines, traffic light advice. Blind spot, lane, collision warning and emergency brake also have **Silent**: you still see the warning, only the sound is off. The choice is saved. **F8** switches everything off and on again without changing it. These rows have no key by default, you can give them one as described below.
+Press **Alt+L** and click **Driver assistants**. Every assistant has its own row: emergency brake, brake for the sides of the bus, blind spot, lane, guide lines, traffic light advice. Blind spot, lane, collision warning and emergency brake also have **Silent**: you still see the warning, only the sound is off. The choice is saved. **F8** switches everything off and on again without changing it. These rows have no key by default, you can give them one as described below.
+
+**Brake for the sides of the bus** decides what happens when something would only touch the side: an oncoming car that passes very close, a post or a parked car next to you in a tight turn. **On** brakes, **Warning only** gives just the sound. What the front would hit is always braked for.
 
 ### Switching the warning sounds one by one
 
